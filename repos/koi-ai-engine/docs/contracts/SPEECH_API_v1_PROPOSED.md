@@ -56,8 +56,8 @@ Request body larger than 8 KiB → 413 `text-too-long`.
 |---|---|---|---|
 | `raza_ur` | `ur_PK-fasih-medium` (male) | `ur` | `phonetic` |
 | `aisha_ur` | `ur_PK-aegis_female-medium` (female) | `ur` | `phonetic` |
-| `raza_en` | `en_US-hfc_male-medium` (male) | `en` | `pocketSphinx` |
-| `aisha_en` | `en_US-hfc_female-medium` (female) | `en` | `pocketSphinx` |
+| `raza_en` | `en_US-hfc_male-medium` (male) | `en` | `phonetic` |
+| `aisha_en` | `en_US-hfc_female-medium` (female) | `en` | `phonetic` |
 
 **Language guard (server, rejects with 422 `language-mismatch`):**
 - `ur` voices: text must contain at least one Urdu/Arabic-script letter and **no** Latin letters (and no letters of any other script).

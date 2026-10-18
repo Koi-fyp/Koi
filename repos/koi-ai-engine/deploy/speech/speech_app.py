@@ -8,8 +8,8 @@ Ahmad runs (never an agent):
 Demo window (keeps one warm CPU container):
     KOI_SPEECH_MIN_CONTAINERS=1 modal deploy deploy/speech/speech_app.py
 
-Text -> Piper 1.8.0 (Python API, CPU ONNX) -> WAV -> Rhubarb Lip Sync 1.14.0 (phonetic for ur voices,
-pocketSphinx for en voices, 30 s timeout) -> cues validated with cue_validator.py -> inline base64 JSON.
+Text -> Piper 1.8.0 (Python API, CPU ONNX) -> WAV -> Rhubarb Lip Sync 1.14.0 (phonetic recognizer for all
+voices, 30 s timeout) -> cues validated with cue_validator.py -> inline base64 JSON.
 Firebase verification follows deploy/modal/crisis_app.py (_init_firebase / _verify), same secret name.
 """
 import os

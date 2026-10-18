@@ -129,8 +129,8 @@ def test_health_needs_no_token_and_reports_only_voices_and_rhubarb(env):
 @pytest.mark.parametrize("voice_id,model_id,text,recognizer", [
     ("raza_ur", "ur_PK-fasih-medium", UR, "phonetic"),
     ("aisha_ur", "ur_PK-aegis_female-medium", UR, "phonetic"),
-    ("raza_en", "en_US-hfc_male-medium", EN, "pocketSphinx"),
-    ("aisha_en", "en_US-hfc_female-medium", EN, "pocketSphinx"),
+    ("raza_en", "en_US-hfc_male-medium", EN, "phonetic"),
+    ("aisha_en", "en_US-hfc_female-medium", EN, "phonetic"),
 ])
 def test_allowlist_maps_voice_model_and_recognizer(env, voice_id, model_id, text, recognizer):
     r = env.post(text, voice_id)

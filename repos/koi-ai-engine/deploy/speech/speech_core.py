@@ -30,11 +30,13 @@ RATE_WINDOW_S = 60.0
 TMP_PREFIX = "koi-speech-"
 
 # public voice_id -> (Piper model id = <id>.onnx in the voices volume, language, Rhubarb recognizer)
+# English uses "phonetic" too: pocketSphinx word recognition took ~10-18 s per sentence on 2 CPUs, which left
+# audible gaps between spoken chunks. Phonetic cues are slightly less precise but several times faster.
 VOICES = {
     "raza_ur": ("ur_PK-fasih-medium", "ur", "phonetic"),
     "aisha_ur": ("ur_PK-aegis_female-medium", "ur", "phonetic"),
-    "raza_en": ("en_US-hfc_male-medium", "en", "pocketSphinx"),
-    "aisha_en": ("en_US-hfc_female-medium", "en", "pocketSphinx"),
+    "raza_en": ("en_US-hfc_male-medium", "en", "phonetic"),
+    "aisha_en": ("en_US-hfc_female-medium", "en", "phonetic"),
 }
 REQUEST_FIELDS = {"text", "voice_id", "language", "generation_id"}
 
