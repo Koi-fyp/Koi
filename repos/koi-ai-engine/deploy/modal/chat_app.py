@@ -48,6 +48,8 @@ def llm_secrets(env=os.environ):
         "KOI_CORS_ORIGINS": os.environ.get("KOI_CORS_ORIGINS", "*"),
         "KOI_DEBUG_TRACE": os.environ.get("KOI_DEBUG_TRACE", "0"),
         "KOI_REPLY_BACKEND": reply_backend(),
+        # Optional override of the voice-turn transcript wait; empty means chat_core's default.
+        "KOI_AUDIO_WAIT_S": os.environ.get("KOI_AUDIO_WAIT_S", ""),
     },
     scaledown_window=300, min_containers=int(os.environ.get("KOI_MIN_CONTAINERS", "0")),
     timeout=600,

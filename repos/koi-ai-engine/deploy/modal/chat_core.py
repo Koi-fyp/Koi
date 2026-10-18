@@ -31,8 +31,10 @@ MAX_REPLY_TOKENS = 512
 # after the reply ends; a miss is reported as risk {"status": "unavailable"}.
 POST_REPLY_RISK_CAP_S = 5.0
 # Pre-reply wait for the score: audio turns need the transcript (KOI_AUDIO_WAIT_S), exercise and start_* turns
-# need the tier, plain turns wait briefly.
-DEFAULT_AUDIO_WAIT_S = 3.0
+# need the tier, plain turns wait briefly. Audio is a ceiling, not a delay: the reply starts as soon as the
+# transcript arrives. 3 s was shorter than Whisper "small" on the crisis CPU takes for a few seconds of speech,
+# so every web voice turn ended in 422 "audio transcription did not complete in time".
+DEFAULT_AUDIO_WAIT_S = 20.0
 EXERCISE_WAIT_S = 3.0
 PLAIN_WAIT_S = 1.0
 # DRAFT, English only (no native-speaker or clinician review): sent when the model
@@ -53,7 +55,7 @@ def _trace_enabled() -> bool:
 
 
 def _audio_wait_s() -> float:
-    """KOI_AUDIO_WAIT_S in seconds; unset, invalid, non-finite or non-positive = 3.0."""
+    """KOI_AUDIO_WAIT_S in seconds; unset, invalid, non-finite or non-positive = DEFAULT_AUDIO_WAIT_S (20.0)."""
     try:
         value = float(os.environ.get("KOI_AUDIO_WAIT_S", ""))
     except ValueError:

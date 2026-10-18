@@ -65,10 +65,10 @@ def waits(plain_env):
 
 
 @pytest.mark.parametrize("value", [None, "", "abc", "0", "-1", "-0.5", "nan", "inf"])
-def test_invalid_or_unset_audio_wait_falls_back_to_3(plain_env, value):
+def test_invalid_or_unset_audio_wait_falls_back_to_20(plain_env, value):
     if value is not None:
         plain_env.setenv("KOI_AUDIO_WAIT_S", value)
-    assert chat_core._audio_wait_s() == 3.0
+    assert chat_core._audio_wait_s() == 20.0
 
 
 @pytest.mark.parametrize("value,expected", [("10", 10.0), ("0.5", 0.5), ("4.25", 4.25)])
@@ -79,7 +79,7 @@ def test_valid_audio_wait_is_used(plain_env, value, expected):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("env,audio,payload,expected", [
-    (None, True, {"language": "en"}, 3.0),
+    (None, True, {"language": "en"}, 20.0),
     (None, False, {"message": "hi"}, 1.0),
     (None, False, {"message": "hi", "exercise_state": "tok"}, 3.0),
     (None, False, {"message": "hi", "client_event": "start_breathing"}, 3.0),
@@ -88,7 +88,7 @@ def test_valid_audio_wait_is_used(plain_env, value, expected):
     ("10", False, {"message": "hi", "exercise_state": "tok"}, 3.0),
     ("10", False, {"message": "hi", "client_event": "start_plan"}, 3.0),
     ("1", True, {"language": "en", "client_event": "start_breathing"}, 3.0),
-    ("abc", True, {"language": "en"}, 3.0),
+    ("abc", True, {"language": "en"}, 20.0),
 ])
 async def test_pre_reply_wait_by_turn_kind(waits, plain_env, env, audio, payload, expected):
     if env is not None:
@@ -110,7 +110,15 @@ async def test_env_10_accepts_transcript_at_6s(plain_env):
 
 
 @pytest.mark.asyncio
-async def test_default_wait_rejects_transcript_at_6s_with_422(plain_env):
+async def test_default_wait_accepts_transcript_at_6s(plain_env):
+    response = await _post(FakeCrisisClient(TRANSCRIPT_RISK, delay=6), {"language": "en"})
+    assert response.status_code == 200, response.text
+    assert '"hello from audio"' in response.text
+
+
+@pytest.mark.asyncio
+async def test_short_wait_rejects_transcript_at_6s_with_422(plain_env):
+    plain_env.setenv("KOI_AUDIO_WAIT_S", "3")
     response = await _post(FakeCrisisClient(TRANSCRIPT_RISK, delay=6), {"language": "en"})
     assert response.status_code == 422
     assert response.json() == {"detail": LATE_DETAIL}
