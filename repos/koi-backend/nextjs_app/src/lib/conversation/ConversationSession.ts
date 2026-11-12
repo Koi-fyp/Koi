@@ -13,6 +13,9 @@ export interface SessionSnapshot {
   clientEventPending: ExerciseClientEvent | null;
   policyPathPending: CrisisPath | null;
   serverEvents: Array<{ id: number; event: ChatServerEvent }>;
+  /** Local encrypted recovery state, never a backend request field. */
+  safetyOpen?: boolean;
+  safetyEvents?: Array<{ id: number; event: ChatServerEvent }>;
 }
 /** Single conversation source of truth; no auth, storage, media, timers or backend selection. */
 export class ConversationSession {
@@ -25,6 +28,7 @@ export class ConversationSession {
   private seenUiActionKeys = new Set<string>();
   private seenHandoffKeys = new Set<string>();
   private resolvedHandoffKeys = new Set<string>();
+  private inFlightPolicy: CrisisPath | null = null;
   private listeners = new Set<() => void>();
   constructor(private readonly adapter: ChatAdapter, readonly conversationId = crypto.randomUUID(), messages: SessionMessage[] = []) {
     this.snapshot = { messages, pending: false, error: null, companion: { emotion: 'neutral', intensity: 0 }, conversationState: 'idle', subtitle: '', latencyMs: null,
@@ -38,7 +42,7 @@ export class ConversationSession {
   };
   isHandoffResolved = (handoff: { to: 'crisis'; reason: string }) => this.resolvedHandoffKeys.has(JSON.stringify([handoff.to, handoff.reason]));
   recoveryState() {
-    return { snapshot: this.snapshot, consumedUiEvents: [...this.consumedUiEvents], resolvedHandoffKeys: [...this.resolvedHandoffKeys], eventSequence: this.eventSequence };
+    return { snapshot: { ...this.snapshot, policyPathPending: this.snapshot.policyPathPending ?? this.inFlightPolicy }, consumedUiEvents: [...this.consumedUiEvents], resolvedHandoffKeys: [...this.resolvedHandoffKeys], eventSequence: this.eventSequence };
   }
   restore(state: ReturnType<ConversationSession['recoveryState']>) {
     const interrupted = state.snapshot.pending;
@@ -99,7 +103,9 @@ export class ConversationSession {
         ...(clientEvent ? { client_event: clientEvent } : {}),
         ...(policyPath ? { policy_event: 'crisis_resolved' as const, crisis_path: policyPath } : {}),
       }, { voice: !!audio }), ...(audio ? { audio } : {}) };
-    this.patch({ clientEventPending: null, policyPathPending: null, serverEvents: [] });
+    this.inFlightPolicy = policyPath ?? null;
+    this.patch({ clientEventPending: null, policyPathPending: null,
+      serverEvents: this.snapshot.safetyOpen && !policyPath ? this.snapshot.safetyEvents ?? [] : [] });
     this.seenUiActionKeys.clear(); this.seenHandoffKeys.clear();
     const version = ++this.version; const abort = new AbortController(); this.abort = abort;
     const userMessageId = crypto.randomUUID(), assistantMessageId = crypto.randomUUID();
@@ -112,6 +118,12 @@ export class ConversationSession {
         onEvent: (event) => {
           if (abort.signal.aborted || version !== this.version || !this.active || this.disposed) return;
           const dispatch = (next: ChatServerEvent) => {
+            // A new authoritative risk result re-arms safety even if its handoff
+            // reason matches one the user answered earlier in this session.
+            if (next.event === 'risk' && next.data.status === 'ok'
+              && (next.data.risk_category === 'HIGH' || next.data.risk_category === 'CRITICAL')) {
+              this.resolvedHandoffKeys.clear();
+            }
             if (next.event === 'transcript' && audio) this.patch({
               messages: this.snapshot.messages.map((message) => message.id === userMessageId ? { ...message, content: next.data.text } : message),
             });
@@ -141,7 +153,11 @@ export class ConversationSession {
               this.patch({ subtitle: next.data.full_text,
                 messages: this.snapshot.messages.map((message) => message.id === assistantMessageId ? { ...message, content: next.data.full_text } : message) });
             }
-            this.patch({ serverEvents: [...this.snapshot.serverEvents, { id: ++this.eventSequence, event: next }] });
+            const entry = { id: ++this.eventSequence, event: next };
+            const safety = next.event === 'handoff' || (next.event === 'risk' && next.data.status === 'ok'
+              && (next.data.risk_category === 'HIGH' || next.data.risk_category === 'CRITICAL'));
+            this.patch({ serverEvents: [...this.snapshot.serverEvents, entry],
+              ...(safety ? { safetyOpen: true, safetyEvents: [...(this.snapshot.safetyEvents ?? []).filter(item => item.event.event !== next.event), entry] } : {}) });
           };
           if (event.event === 'done') {
             // The server repeats action/handoff summaries in `done`; use them only
@@ -153,6 +169,11 @@ export class ConversationSession {
         },
       }));
       if (abort.signal.aborted || version !== this.version || !this.active || this.disposed) return;
+      const turnSafety = this.snapshot.serverEvents.some(({ event }) => event.event === 'handoff'
+        || (event.event === 'done' && event.data.handoff != null)
+        || (event.event === 'risk' && event.data.status === 'ok' && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
+      if (policyPath && !turnSafety) this.patch({ safetyOpen: false, safetyEvents: [] });
+      this.inFlightPolicy = null;
       const finalized = this.snapshot.messages.map((message) => message.id === userMessageId
         ? { ...message, status: 'completed' as const }
         : message.id === assistantMessageId
@@ -167,13 +188,15 @@ export class ConversationSession {
         pending: false, conversationState: 'speaking' }); // Visual response display only; no audio.
     } catch (error) {
       if (version !== this.version || !this.active || this.disposed || abort.signal.aborted) return;
-      this.patch({ messages: this.snapshot.messages.filter((message) => message.id !== assistantMessageId).map((message) => message.id === userMessageId ? { ...message, status: 'failed' as const } : message),
+      this.patch({ policyPathPending: this.snapshot.policyPathPending ?? this.inFlightPolicy,
+        messages: this.snapshot.messages.filter((message) => message.id !== assistantMessageId).map((message) => message.id === userMessageId ? { ...message, status: 'failed' as const } : message),
         pending: false, subtitle: '', error: chatErrorMessage(error), conversationState: 'idle', companion: { emotion: 'neutral', intensity: 0 } });
     } finally { if (version === this.version) this.abort = null; }
   }
   cancel() {
     this.version++; this.abort?.abort(); this.abort = null;
+    if (this.inFlightPolicy) { this.patch({ policyPathPending: this.snapshot.policyPathPending ?? this.inFlightPolicy }); this.inFlightPolicy = null; }
     if (this.snapshot.pending) this.patch({ pending: false, subtitle: '', conversationState: 'idle', companion: { emotion: 'neutral', intensity: 0 }, messages: this.snapshot.messages.filter((message) => !(message.sender === 'ai' && message.status === 'pending')).map((message) => message.status === 'pending' ? { ...message, status: 'cancelled' as const } : message) });
   }
-  dispose() { if (this.disposed) return; this.deactivate(); this.snapshot = { ...this.snapshot, messages: [], subtitle: '', serverEvents: [], exerciseState: null, clientEventPending: null, policyPathPending: null, error: null, companion: { emotion: 'neutral', intensity: 0 } }; this.consumedUiEvents.clear(); this.resolvedHandoffKeys.clear(); this.disposed = true; this.listeners.clear(); }
+  dispose() { if (this.disposed) return; this.deactivate(); this.inFlightPolicy = null; this.snapshot = { ...this.snapshot, messages: [], subtitle: '', serverEvents: [], safetyOpen: false, safetyEvents: [], exerciseState: null, clientEventPending: null, policyPathPending: null, error: null, companion: { emotion: 'neutral', intensity: 0 } }; this.consumedUiEvents.clear(); this.resolvedHandoffKeys.clear(); this.disposed = true; this.listeners.clear(); }
 }

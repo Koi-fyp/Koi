@@ -521,7 +521,7 @@ export default function SettingsPage() {
             </span>
             <div style={{ flex: 1 }}>
               <p style={{ fontWeight: 700, fontSize: '0.9rem', color: '#000' }}>
-                What's New
+                What&apos;s New
               </p>
               <p style={{ fontSize: '0.78rem', color: '#999', marginTop: '1px' }}>
                 Latest updates & features

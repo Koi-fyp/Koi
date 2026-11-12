@@ -1,0 +1,160 @@
+{
+  "baseline": "c133346c42e26ea3e75e4a5f538ccb95c3b6e12e",
+  "branch": "feat/fatima-web-avatar-100",
+  "policy": "No paid cloud or hosted inference called. Local fixtures do not prove production integration.",
+  "jest": {
+    "passed": 951,
+    "total": 951,
+    "passedSuites": 114,
+    "totalSuites": 114,
+    "success": true
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 44
+  },
+  "typecheck": "passed",
+  "avatarTypecheck": "passed",
+  "build": {
+    "passed": true,
+    "buildId": "rs1uvqXLRIrgFdvUpMA9n",
+    "staticEntries": 24
+  },
+  "contracts": {
+    "passed": 14,
+    "total": 16,
+    "results": [
+      {
+        "script": "test-avatar-controller.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-avatar-emotion-matrix.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-avatar-session.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-avatar-host.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-chat-contract.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-conversation-recovery.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-crypto-roundtrip.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-exercise-director.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-flow4.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-microphone.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-speech.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-speech-turn.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "test-v11-fixture.cjs",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "script": "validate-web05-contract.cjs",
+        "passed": false,
+        "exitCode": 1
+      },
+      {
+        "script": "validate-web2-contract.cjs",
+        "passed": false,
+        "exitCode": 1
+      },
+      {
+        "script": "validate-web3-contract.cjs",
+        "passed": true,
+        "exitCode": 0
+      }
+    ]
+  },
+  "browser": {
+    "passed": true,
+    "scope": "Local production build, real VRM rendering, synthetic native channel. No hosted AI or physical Flutter.",
+    "checks": [
+      "male: real VRM, five emotions at 0.7, late native channel once, responsive canvas, no media calls",
+      "female: real VRM, five emotions at 0.7, late native channel once, responsive canvas, no media calls",
+      "reload returns to one canvas",
+      "unknown model selects approved male default",
+      "no WebGL: no false native readiness (Flutter owns host fallback)",
+      "/: unauthenticated mobile rendering, no horizontal overflow",
+      "/about: unauthenticated mobile rendering, no horizontal overflow",
+      "/how-it-works: unauthenticated mobile rendering, no horizontal overflow",
+      "/sign-in: unauthenticated mobile rendering, no horizontal overflow"
+    ],
+    "blockedExternalOrigins": [
+      "https://fonts.googleapis.com",
+      "https://cdn.prod.website-files.com",
+      "https://static.vecteezy.com"
+    ],
+    "errors": []
+  },
+  "speechBrowser": {
+    "passed": true,
+    "scope": "Synthetic PCM tone played by real browser audio + authored cues. NOT synthesized speech, phonetic accuracy or backend verification.",
+    "sync": {
+      "samples": 85,
+      "maxObservedMediaClockDifferenceSeconds": 0.01871299999999998,
+      "p95ObservedMediaClockDifferenceSeconds": 0.017993999999999843,
+      "method": "Difference between current audio.currentTime and media time consumed by the last avatar frame; not acoustic/phoneme alignment latency."
+    },
+    "cleanup": {
+      "frames": 0,
+      "observers": 0,
+      "contexts": 0,
+      "mediaCalls": 0,
+      "activeAudio": 0,
+      "diagnosticRemoved": true
+    },
+    "external": [],
+    "errors": []
+  },
+  "completion": {
+    "denominator": 30,
+    "implementedGroups": 23,
+    "locallyVerifiedGroups": 23,
+    "implementationPercent": 76.7,
+    "localVerificationPercent": 76.7,
+    "productionGatesRun": 0,
+    "productionGateGroups": 6
+  },
+  "remainingImplementation": "See WEB_AVATAR_IMPLEMENTATION_TRACKER.md; do not attribute every implementation gap to the no-credit policy."
+}

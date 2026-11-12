@@ -44,7 +44,7 @@ export default function CiphertextExport() {
   // Controls stay in this card; the prepared preview is shown below it as a white paper capsule.
   return <><section className="neo-card p-6 mb-6" aria-labelledby="ciphertext-export-title">
     <h2 id="ciphertext-export-title" className="font-bold text-xl">Encrypted data export</h2>
-    <p className="my-3">Download a copy of your owner-tagged encrypted messages and available conversation snapshot from this device. This is a data export, not a restorable backup or a readable report.</p>
+    <p className="my-3">Download a copy of your owner-tagged encrypted messages and available active and archived conversation snapshots from this device. This is a data export, not a restorable backup or a readable report.</p>
     <p className="text-sm my-3">Message content stays encrypted. Account and conversation IDs, sender roles and timestamps are readable metadata. Decryption has not been verified. The original encryption key is required to read the content; the file contains no key and cannot recover a lost key. This file cannot be restored through Import.</p>
     <p className="text-sm my-3">Up to 200 records / 2 MiB. This is a point-in-time local storage copy, not cloud data or a guarantee that every in-memory change has been saved.</p>
     <div className="no-print">

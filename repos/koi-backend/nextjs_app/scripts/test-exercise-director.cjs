@@ -42,7 +42,7 @@ checks.push('fake-clock pause/resume/stop retains elapsed time without frame-del
 
 assert.match(component, /name === 'stop_breathing'[\s\S]*?setBreathing\(null\)[\s\S]*?playback_stopped/);
 assert.match(component, /name === 'pause_breathing'[\s\S]*?action: 'pause'/);
-assert.match(component, /onComplete=\{\(\) => \{ activeBreathing\.current = false; onQueueClientEvent\('playback_done'\); \}\}/);
+assert.match(component, /onComplete=\{\(\) => \{ report\('completed'\); setActiveBreathing\(false\); onQueueClientEvent\('playback_done'\); \}\}/);
 assert.match(component, /aria-valuenow=\{Math\.round\(frame\.overallProgress \* 100\)\}/);
 assert.match(component, /KOI decides whether an activity can start/);
 assert.match(css, /prefers-reduced-motion: reduce/);

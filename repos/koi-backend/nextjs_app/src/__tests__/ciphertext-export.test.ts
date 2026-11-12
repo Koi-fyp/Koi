@@ -7,7 +7,7 @@ const at=new Date('2026-10-18T10:00:00.000Z');
 const cipher='v1:PBKDF2:'+btoa('s'.repeat(16))+':'+btoa('n'.repeat(12))+':'+btoa('c'.repeat(32));
 const message=(id:string,ownerUid:string|undefined='owner-a'):MessageRecord=>({id,ownerUid,conversationId:'thread-a',sender:'user',content:cipher,timestamp:at,emotion:'neutral',synced:false});
 const access=(currentOwner=()=> 'owner-a')=>({currentOwner,signal:new AbortController().signal});
-beforeEach(async()=>{await db.messages.clear();await db.conversations.clear();});
+beforeEach(async()=>{await db.messages.clear();await db.conversations.clear();await db.conversationArchive.clear();});
 it('exports only exact-owner ciphertext and allowlisted metadata in one read-only transaction, without keys or writes',async()=>{
   await db.messages.bulkPut([{...message('one'),crisis_flag:true,sentiment_score:0.9,...{unexpected:'synthetic nonexportable metadata'}},message('foreign','owner-b'),message('legacy',undefined)]);
   // Explicit ownerless row, distinct from the helper default.
@@ -25,6 +25,16 @@ it('exports only exact-owner ciphertext and allowlisted metadata in one read-onl
 it('copies encrypted records without any existing key, but never marks content decryptable/restorable',async()=>{
   await db.messages.add(message('one'));const value=await readCiphertextExport('owner-a',access());
   expect(value.messages).toHaveLength(1);expect(value.decryptionVerified).toBe(false);expect(value.restorationSupported).toBe(false);
+});
+it('includes owned archived snapshots in the same bounded export and excludes other owners',async()=>{
+  const row={uid:'owner-a',conversationId:'archived-a',createdAt:at,lastActiveAt:at,status:'active' as const,revision:2,encryptedState:cipher,archivedAt:at};
+  await db.conversationArchive.bulkPut([row,{...row,uid:'owner-b',conversationId:'foreign-archive'}]);
+  const before=await db.conversationArchive.toArray();
+  const value=await readCiphertextExport('owner-a',access());
+  expect(value.counts).toEqual({messages:0,conversationSnapshots:1});
+  expect(value.conversationSnapshots[0]).toMatchObject({conversationId:'archived-a',ciphertext:cipher});
+  expect(JSON.stringify(value)).not.toContain('foreign-archive');
+  expect(await db.conversationArchive.toArray()).toEqual(before);
 });
 it('rejects foreign identity before reading and late account change after reading',async()=>{
   await db.messages.add(message('one'));

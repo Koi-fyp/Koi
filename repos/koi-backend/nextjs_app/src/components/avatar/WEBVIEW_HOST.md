@@ -9,6 +9,11 @@ selector, loading/status text, retry UI, chat, or user data. Flutter owns model
 selection and its loading/error fallback. If the renderer fails, no ready
 message is emitted; Flutter should use its own bounded fallback timeout.
 
+Late channel injection is supported: the host retries readiness for up to ten
+seconds after the model becomes ready. A channel injected later can dispatch
+`window.dispatchEvent(new Event('KOI_BRIDGE_READY'))`. A successful native token
+is still sent only once per model generation; unmount clears pending retries.
+
 Static fallback images are `public/Male.png` and `public/Female.png`. Each was
 captured from `/avatar-host?model=male|female` after the corresponding real VRM
 reported ready. Both are 491x525 and use the same solid background (`#FFC224`);

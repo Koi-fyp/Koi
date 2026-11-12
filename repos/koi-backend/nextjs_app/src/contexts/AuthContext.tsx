@@ -1,7 +1,8 @@
 "use client";
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { auth, firebaseConfigurationError, isCompanionDemoEmulator } from '@/lib/firebase';
 import { isLocalTestAnonymousSignInEnabled } from '@/lib/auth/anonymousSignInMode';
+import { clearLinkedSession } from '@/lib/auth/linkedSession';
 import {
   onAuthStateChanged,
   signInAnonymously as firebaseSignInAnonymously,
@@ -76,6 +77,7 @@ export const useAuth = () => {
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const lastOwner = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
@@ -95,6 +97,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const unsubscribe = onAuthStateChanged(
         auth,
         (firebaseUser) => {
+          if (lastOwner.current !== (firebaseUser?.uid ?? null)) clearLinkedSession();
+          lastOwner.current = firebaseUser?.uid ?? null;
           setUser(firebaseUser);
           setLoading(false);
           setError(null);
@@ -104,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setLoading(false);
         },
       );
-      return () => unsubscribe();
+      return () => { unsubscribe(); clearLinkedSession(); };
     } catch {
       setError(firebaseConfigurationError ?? new Error('Firebase authentication could not be initialized.'));
       setLoading(false);
@@ -190,6 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    clearLinkedSession();
     if (!auth) {
       setError(firebaseConfigurationError ?? new Error('Firebase authentication is unavailable in this environment.'));
       setLoading(false);

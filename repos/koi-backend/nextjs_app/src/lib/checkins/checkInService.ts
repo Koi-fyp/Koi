@@ -3,6 +3,7 @@ import { decrypt, encrypt, getActiveCryptoContext } from '@/lib/crypto';
 import { activityLedger } from '@/lib/activities/activityLedger';
 import { REWARD_POLICY } from '@/lib/activities/rewardPreview';
 import { validateCheckIn, type CheckInDraft } from './validateCheckIn';
+import { linkedSessionSecret } from '@/lib/auth/linkedSession';
 
 export const CHECK_IN_SCALE = { version: 'koi-dcw9-1-5-v1', min: 1, max: 5, step: 1 } as const;
 export class CheckInError extends Error {
@@ -15,8 +16,10 @@ const ownerGuard = (uid: string) => { if (!uid || auth?.currentUser?.uid !== uid
 async function existingContext(uid: string) {
   ownerGuard(uid);
   try {
-    if (!auth!.currentUser!.isAnonymous || !localStorage.getItem('koi_anon_secret') || !localStorage.getItem(`koi_salt_cache_${uid}`)) throw new CheckInError('locked');
-    const context = await getActiveCryptoContext(uid, { isLinked: false });
+    const isLinked = !auth!.currentUser!.isAnonymous;
+    const linkedSecret = linkedSessionSecret(uid);
+    if (!(isLinked ? linkedSecret : localStorage.getItem('koi_anon_secret')) || !localStorage.getItem(`koi_salt_cache_${uid}`)) throw new CheckInError('locked');
+    const context = await getActiveCryptoContext(uid, { isLinked, linkedSecret });
     ownerGuard(uid);
     return context;
   } catch (error) { if (error instanceof CheckInError) throw error; throw new CheckInError('locked'); }

@@ -65,11 +65,23 @@ export default function CompanionScene({ companionName, modelUrl, messages, subt
   const [crisisSelectionQueued, setCrisisSelectionQueued] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const activeCrisisRef = useRef<{ id: number; handoff: { to: 'crisis'; reason: string } } | null>(null);
+  const crisisContentRef = useRef<CrisisInterventionDisplay>();
   const closeText = () => { setTextOpen(false); toggleRef.current?.focus(); };
   const candidateHandoff = serverEvents?.find((item) => item.event.event === 'handoff');
   const highRiskEvent = serverEvents?.find((item) => item.event.event === 'risk'
     && item.event.data.status === 'ok' && (item.event.data.risk_category === 'HIGH' || item.event.data.risk_category === 'CRITICAL'));
-  if (!serverEvents?.length) activeCrisisRef.current = null;
+  if (activeCrisisRef.current?.id === dismissedHandoffId && highRiskEvent
+    && highRiskEvent.id > activeCrisisRef.current.id) {
+    activeCrisisRef.current = null;
+    crisisContentRef.current = undefined;
+  }
+  // A new ordinary turn clears its event list. It must not dismiss an
+  // unanswered safety check or discard the backend's support information.
+  if (!serverEvents?.length && activeCrisisRef.current
+    && (activeCrisisRef.current.id === dismissedHandoffId || isHandoffResolved?.(activeCrisisRef.current.handoff))) {
+    activeCrisisRef.current = null;
+    crisisContentRef.current = undefined;
+  }
   if (!activeCrisisRef.current && (candidateHandoff || highRiskEvent)) {
     activeCrisisRef.current = candidateHandoff
       ? { id: candidateHandoff.id, handoff: candidateHandoff.event.event === 'handoff' ? candidateHandoff.event.data : { to: 'crisis', reason: '' } }
@@ -79,6 +91,7 @@ export default function CompanionScene({ companionName, modelUrl, messages, subt
   const handoff = activeCrisis?.handoff;
   const handoffEventId = activeCrisis?.id ?? null;
   const riskForContent = highRiskEvent?.event.event === 'risk' ? riskInterventionForDisplay(highRiskEvent.event.data) : undefined;
+  if (riskForContent) crisisContentRef.current = riskForContent;
   const dialogOpen = !!handoff && !isHandoffResolved?.(handoff) && handoffEventId !== dismissedHandoffId && !!onCrisisResolution;
   useEffect(() => {
     environmentObservers?.dialog(dialogOpen);
@@ -104,14 +117,14 @@ export default function CompanionScene({ companionName, modelUrl, messages, subt
     </div>
     <section className={styles.panel} aria-label="Conversation tools">
       {crisisSelectionQueued && <p className={styles.notice} role="status">Your selection is saved for your next message.</p>}
-      {composer}
+      <fieldset disabled={dialogOpen} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>{composer}</fieldset>
       <ConversationControls textOpen={textOpen || !avatarEnabled} textLocked={!avatarEnabled} toggleRef={toggleRef} onToggleText={() => setTextOpen((open) => !open)} onEnd={onEnd} voiceControl={voiceControl}
         micControl={micControl} cameraControl={cameraControl} />
       {serverEvents && onExerciseRequest && onQueueClientEvent && <ExerciseDirector consumeEvent={consumeUiEvent} events={serverEvents} disabled={exerciseControlsDisabled} interruptKey={handoffEventId ?? 0}
         onRequest={onExerciseRequest} onQueueClientEvent={onQueueClientEvent} onActivityChange={environmentObservers?.breathing} />}
       {notice && <div className={styles.notice}>{notice}</div>}
     </section>
-    <CrisisHandoffDialog open={dialogOpen} content={crisisIntervention ?? riskForContent}
+    <CrisisHandoffDialog key={handoffEventId} open={dialogOpen} content={crisisIntervention ?? crisisContentRef.current}
       onChoose={(path) => { if (handoff && handoffEventId !== null && onCrisisResolution) { onCrisisResolution(path, handoff); setDismissedHandoffId(handoffEventId); setCrisisSelectionQueued(true); } }} />
   </main>;
 }

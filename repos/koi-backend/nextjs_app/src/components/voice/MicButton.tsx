@@ -53,6 +53,8 @@ export interface MicButtonProps {
   onRecorded: (audio: Blob) => void;
   /** e.g. a reply is still arriving or history is locked. Recording in progress can always be stopped. */
   disabled?: boolean;
+  /** Safety interruption discards media rather than sending it. */
+  suspended?: boolean;
   /** 'call': round control with a label below (companion scene). 'inline': compact button inside a text bar. */
   variant?: 'call' | 'inline';
   className?: string;
@@ -61,14 +63,15 @@ export interface MicButtonProps {
 }
 
 /** Tap to talk, tap again to send. The clip goes to the KOI chat API for transcription and is not stored. */
-export default function MicButton({ onRecorded, disabled = false, variant = 'call', className, activeClassName, createCapture }: MicButtonProps) {
-  const recorder = useVoiceRecorder(onRecorded, createCapture);
+export default function MicButton({ onRecorded, disabled = false, suspended = false, variant = 'call', className, activeClassName, createCapture }: MicButtonProps) {
+  const recorder = useVoiceRecorder(audio => { if (!suspended) onRecorded(audio); }, createCapture);
   const { snapshot, recording, busy } = recorder;
+  useEffect(() => { if (suspended) recorder.discard(); }, [suspended, recorder.discard]);
   const error = snapshot?.state === 'error' ? snapshot.error : null;
   const label = recording ? 'Stop and send voice message' : busy ? 'Preparing microphone' : 'Start voice message';
   const inline: CSSProperties = { width: 40, height: 40, borderRadius: '50%', border: '2px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
     background: recording ? '#db5056' : '#fff', color: recording ? '#fff' : '#000', cursor: disabled && !recording ? 'not-allowed' : 'pointer', opacity: disabled && !recording ? 0.5 : 1 };
-  const button = <button type="button" aria-label={label} aria-pressed={recording} disabled={(disabled && !recording) || busy}
+  const button = <button type="button" aria-label={label} aria-pressed={recording} disabled={suspended || (disabled && !recording) || busy}
     className={`${className ?? ''} ${recording && activeClassName ? activeClassName : ''}`.trim() || undefined}
     style={variant === 'inline' ? inline : recording ? { background: '#db5056', borderColor: '#ad383e', color: '#fff' } : undefined}
     onClick={() => (recording ? recorder.finish() : recorder.start())}>

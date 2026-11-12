@@ -6,6 +6,7 @@ import { messageCollection, messageSyncPayload } from '../firestore/messageSync'
 import { encrypt, getActiveCryptoContext, type AuthState } from '../crypto';
 import { ChatError, type ChatTurn, type ChatResponse, type ChatSendOptions, type ChatRequest } from './chatContract';
 import { singleFlight } from './singleFlight';
+import { readPersistedTurnEvidence } from './persistedEvidence';
 import { chatEndpoint, postJsonChat } from './jsonChatTransport';
 export type { ChatTurn } from './chatContract';
 export type Emotion = import('../../components/avatar/VRMAvatarController').KoiEmotion;
@@ -48,7 +49,9 @@ export async function sendMessage(uid: string, conversationId: string, text: str
   const voice = !!requestFields.audio;
   let userSaved: Promise<void> | null = null;
   // Local turn evidence: an AI row exists only after a terminal done; a handoff in this turn keeps it open.
-  let doneSeen = false, handoffOpen = false;
+  let doneSeen = false, handoffOpen = requestFields.policy_event === 'crisis_resolved' ? false
+    : (await readPersistedTurnEvidence(uid, conversationId)).hasUnresolvedHandoff;
+  ensureOwner(); options.signal.throwIfAborted();
   if (!voice) { userSaved = saveUser(text); await userSaved; }
   options.signal.throwIfAborted(); ensureOwner();
   const response = await postJsonChat({ message: text, session_history: context, ...requestFields }, {
@@ -58,6 +61,8 @@ export async function sendMessage(uid: string, conversationId: string, text: str
       ensureOwner();
       if (voice && event.event === 'transcript' && !userSaved) { userSaved = saveUser(event.data.text); userSaved.catch(() => {}); }
       if (event.event === 'handoff') handoffOpen = true;
+      if (event.event === 'risk' && event.data.status === 'ok'
+        && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')) handoffOpen = true;
       if (event.event === 'done') { doneSeen = true; if (event.data.handoff != null) handoffOpen = true; }
       options.onEvent?.(event);
     },

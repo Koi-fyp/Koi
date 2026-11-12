@@ -69,7 +69,7 @@ export default function AuthenticatedCompanionChat() {
     notice={<>{noticeText}
       {avatarReady && !avatarEnabled && <> <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => setAvatarEnabled(true)}>Retry avatar</button></>}
       {(avatarUnavailable || legacyFox) && <> <Link href="/onboarding" className="neo-btn-secondary neo-btn-sm">Review companion selection</Link></>}</>}
-    micControl={micOn ? <MicButton key={user?.uid} className={styles.callButton} disabled={chat.pending || chat.blocked}
+    micControl={micOn ? <MicButton key={user?.uid} className={styles.callButton} disabled={chat.pending || chat.blocked} suspended={crisisActive(chat.serverEvents)}
       onRecorded={(audio) => { voice.stop(); void chat.sendVoice(audio); }} /> : undefined}
     cameraControl={cameraMode ? <><button type="button" className={`${styles.callButton} ${cameraVisible ? styles.active : ''}`} aria-pressed={cameraVisible}
       aria-label={cameraVisible ? 'Turn camera off' : 'Turn camera on'} onClick={() => setCameraVisible((visible) => !visible)}><CallIcon name="camera" /></button>

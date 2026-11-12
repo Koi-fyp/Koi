@@ -128,8 +128,8 @@ export default function AboutPage() {
           <div className="max-w-7xl mx-auto">
             <p className="text-xs font-black tracking-widest uppercase text-white/40 mb-4">What We Stand For</p>
             <h2 className="text-4xl lg:text-5xl font-black text-white leading-tight mb-14" style={{ letterSpacing: '-0.03em' }}>
-              Our values aren't a poster.<br />
-              <span style={{ color: '#FFD100' }}>They're the code.</span>
+              Our values aren&apos;t a poster.<br />
+              <span style={{ color: '#FFD100' }}>They&apos;re the code.</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {VALUES.map((v, i) => (

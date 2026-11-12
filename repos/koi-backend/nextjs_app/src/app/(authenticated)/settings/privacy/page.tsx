@@ -46,7 +46,7 @@ export default function PrivacyPage() {
             Privacy Center
           </h1>
           <p className="max-w-3xl" style={{ fontSize: '0.95rem', color: '#666', lineHeight: 1.6 }}>
-            Your data, your control. Here's everything we do to keep your conversations private.
+            Your data, your control. Here&apos;s everything we do to keep your conversations private.
           </p>
         </div>
 

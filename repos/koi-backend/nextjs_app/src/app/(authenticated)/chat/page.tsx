@@ -12,6 +12,7 @@ import MicButton from '@/components/voice/MicButton';
 import CameraPip from '@/components/camera/CameraPip';
 import ConversationProductControls from '@/components/chat/ConversationProductControls';
 import { useEnvironment } from '@/contexts/EnvironmentContext';
+import CheckInReminder from '@/components/chat/CheckInReminder';
 
 function OfflineBanner() {
   const [offline, setOffline] = useState(false);
@@ -84,6 +85,7 @@ export default function ChatPage() {
         style={{ flex: 1 }}
       >
         <OfflineBanner />
+        <CheckInReminder uid={user?.uid} profile={avatarPreference.status === 'ready' ? avatarPreference.profile : null} />
         <div className="chatControls">
         <ConversationProductControls style={{ padding: '12px 16px 4px' }} preferenceState={avatarPreference} pending={isTyping}>
           <Link href="/companion-scene" className="neo-btn-secondary neo-btn-sm">
@@ -98,7 +100,7 @@ export default function ChatPage() {
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
         <MessageList messages={messages} isTyping={isTyping} />
         <InputBar onSend={send} disabled={isTyping || blocked} inputRef={inputRef}
-          extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onRecorded={(audio) => { void sendVoice(audio); }} /> : undefined} />
+          extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} suspended={crisis} onRecorded={(audio) => { void sendVoice(audio); }} /> : undefined} />
       </div>
 
       {/* ── Avatar panel (right on desktop, top on mobile) ── */}

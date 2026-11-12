@@ -6,6 +6,9 @@ import { sendMessage } from '@/lib/conversation/conversationService';
 import { syncQueue } from '@/lib/firestore/sync';
 import type { ChatAdapter } from '@/lib/conversation/chatContract';
 import { EnvironmentSession } from './EnvironmentContext';
+import UnlockAccount from '@/components/auth/UnlockAccount';
+import { linkedSessionSecret } from '@/lib/auth/linkedSession';
+import ConversationSafetyGuard from '@/components/companion/ConversationSafetyGuard';
 
 const Context = createContext<PersistentConversation | null>(null);
 export const useSharedConversation = () => {
@@ -23,17 +26,20 @@ export function useOwnedConversationActions() {
 }
 export default function ConversationProvider({ children }: { children: React.ReactNode }) {
   const { user, isLinked } = useAuth();
+  const [unlockVersion, setUnlockVersion] = useState(0);
   if (!user) return null;
-  return <OwnedConversation key={`${user.uid}:${isLinked}`} uid={user.uid} isLinked={isLinked}>{children}</OwnedConversation>;
+  const linkedSecret = isLinked ? linkedSessionSecret(user.uid) : undefined;
+  if (isLinked && !linkedSecret) return <UnlockAccount key={user.uid} uid={user.uid} onUnlock={() => setUnlockVersion(value => value + 1)} />;
+  return <OwnedConversation key={`${user.uid}:${isLinked}:${unlockVersion}`} uid={user.uid} isLinked={isLinked} linkedSecret={linkedSecret}>{children}</OwnedConversation>;
 }
-function OwnedConversation({ uid, isLinked, children }: { uid: string; isLinked: boolean; children: React.ReactNode }) {
+function OwnedConversation({ uid, isLinked, linkedSecret, children }: { uid: string; isLinked: boolean; linkedSecret?: string; children: React.ReactNode }) {
   const [manager] = useState(() => {
     const adapter: ChatAdapter = { send: (request, options) => sendMessage(uid, manager.session!.conversationId,
-      request.message, request.session_history, { isLinked }, options, {
+      request.message, request.session_history, { isLinked, linkedSecret }, options, {
         exercise_state: request.exercise_state, client_event: request.client_event,
         policy_event: request.policy_event, crisis_path: request.crisis_path, audio: request.audio,
       }) };
-    return new PersistentConversation(uid, adapter, { isLinked });
+    return new PersistentConversation(uid, adapter, { isLinked, linkedSecret });
   });
   const state = useSyncExternalStore(manager.subscribe, manager.getSnapshot, manager.getSnapshot);
   const generation = useRef(0);
@@ -50,5 +56,5 @@ function OwnedConversation({ uid, isLinked, children }: { uid: string; isLinked:
   // exercise UI bound to the previous session (their callbacks still point at the disposed session).
   return <Context.Provider value={manager}>{state.loading || !manager.session
     ? <div role="status" style={{ padding: 24 }}>{state.error ?? 'Restoring encrypted conversation...'}</div>
-    : <Fragment key={manager.session.conversationId}><EnvironmentSession session={manager.session}>{children}</EnvironmentSession></Fragment>}</Context.Provider>;
+    : <Fragment key={manager.session.conversationId}><EnvironmentSession session={manager.session}><ConversationSafetyGuard session={manager.session}>{children}</ConversationSafetyGuard></EnvironmentSession></Fragment>}</Context.Provider>;
 }

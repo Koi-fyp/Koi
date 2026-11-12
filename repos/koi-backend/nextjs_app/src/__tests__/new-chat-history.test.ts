@@ -71,6 +71,9 @@ it('resume restores messages, context and signed exercise/crisis state', async (
   events = [{ event: 'state', data: { exercise_state: 'signed-exercise-token-A' } }, { event: 'handoff', data: HANDOFF }];
   await m.session!.send('Synthetic A first');
   m.session!.queueCrisisPath('reached_out', HANDOFF);
+  expect(await reason(m.archiveAndStartNew(mockUid))).toBe('crisis-open');
+  await m.session!.send('Synthetic A resolve');
+  expect(requests[requests.length - 1]).toMatchObject({ policy_event: 'crisis_resolved', crisis_path: 'reached_out' });
   await new Promise(resolve => setTimeout(resolve, 0));
   const before = m.session!.getSnapshot();
   await m.archiveAndStartNew(mockUid);
@@ -81,12 +84,13 @@ it('resume restores messages, context and signed exercise/crisis state', async (
   expect(m.session!.conversationId).toBe(a);
   expect(resumed.messages.map(x => [x.id, x.content, x.status])).toEqual(before.messages.map(x => [x.id, x.content, x.status]));
   expect(resumed.exerciseState).toBe('signed-exercise-token-A');
-  expect(resumed.policyPathPending).toBe('reached_out');
+  expect(resumed.policyPathPending).toBeNull();
   expect(m.session!.isHandoffResolved(HANDOFF)).toBe(true);
   await m.session!.send('Synthetic A follow-up');
   const last = requests[requests.length - 1];
-  expect(last.session_history).toEqual([{ role: 'user', content: 'Synthetic A first' }, { role: 'assistant', content: 'Synthetic reply' }]);
-  expect(last).toMatchObject({ exercise_state: 'signed-exercise-token-A', policy_event: 'crisis_resolved', crisis_path: 'reached_out' });
+  expect(last.session_history).toEqual([{ role: 'user', content: 'Synthetic A first' }, { role: 'assistant', content: 'Synthetic reply' }, { role: 'user', content: 'Synthetic A resolve' }, { role: 'assistant', content: 'Synthetic reply' }]);
+  expect(last).toMatchObject({ exercise_state: 'signed-exercise-token-A' });
+  expect(last.policy_event).toBeUndefined();
   // B was archived intact and is listed; the active A is not duplicated in the archive.
   const archived = await db.conversationArchive.toArray();
   expect(archived.map(row => row.conversationId)).not.toContain(a);

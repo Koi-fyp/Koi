@@ -69,7 +69,7 @@ function OwnedActivities({ uid, legacyTotal, totals }: { uid: string; legacyTota
     <RecordedBoard ownerUid={uid} legacyTotal={legacyTotal} pieces={ready ? ready.ledger.rewards.map(receipt => ({ ownerUid: uid, slot: receipt.slot_index - 1, completionId: receipt.completion_id, source: receipt.source_type, unlockedAt: ready.ledger.events.find(event => event.id === receipt.completion_id)?.completed_at ?? receipt.awarded_at, provenance: receipt.source_type === 'breathing' ? 'client-measured' : receipt.source_type === 'check_in' ? 'saved-consented-check-in' : 'explicit-persisted-exchange' })) : null} milestones={ready?.ledger.milestones.map(receipt => receipt.milestone) ?? []} />
     </div>
     <section className="neo-card p-5 mb-5 lg:col-start-2 lg:row-start-2" aria-label="Recorded activities">
-      <h2 className={CARD_TITLE}>Check-ins and activities</h2>
+      <h2 id="check-in" className={CARD_TITLE}>Check-ins and activities</h2>
       <p className="text-sm my-3">Voluntary check-in: Mood, Connection and Energy, each from 1 to 5. Ratings describe your own experience; they are not a diagnosis.</p>
       <form onSubmit={save}>
         <fieldset disabled={!available || saving || saved} className="min-w-0">

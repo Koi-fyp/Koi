@@ -98,6 +98,7 @@ export class PersistentConversation {
       if (!snapshot.pending || (last && ['risk', 'handoff', 'ui_action', 'state', 'done'].includes(last))) {
         void this.checkpoint().catch(() => {});
       }
+      if (!snapshot.pending) void this.refreshEvidence(session);
     });
   }
   /** New Chat: archive the current conversation (an empty one is not archived) and start an empty one. */
@@ -121,7 +122,7 @@ export class PersistentConversation {
       return { conversationId: previous.conversationId, previousConversationId: previous.conversationId };
     }
     // An open safety handoff stays with its conversation until a later completed turn resolves it.
-    if (this.state.hasUnresolvedHandoff) throw new ConversationSwitchError('crisis-open');
+    if (previous.getSnapshot().safetyOpen) throw new ConversationSwitchError('crisis-open');
     // Synchronous lease before the first await: sends, completion and a second switch all wait.
     this.notify({ switching: true }); previous.setReady(false); this.unsubscribe?.(); this.unsubscribe = undefined;
     let candidate: ConversationSession | null = null;
@@ -197,7 +198,7 @@ export class PersistentConversation {
   private async refreshEvidence(session: ConversationSession) {
     try {
       const evidence = await readPersistedTurnEvidence(this.uid, session.conversationId);
-      if (!this.stopped && this.session === session) this.notify({ hasQualifyingPair: !!evidence.pair, hasUnresolvedHandoff: evidence.hasUnresolvedHandoff });
+      if (!this.stopped && this.session === session) this.notify({ hasQualifyingPair: !!evidence.pair, hasUnresolvedHandoff: evidence.hasUnresolvedHandoff || !!session.getSnapshot().safetyOpen });
     } catch { /* Keep the last known state; completion re-reads saved rows under its lease. */ }
   }
   /** Holds sends off while one explicit completion reads saved evidence and commits. */
@@ -208,7 +209,8 @@ export class PersistentConversation {
     if (session.getSnapshot().pending) throw new CompletionLeaseError('pending');
     this.notify({ completing: true }); session.setReady(false);
     try {
-      const { pair, hasUnresolvedHandoff } = await readPersistedTurnEvidence(this.uid, session.conversationId);
+      const { pair, hasUnresolvedHandoff: savedHandoff } = await readPersistedTurnEvidence(this.uid, session.conversationId);
+      const hasUnresolvedHandoff = savedHandoff || !!session.getSnapshot().safetyOpen;
       if (this.stopped || this.session !== session) throw new CompletionLeaseError('unavailable');
       this.notify({ hasQualifyingPair: !!pair, hasUnresolvedHandoff });
       return await run({ ownerUid: this.uid, conversationId: session.conversationId, pending: session.getSnapshot().pending,

@@ -377,7 +377,7 @@ export default function ProgressPage() {
                     textTransform: 'uppercase',
                   }}
                 >
-                  How Far You've Come
+                  How Far You&apos;ve Come
                 </p>
                 <p
                   style={{

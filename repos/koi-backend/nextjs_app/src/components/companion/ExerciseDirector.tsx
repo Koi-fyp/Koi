@@ -125,6 +125,9 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
     try { resultCallback.current?.({ ...current, ...measured, endedAt: new Date().toISOString(), endReason }); } catch { /* No reward confirmed; keep normal exercise cleanup. */ }
   };
   const lastEventId = useRef(0);
+  // Safety wins over every action in the same turn, including actions delivered
+  // after the handoff in one React batch. Reset only for a new event stream.
+  const safetyInterrupted = useRef(false);
   const [breathing, setBreathing] = useState<{ runId: number; pattern: BreathingPattern } | null>(null);
   const activeBreathing = useRef(false);
   const activityObserver = useRef(onActivityChange);
@@ -156,6 +159,7 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
 
   useEffect(() => {
     if (!interruptKey) return;
+    safetyInterrupted.current = true;
     const wasActive = activeBreathing.current;
     if (wasActive) report('handoff');
     setActiveBreathing(false);
@@ -168,6 +172,18 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
   }, [interruptKey]);
 
   useEffect(() => {
+    if (!events.length && !interruptKey) safetyInterrupted.current = false;
+    const safetyEvent = events.some(({ event }) => event.event === 'handoff'
+      || (event.event === 'risk' && event.data.status === 'ok'
+        && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
+    if (safetyEvent) {
+      safetyInterrupted.current = true;
+      if (activeBreathing.current) {
+        report('handoff'); setActiveBreathing(false); setBreathing(null); setCommand(null);
+        setNotice('The activity paused for a safety check.');
+        queueRef.current('playback_stopped');
+      }
+    }
     for (const item of events) {
       if (item.id <= lastEventId.current) continue;
       lastEventId.current = item.id;
@@ -177,10 +193,12 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
       }
       if (item.event.event !== 'ui_action') continue;
       if (consumeEvent && !consumeEvent(item.id)) continue;
+      if (safetyInterrupted.current) continue;
       const { name, args } = item.event.data;
       if (name === 'start_breathing') {
         const pattern = parseBreathingPattern(args);
         if (!pattern) {
+          if (activeBreathing.current) report('user_stop');
           setActiveBreathing(false);
           setBreathing(null);
           setNotice('Breathing guidance is unavailable because its timing or cues were incomplete.');
@@ -221,7 +239,9 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
     setNotice('Activity stopped.');
     onQueueClientEvent('playback_stopped');
   };
-  const requestButtonsDisabled = disabled || breathing !== null;
+  const requestButtonsDisabled = disabled || breathing !== null || safetyInterrupted.current || !!interruptKey
+    || events.some(({ event }) => event.event === 'handoff' || (event.event === 'risk' && event.data.status === 'ok'
+      && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
   return <section className={styles.exerciseDirector} aria-label="KOI activity controls">
     <details>
       <summary>Request an activity</summary>

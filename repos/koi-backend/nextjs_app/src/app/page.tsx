@@ -166,6 +166,7 @@ export default function RootPage() {
               <a href="#features" className="hover:text-black transition-colors">Features</a>
               <a href="#faq" className="hover:text-black transition-colors">FAQ</a>
               <Link href="/about" className="hover:text-black transition-colors">About</Link>
+              {!user && <Link href="/sign-in" className="hover:text-black transition-colors">Sign in</Link>}
               <Link href="/how-it-works" className="hover:text-black transition-colors">How It Works</Link>
             </div>
 

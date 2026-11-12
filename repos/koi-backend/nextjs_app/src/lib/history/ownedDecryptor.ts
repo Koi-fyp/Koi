@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { decrypt, peekActiveCryptoContext } from '@/lib/crypto';
+import { linkedSessionSecret } from '@/lib/auth/linkedSession';
 
 export type OwnedReadResult<T> =
   | { status: 'ready'; value: T }
@@ -28,8 +29,7 @@ export async function withOwnedDecryptor<T>(uid: string, signal: AbortSignal,
   const user = auth!.currentUser as User;
   let context: ReturnType<typeof peekActiveCryptoContext>;
   try {
-    // Linked accounts have no stored secret on this device; they stay locked rather than prompting or deriving.
-    context = linked(user) ? null : peekActiveCryptoContext(uid, { isLinked: false });
+    context = peekActiveCryptoContext(uid, { isLinked: linked(user), linkedSecret: linkedSessionSecret(uid) });
   } catch { return { status: 'unavailable', reason: 'storage-unavailable' }; }
   if (!context) return { status: 'locked', reason: 'key-unavailable' };
   const { secret } = context;
