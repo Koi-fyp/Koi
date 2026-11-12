@@ -8,6 +8,32 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read, write: if isAuth(userId);
+      // Additive Web history contract. Deployment remains an external gate.
+      match /conversations/{conversationId} {
+        allow read: if isAuth(userId);
+        allow create, update: if isAuth(userId)
+          && request.resource.data.keys().hasOnly(['formatVersion', 'conversationId', 'createdAt', 'lastActiveAt', 'revision', 'ciphertext'])
+          && request.resource.data.formatVersion == 1
+          && request.resource.data.conversationId == conversationId
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.lastActiveAt is timestamp
+          && request.resource.data.revision is int && request.resource.data.revision >= 0
+          && request.resource.data.ciphertext is string
+          && request.resource.data.ciphertext.matches('^v1:PBKDF2:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$');
+        match /messages/{messageId} {
+          allow read: if isAuth(userId);
+          allow create, update: if isAuth(userId)
+            && request.resource.data.keys().hasOnly(['id', 'conversationId', 'sender', 'content', 'timestamp', 'emotion', 'emotion_confidence', 'synced'])
+            && request.resource.data.id == messageId && request.resource.data.conversationId == conversationId
+            && request.resource.data.sender in ['user', 'ai']
+            && request.resource.data.timestamp is timestamp
+            && request.resource.data.emotion is string && request.resource.data.synced is bool
+            && request.resource.data.emotion_confidence is number
+            && request.resource.data.emotion_confidence >= 0 && request.resource.data.emotion_confidence <= 1
+            && request.resource.data.content is string
+            && request.resource.data.content.matches('^v1:PBKDF2:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$');
+        }
+      }
     }
 
     // conversationId == userId (1:1 conversation model per user)

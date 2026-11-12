@@ -1,8 +1,11 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 import { useRouter } from 'next/navigation';
 
 export default function BackButton() {
+  const { t } = useI18n();
   const router = useRouter();
 
   return (
@@ -56,7 +59,6 @@ export default function BackButton() {
           strokeLinejoin="round" 
         />
       </svg>
-      Back to Settings
-    </button>
+      {t("Back to Settings ")}</button>
   );
 }

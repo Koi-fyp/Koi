@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -26,6 +28,7 @@ interface OnboardingPageProps {
 }
 
 export default function OnboardingPage(props: Readonly<OnboardingPageProps>) {
+  const { t } = useI18n();
   const { initialStep = 0 } = props;
   const { user, loading: authLoading } = useAuth();
   const active = useRef(true);
@@ -98,7 +101,7 @@ export default function OnboardingPage(props: Readonly<OnboardingPageProps>) {
   const showLanguage = step === 4;
   const showNotification = step === 5;
 
-  if (redirecting) return <p role="status" className="p-6">Setup is already complete. Opening your chat…</p>;
+  if (redirecting) return <p role="status" className="p-6">{t("Setup is already complete. Opening your chat…")}</p>;
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -108,14 +111,14 @@ export default function OnboardingPage(props: Readonly<OnboardingPageProps>) {
 
       {step === 0 && <WelcomeStep onNext={advance} />}
       {step === 1 && <PrivacyStep onNext={advance} />}
-      {showCompanionSelection && (savedPreference.status === 'loading' ? <p role="status">Loading your saved companion...</p>
-        : savedPreference.status === 'error' ? <p role="alert">Your saved companion could not be loaded. Reload to retry before choosing.</p>
+      {showCompanionSelection && (savedPreference.status === 'loading' ? <p role="status">{t("Loading your saved companion...")}</p>
+        : savedPreference.status === 'error' ? <p role="alert">{t("Your saved companion could not be loaded. Reload to retry before choosing.")}</p>
         : <CompanionSelectionStep key={user?.uid} initialSelection={companion} onNext={handleCompanionNext} />)}
       {showDisclosure && <AIDisclosureStep onNext={() => setStep(4)} />}
       {showLanguage && <LanguageStep key={user?.uid} initialLanguage={language} onNext={handleLanguageNext} />}
       {showNotification && <>
         {saveError && <p role="alert" className="mx-auto mt-4 max-w-xl px-6 text-center text-red-700">{saveError}</p>}
-        {locallySavedUid === user?.uid && <p role="status" className="mx-auto mt-4 max-w-xl px-6">Your companion is saved on this device. Account sync may still be pending. <Link href="/chat" className="underline">Continue with saved companion</Link></p>}
+        {locallySavedUid === user?.uid && <p role="status" className="mx-auto mt-4 max-w-xl px-6">{t("Your companion is saved on this device. Account sync may still be pending. ")}<Link href="/chat" className="underline">{t("Continue with saved companion")}</Link></p>}
         <NotificationStep key={`${user?.uid}:${savedPreference.status}`} initialEnabled={profile?.notificationsEnabled ?? true} initialTime={validTime(profile?.notificationTime) ? profile.notificationTime : '20:00'} onComplete={handleComplete} saving={saving} disabled={savedPreference.status !== 'ready' || !user} />
       </>}
     </div>

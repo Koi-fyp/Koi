@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRef, useEffect, useState } from 'react';
@@ -64,6 +66,7 @@ const PILLARS = [
 ];
 
 export default function HowItWorksPage() {
+  const { t } = useI18n();
   const [scrolled, setScrolled] = useState(false);
   const revealRefs = useRef<(HTMLElement | null)[]>([]);
 
@@ -106,34 +109,30 @@ export default function HowItWorksPage() {
           >
             <Link href="/" className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg font-black text-white border-2 border-black"
-                style={{ background: '#2D63EB', boxShadow: '2px 2px 0 #000' }}>K</div>
-              <span className="text-lg font-black tracking-tight text-black">KOI</span>
+                style={{ background: '#2D63EB', boxShadow: '2px 2px 0 #000' }}>{t("K")}</div>
+              <span className="text-lg font-black tracking-tight text-black">{t("KOI")}</span>
             </Link>
             <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-black/70">
-              <Link href="/#features" className="hover:text-black transition-colors">Features</Link>
-              <Link href="/#faq" className="hover:text-black transition-colors">FAQ</Link>
-              <Link href="/about" className="hover:text-black transition-colors">About</Link>
-              <Link href="/how-it-works" className="text-black border-b-2 border-black">How It Works</Link>
+              <Link href="/#features" className="hover:text-black transition-colors">{t("Features")}</Link>
+              <Link href="/#faq" className="hover:text-black transition-colors">{t("FAQ")}</Link>
+              <Link href="/about" className="hover:text-black transition-colors">{t("About")}</Link>
+              <Link href="/how-it-works" className="text-black border-b-2 border-black">{t("How It Works")}</Link>
             </div>
             <Link href="/" className="neo-btn-primary" style={{ fontSize: '0.875rem', padding: '0.5rem 1.25rem' }}>
-              Start Talking →
-            </Link>
+              {t("Start Talking → ")}</Link>
           </div>
         </nav>
 
         {/* HERO */}
         <section className="pt-32 pb-16 px-6 lg:px-12 max-w-7xl mx-auto" style={{ background: 'transparent' }}>
           <div className="max-w-3xl">
-            <span className="neo-tag mb-6 inline-flex">Under the Hood</span>
+            <span className="neo-tag mb-6 inline-flex">{t("Under the Hood")}</span>
             <h1 className="neo-hero-text mt-4 mb-6">
-              How KOI<br />
-              <span style={{ color: '#2D63EB' }}>actually</span><br />
-              works.
-            </h1>
+              {t("How KOI")}<br />
+              <span style={{ color: '#2D63EB' }}>{t("actually")}</span><br />
+              {t("works. ")}</h1>
             <p className="text-xl leading-relaxed max-w-2xl" style={{ color: '#4B5563', fontWeight: 500 }}>
-              No magic. No mystery. Here is exactly what KOI is, how it thinks, how it protects you,
-              and what we obsessed over to make it feel the way it does.
-            </p>
+              {t("No magic. No mystery. Here is exactly what KOI is, how it thinks, how it protects you, and what we obsessed over to make it feel the way it does. ")}</p>
           </div>
         </section>
 
@@ -168,14 +167,14 @@ export default function HowItWorksPage() {
                     </p>
                     <h2 className="text-3xl lg:text-4xl font-black leading-tight"
                       style={{ color: pillar.textColor, letterSpacing: '-0.03em' }}>
-                      {pillar.title}
+                      {t(pillar.title)}
                     </h2>
                   </div>
 
                   <div className="flex-1 flex flex-col gap-6">
                     <p className="text-base leading-relaxed"
                       style={{ color: pillar.textColor === '#fff' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.65)', fontWeight: 500 }}>
-                      {pillar.desc}
+                      {t(pillar.desc)}
                     </p>
                     <ul className="flex flex-col gap-2.5">
                       {pillar.points.map((point, j) => (
@@ -201,14 +200,13 @@ export default function HowItWorksPage() {
         {/* CLOSING CTA */}
         <section className="py-8 pb-16 px-6 lg:px-12 max-w-7xl mx-auto" style={{ background: 'transparent' }}>
           <div ref={(el) => r(el, 10)} className="reveal neo-card p-8 lg:p-14 text-center">
-            <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">Ready?</p>
+            <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">{t("Ready?")}</p>
             <h2 className="text-3xl lg:text-5xl font-black text-black leading-tight mb-6" style={{ letterSpacing: '-0.03em' }}>
-              Now you know how it works.<br />
-              <span style={{ color: '#2D63EB' }}>Come say hello.</span>
+              {t("Now you know how it works.")}<br />
+              <span style={{ color: '#2D63EB' }}>{t("Come say hello.")}</span>
             </h2>
             <p className="text-base text-black/50 max-w-lg mx-auto mb-8">
-              Start with Firebase anonymous sign-in and choose your companion.
-            </p>
+              {t("Start with Firebase anonymous sign-in and choose your companion. ")}</p>
             <StartButton/>
           </div>
         </section>
@@ -219,19 +217,19 @@ export default function HowItWorksPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
               <Link href="/" className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm font-black text-white"
-                  style={{ background: '#2D63EB', border: '1.5px solid #000' }}>K</div>
-                <span className="font-black text-sm text-black">KOI</span>
+                  style={{ background: '#2D63EB', border: '1.5px solid #000' }}>{t("K")}</div>
+                <span className="font-black text-sm text-black">{t("KOI")}</span>
               </Link>
               <div className="flex items-center gap-6 text-sm font-semibold text-black/60">
-                <Link href="/" className="hover:text-black transition-colors">Home</Link>
-                <Link href="/about" className="hover:text-black transition-colors">About</Link>
-                <Link href="/#faq" className="hover:text-black transition-colors">FAQ</Link>
+                <Link href="/" className="hover:text-black transition-colors">{t("Home")}</Link>
+                <Link href="/about" className="hover:text-black transition-colors">{t("About")}</Link>
+                <Link href="/#faq" className="hover:text-black transition-colors">{t("FAQ")}</Link>
               </div>
-              <p className="text-xs font-medium" style={{ color: '#9CA3AF' }}>Anonymous sign-in · Encrypted local history</p>
+              <p className="text-xs font-medium" style={{ color: '#9CA3AF' }}>{t("Anonymous sign-in · Encrypted local history")}</p>
             </div>
             <div className="mt-6 pt-6 border-t-2 border-black/10 flex flex-col sm:flex-row items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-black/40">© 2025 KOI · All rights reserved</p>
-              <p className="text-xs text-black/30">Built with care in Pakistan 🇵🇰</p>
+              <p className="text-xs font-semibold text-black/40">{t("© 2025 KOI · All rights reserved")}</p>
+              <p className="text-xs text-black/30">{t("Built with care in Pakistan 🇵🇰")}</p>
             </div>
           </div>
         </footer>
@@ -242,6 +240,7 @@ export default function HowItWorksPage() {
 }
 
 function StartButton() {
+  const { t } = useI18n();
   const router = useRouter();
   const { user, loading: authLoading, error, signInAnonymously } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -263,19 +262,18 @@ function StartButton() {
 
   return (
     <>
-    {error && <p role="alert">Sign-in could not connect. Check your network and try again.</p>}
+    {error && <p role="alert">{t("Sign-in could not connect. Check your network and try again.")}</p>}
     <button
       onClick={handle}
       disabled={loading || authLoading}
       className="neo-btn-primary"
       style={{ fontSize: '1rem', padding: '1rem 2.5rem' }}
     >
-      {loading ? (
+      {t(loading ? (
         <span className="flex items-center gap-2">
           <span className="inline-block w-4 h-4 rounded-full border-2 border-white border-t-transparent" style={{ animation: 'spin 0.7s linear infinite' }} />
-          Getting ready…
-        </span>
-      ) : "Start Talking ✦"}
+          {t("Getting ready… ")}</span>
+      ) : "Start Talking ✦")}
     </button>
     </>
   );

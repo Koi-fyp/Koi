@@ -1,12 +1,15 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { INPUT_MODES, modeLabel, useInputMode } from '@/contexts/InputModeContext';
 
 export default function ModeSelector() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const { mode, setMode } = useInputMode();
-  const selected = modeLabel(mode);
+  const selected = t(modeLabel(mode));
 
   return (
     // Click toggles; leaving the whole control closes. (Hover-to-open fought the click: a mouse click reopened-then-closed it.)
@@ -20,7 +23,7 @@ export default function ModeSelector() {
         whileTap={{ x: 5, y: 5, boxShadow: '0 0 0 0 rgba(0,0,0,0)' }}
         className="flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-1 min-h-[44px] border-[2px] border-black rounded-full hover:translate-x-0.5 hover:translate-y-0.5 transition-all font-bold text-xs sm:text-sm"
       >
-        <span><span className="hidden sm:inline">Mode: </span>{selected}</span>
+        <span><span className="hidden sm:inline">{t("Mode: ")}</span>{selected}</span>
         <svg
           width="14"
           height="14"
@@ -55,8 +58,8 @@ export default function ModeSelector() {
                       item.id === mode ? 'bg-slate-200' : ''
                     }`}
                   >
-                    <span>{item.label}</span>
-                    <span className="text-xs font-normal text-gray-600">{item.hint}</span>
+                    <span>{t(item.label)}</span>
+                    <span className="text-xs font-normal text-gray-600">{t(item.hint)}</span>
                   </motion.button>
                   {idx < INPUT_MODES.length - 1 && (
                     <div className="h-px bg-gray-300 my-1" />

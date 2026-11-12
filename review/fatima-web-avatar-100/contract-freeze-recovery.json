@@ -1,0 +1,61 @@
+{
+  "method": "Exact existing manifest digest matched; original JSON semantics and Markdown text preserved. No manifest or expected hash edited.",
+  "files": [
+    {
+      "version": "v0.5.0",
+      "file": "contracts.schema.json",
+      "previous_sha256": "cf2a37d4f39e06ddaf8ec726d467c7bddff132fb12e52b41a1ceafbefc9fa812",
+      "restored_sha256": "369d26547411aa14ffbe3c1eba30e534250da47bd2e827f9595dd75be595456e",
+      "semantic_change": false
+    },
+    {
+      "version": "v0.5.0",
+      "file": "openapi.json",
+      "previous_sha256": "f104a3f62aa3f8b509b055377baf3e62902e0b801bcc793d5703a55493793a46",
+      "restored_sha256": "def23892f41192d243634e68ab13a376da520f2221f7b74542d6b62d51ad32c4",
+      "semantic_change": false
+    },
+    {
+      "version": "v0.5.0",
+      "file": "fixtures.json",
+      "previous_sha256": "13dd44441194c111b5a7a175df4e7313709e14dd19ac985ac7ca6f0f9cf16325",
+      "restored_sha256": "11c2c66e9b9447ee08177b37ac05aa0b3d946c19f67e6a7951c013b937553222",
+      "semantic_change": false
+    },
+    {
+      "version": "v0.5.0",
+      "file": "acceptance-cases.json",
+      "previous_sha256": "41391f644f6f35cd73ab7f631aed2645b00b933a5dd956b6facca057d2da5e80",
+      "restored_sha256": "a6bfaae5c936517e95a8fdcb7e8d44d12b35d7bddcca523ad3c9a7391c0d4ec6",
+      "semantic_change": false
+    },
+    {
+      "version": "v0.5.1",
+      "file": "contracts.schema.json",
+      "previous_sha256": "8a8b74db670f3fe6894fef13a1d6d64a9dbcc04f8b2bc951055745319679c4c5",
+      "restored_sha256": "1e8ae602a9141d2126dd601e92a6a322ada6780debd89c293219b3c6b014b86c",
+      "semantic_change": false
+    },
+    {
+      "version": "v0.5.1",
+      "file": "openapi.json",
+      "previous_sha256": "c3709290b578de54838b3cd822bb99520ad6bf88f6758ba8de93a6ffb0d1a875",
+      "restored_sha256": "d4be617aad1205541f0420cfbd4d0e952faa95c18c3858af5b1a84c64815475f",
+      "semantic_change": false
+    },
+    {
+      "version": "v0.5.1",
+      "file": "fixtures.json",
+      "previous_sha256": "4abce5b3a1b2f2abc09a09b377e68794c07970dcb491a2db82af1787e1e42323",
+      "restored_sha256": "025e9dbe15aa5004d366dc332fac484ab548a9554d6ad67e0f799327475cddda",
+      "semantic_change": false
+    },
+    {
+      "version": "v0.5.1",
+      "file": "CHANGELOG.md",
+      "previous_sha256": "c027efb109c424c90a07176dcc4e72ac86b5cbf5dfc846654191be56c57a03bb",
+      "restored_sha256": "ee9d5af5433d6f50ebccca5c52e977f9a363df35e860f6765afd726427709d4e",
+      "semantic_change": false
+    }
+  ]
+}

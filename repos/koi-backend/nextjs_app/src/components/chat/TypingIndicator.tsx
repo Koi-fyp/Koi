@@ -1,7 +1,10 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import React from 'react';
 
 export default function TypingIndicator() {
+  const { t } = useI18n();
   return (
     <div
       data-testid="typing-indicator"
@@ -30,8 +33,7 @@ export default function TypingIndicator() {
           flexShrink: 0,
         }}
       >
-        K
-      </div>
+        {t("K ")}</div>
 
       {/* Bubble */}
       <div

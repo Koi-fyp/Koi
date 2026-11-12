@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useState, type KeyboardEvent } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProgress } from '@/hooks/useProgress';
@@ -156,6 +158,7 @@ const Icon = ({ type, color = '#000', size = 16 }: { type: string; color?: strin
 };
 
 export default function ProgressPage() {
+  const { t } = useI18n();
   const { user, loading } = useAuth();
   const { state: progress, retry } = useProgress(loading ? undefined : user?.uid);
   const [jigsawExpanded, setJigsawExpanded] = useState(false);
@@ -163,11 +166,11 @@ export default function ProgressPage() {
   const [hoveredPiece, setHoveredPiece] = useState<number | null>(null);
   const [selectedMoodDay, setSelectedMoodDay] = useState<number | null>(null);
 
-  if (loading || progress.status === 'loading') return <p role="status" className="p-6">Loading your progress...</p>;
-  if (progress.status === 'signed-out') return <p role="status" className="p-6">Sign in to view your progress.</p>;
+  if (loading || progress.status === 'loading') return <p role="status" className="p-6">{t("Loading your progress...")}</p>;
+  if (progress.status === 'signed-out') return <p role="status" className="p-6">{t("Sign in to view your progress.")}</p>;
   if (progress.status === 'error') return <div className="max-w-[480px] mx-auto p-6">
-    <p role="alert" className="mb-4">Your progress could not be loaded. Please try again.</p>
-    <NeoButton onClick={retry}>Try again</NeoButton>
+    <p role="alert" className="mb-4">{t("Your progress could not be loaded. Please try again.")}</p>
+    <NeoButton onClick={retry}>{t("Try again")}</NeoButton>
   </div>;
   const recorded = progress.summary.recordedProgress;
   const totalPieces = recorded?.jigsaw_pieces ?? 0;
@@ -224,8 +227,7 @@ export default function ProgressPage() {
             display: 'inline-block',
           }}
         >
-          Your Progress
-          <div
+          {t("Your Progress ")}<div
             style={{
               position: 'absolute',
               top: '-8px',
@@ -244,26 +246,25 @@ export default function ProgressPage() {
             fontWeight: 500,
           }}
         >
-          Recorded puzzle totals and completed exchanges saved on this device.
-        </p>
+          {t("Recorded puzzle totals and completed exchanges saved on this device. ")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2 lg:gap-x-8 items-start">
       <NeoCard className="p-4 mb-5 min-w-0 lg:col-start-2 lg:row-start-2">
-        <p className="text-sm">{recorded ? 'Your legacy recorded puzzle totals are shown below.' : 'No legacy puzzle totals are recorded on this device.'} Eligible saved check-ins can earn a piece in the recorded board below.</p>
+        <p className="text-sm">{t(recorded ? 'Your legacy recorded puzzle totals are shown below.' : 'No legacy puzzle totals are recorded on this device.')} {t("Eligible saved check-ins can earn a piece in the recorded board below.")}</p>
         <details className="mt-3">
-          <summary className="font-bold cursor-pointer">Recorded pieces by activity</summary>
+          <summary className="font-bold cursor-pointer">{t("Recorded pieces by activity")}</summary>
           <dl className="mt-2">{([
             ['conversations', 'Conversations'], ['check_ins', 'Check-ins'], ['breathing', 'Breathing'],
             ['tasks', 'Tasks'], ['bonuses', 'Bonuses'],
           ] as const).map(([key, label]) => <div key={key} className="flex justify-between gap-4 py-1">
-            <dt>{label}</dt><dd>{recorded?.pieces_by_source[key] ?? 0}</dd>
+            <dt>{t(label)}</dt><dd>{recorded?.pieces_by_source[key] ?? 0}</dd>
           </div>)}</dl>
         </details>
       </NeoCard>
 
       {/* Recorded total; expanded puzzle illustration remains an explicitly labelled preview. */}
-      <div className="min-w-0 lg:col-start-1 lg:row-start-2" role="button" tabIndex={0} aria-label="Puzzle preview" aria-expanded={jigsawExpanded} onKeyDown={activateWithKeyboard}
+      <div className="min-w-0 lg:col-start-1 lg:row-start-2" role="button" tabIndex={0} aria-label={t("Puzzle preview")} aria-expanded={jigsawExpanded} onKeyDown={activateWithKeyboard}
         style={{
           background: jigsawExpanded ? '#1a54b8' : '#2D63EB',
           border: '2.5px solid #000',
@@ -296,7 +297,7 @@ export default function ProgressPage() {
           }}
         />
 
-        {!jigsawExpanded ? (
+        {t(!jigsawExpanded ? (
           // Collapsed view
           <>
             <p
@@ -310,8 +311,7 @@ export default function ProgressPage() {
                 textTransform: 'uppercase',
               }}
             >
-              Recorded Puzzle Pieces
-            </p>
+              {t("Recorded Puzzle Pieces ")}</p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Icon type="puzzle" color="#fff" size={48} />
@@ -351,8 +351,7 @@ export default function ProgressPage() {
                 color: 'rgba(255,255,255,0.6)',
               }}
             >
-              pieces recorded on this device · Tap for a puzzle preview
-            </p>
+              {t("pieces recorded on this device · Tap for a puzzle preview ")}</p>
           </>
         ) : (
           // Expanded view - Jigsaw puzzle
@@ -377,8 +376,7 @@ export default function ProgressPage() {
                     textTransform: 'uppercase',
                   }}
                 >
-                  How Far You&apos;ve Come
-                </p>
+                  {t("How Far You've Come ")}</p>
                 <p
                   style={{
                     fontFamily: 'var(--font-body)',
@@ -388,8 +386,7 @@ export default function ProgressPage() {
                     lineHeight: 1,
                   }}
                 >
-                  Your Wellness Journey
-                </p>
+                  {t("Your Wellness Journey ")}</p>
               </div>
               <div
                 style={{
@@ -404,7 +401,7 @@ export default function ProgressPage() {
                   transform: 'rotate(180deg)',
                   cursor: 'pointer',
                 }}
-                role="button" tabIndex={0} aria-label="Close puzzle preview" onKeyDown={activateWithKeyboard}
+                role="button" tabIndex={0} aria-label={t("Close puzzle preview")} onKeyDown={activateWithKeyboard}
                 onClick={(e) => {
                   e.stopPropagation();
                   setJigsawExpanded(false);
@@ -449,7 +446,7 @@ export default function ProgressPage() {
                   onMouseEnter={() => piece.filled && setHoveredPiece(i)}
                   onMouseLeave={() => setHoveredPiece(null)}
                 >
-                  {piece.filled ? (
+                  {t(piece.filled ? (
                     <div
                       style={{
                         position: 'absolute',
@@ -485,7 +482,7 @@ export default function ProgressPage() {
                     >
                       <Icon type="lock" color="#ccc" size={18} />
                     </div>
-                  )}
+                  ))}
 
                   {/* Tooltip on hover */}
                   {hoveredPiece === i && piece.filled && (
@@ -605,8 +602,7 @@ export default function ProgressPage() {
                     fontWeight: 600,
                   }}
                 >
-                  Completion Progress
-                </span>
+                  {t("Completion Progress ")}</span>
                 <span
                   style={{
                     fontFamily: 'var(--font-body)',
@@ -647,11 +643,10 @@ export default function ProgressPage() {
                   textAlign: 'center',
                 }}
               >
-                {filledCount} of 25 sample pieces · Preview, not your unlocked pieces
-              </p>
+                {filledCount} {t("of 25 sample pieces · Preview, not your unlocked pieces ")}</p>
             </div>
           </div>
-        )}
+        ))}
       </div>
 
       {/* Enhanced Stats grid with hover effects */}
@@ -724,8 +719,8 @@ export default function ProgressPage() {
       </div>
 
       <ActivityAvailability legacyTotal={recorded?.jigsaw_pieces} totals={{ completedExchanges: progress.summary.completedExchanges, conversations: progress.summary.conversationsWithReplies }} />
-      <details className="mt-5"><summary className="font-bold cursor-pointer mb-5">Design previews (sample data, not your activity)</summary>
-      <p role="note" className="text-sm mb-5">The puzzle illustration, sample mood chart and sample heatmap are previews. They do not represent your saved activities or mood.</p>
+      <details className="mt-5"><summary className="font-bold cursor-pointer mb-5">{t("Design previews (sample data, not your activity)")}</summary>
+      <p role="note" className="text-sm mb-5">{t("The puzzle illustration, sample mood chart and sample heatmap are previews. They do not represent your saved activities or mood.")}</p>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 items-start min-w-0">
       {/* Sample mood data is not read from sensitive check-in ratings. */}
@@ -741,13 +736,12 @@ export default function ProgressPage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
           <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1.1rem', color: '#000', letterSpacing: '-0.02em' }}>
-            Mood Trends (Preview)
-          </h3>
+            {t("Mood Trends (Preview) ")}</h3>
           <Icon type="trendingUp" color="#2DD36F" size={20} />
         </div>
 
         {/* Simple bar chart */}
-        <div role="img" aria-label="Sample mood chart (preview only)" style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', height: '120px', marginBottom: '0.75rem' }}>
+        <div role="img" aria-label={t("Sample mood chart (preview only)")} style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', height: '120px', marginBottom: '0.75rem' }}>
           {moodData.map((data, i) => (
             <div
               key={i}
@@ -811,8 +805,7 @@ export default function ProgressPage() {
         </div>
 
         <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.75rem', color: '#666', textAlign: 'center', lineHeight: 1.5 }}>
-          Sample mood values for the preview, not your mood history.
-        </p>
+          {t("Sample mood values for the preview, not your mood history. ")}</p>
       </div>
 
       {/* Activity Heatmap */}
@@ -828,8 +821,7 @@ export default function ProgressPage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
           <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1.1rem', color: '#000', letterSpacing: '-0.02em' }}>
-            Activity Heatmap (Preview)
-          </h3>
+            {t("Activity Heatmap (Preview) ")}</h3>
           <Icon type="calendar" color="#2D63EB" size={20} />
         </div>
 
@@ -871,7 +863,7 @@ export default function ProgressPage() {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem' }}>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: '#999' }}>Less</p>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: '#999' }}>{t("Less")}</p>
           <div style={{ display: 'flex', gap: '3px' }}>
             {[0, 1, 2, 3, 4].map((i) => {
               const colors = ['#f0f0f0', '#c8e6c9', '#81c784', '#4caf50', '#2e7d32'];
@@ -889,7 +881,7 @@ export default function ProgressPage() {
               );
             })}
           </div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: '#999' }}>More</p>
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: '#999' }}>{t("More")}</p>
         </div>
       </div>
 
@@ -921,8 +913,7 @@ export default function ProgressPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
           <Icon type="brain" color="#1B5E20" size={24} />
           <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1rem', color: '#1B5E20' }}>
-            Emotional Growth (Preview)
-          </h3>
+            {t("Emotional Growth (Preview) ")}</h3>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
           {Object.entries(EMOTION_COLORS).map(([emotion, color]) => (
@@ -952,8 +943,7 @@ export default function ProgressPage() {
           ))}
         </div>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.75rem', color: '#2E7D32', lineHeight: 1.5 }}>
-          Example colors for the puzzle preview, not an assessment of your emotions.
-        </p>
+          {t("Example colors for the puzzle preview, not an assessment of your emotions. ")}</p>
       </div>
 
       {/* Shareable Progress Card */}
@@ -985,8 +975,7 @@ export default function ProgressPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
             <Icon type="sparkles" color="#FFD100" size={24} />
             <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1.1rem', color: '#fff' }}>
-              Progress Card Preview
-            </h3>
+              {t("Progress Card Preview ")}</h3>
           </div>
 
           <div
@@ -1003,15 +992,15 @@ export default function ProgressPage() {
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: '2rem', fontWeight: 800, color: '#FFD100', lineHeight: 1 }}>
                   {totalPieces}
                 </p>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>pieces collected</p>
+                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>{t("pieces collected")}</p>
               </div>
               <div>
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: '2rem', fontWeight: 800, color: '#2DD36F', lineHeight: 1 }}>{progress.summary.completedExchanges}</p>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>completed exchanges</p>
+                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>{t("completed exchanges")}</p>
               </div>
               <div>
                 <p style={{ fontFamily: 'var(--font-body)', fontSize: '2rem', fontWeight: 800, color: '#2D63EB', lineHeight: 1 }}>{progress.summary.conversationsWithReplies}</p>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>conversations with replies</p>
+                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>{t("conversations with replies")}</p>
               </div>
             </div>
             <p
@@ -1023,12 +1012,11 @@ export default function ProgressPage() {
                 fontStyle: 'italic',
               }}
             >
-              Recorded activity only. No streak or mood score is inferred.
-            </p>
+              {t("Recorded activity only. No streak or mood score is inferred. ")}</p>
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button disabled title="Progress card export is not available"
+            <button disabled title={t("Progress card export is not available")}
               style={{
                 flex: 1,
                 background: '#FFD100',
@@ -1057,9 +1045,8 @@ export default function ProgressPage() {
               }}
             >
               <Icon type="download" color="#000" size={18} />
-              Download (Unavailable)
-            </button>
-            <button disabled title="Progress card export is not available"
+              {t("Download (Unavailable) ")}</button>
+            <button disabled title={t("Progress card export is not available")}
               style={{
                 flex: 1,
                 background: 'transparent',
@@ -1085,8 +1072,7 @@ export default function ProgressPage() {
               }}
             >
               <Icon type="share" color="#fff" size={18} />
-              Share (Unavailable)
-            </button>
+              {t("Share (Unavailable) ")}</button>
           </div>
 
           <p
@@ -1098,8 +1084,7 @@ export default function ProgressPage() {
               marginTop: '0.75rem',
             }}
           >
-            Preview only · Download and sharing are unavailable
-          </p>
+            {t("Preview only · Download and sharing are unavailable ")}</p>
         </div>
       </div>
       </div>

@@ -8,7 +8,7 @@ const mockDecrypt = jest.fn();
 const mockResolve = jest.fn();
 const mockReauth = jest.fn();
 jest.mock('@/lib/firebase', () => ({ auth: { get currentUser() { return mockUser; } } }));
-jest.mock('@/lib/db', () => ({ db: { conversations: { get: (...args: unknown[]) => mockRead(...args) } } }));
+jest.mock('@/lib/db', () => ({ db: { keyMigrations: { get: async () => undefined }, conversations: { get: (...args: unknown[]) => mockRead(...args) } } }));
 jest.mock('@/lib/crypto', () => ({ decrypt: (...args: unknown[]) => mockDecrypt(...args), resolveSaltWithRetry: (...args: unknown[]) => mockResolve(...args), SaltFetchBlockedError: class extends Error {} }));
 jest.mock('firebase/auth', () => ({ EmailAuthProvider: { credential: (email: string, password: string) => ({ email, password }) }, reauthenticateWithCredential: (...args: unknown[]) => mockReauth(...args) }));
 beforeEach(() => {

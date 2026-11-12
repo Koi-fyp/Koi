@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 import { useEffect, useRef } from 'react';
 import type { CrisisPath } from '@/lib/conversation/chatContract';
@@ -16,6 +18,7 @@ export default function CrisisHandoffDialog({ open, content, onChoose }: {
   content?: CrisisInterventionDisplay;
   onChoose: (path: CrisisPath) => void;
 }) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const choiceMade = useRef(false);
@@ -48,17 +51,17 @@ export default function CrisisHandoffDialog({ open, content, onChoose }: {
   };
   return <div className={styles.crisisBackdrop}>
     <section ref={dialogRef} className={styles.crisisDialog} role="alertdialog" aria-modal="true" aria-labelledby="flow4-title" aria-describedby="flow4-description">
-      <h2 id="flow4-title">Let’s check what support you need</h2>
-      <p id="flow4-description">KOI has paused this conversation to check in with you. Choose the response that best fits.</p>
-      {safeContent ? <div className={styles.crisisContent}>
-        {safeContent.confidence === 'reduced' && <p role="status">Limited information</p>}
+      <h2 id="flow4-title">{t("Let’s check what support you need")}</h2>
+      <p id="flow4-description">{t("KOI has paused this conversation to check in with you. Choose the response that best fits.")}</p>
+      {t(safeContent ? <div className={styles.crisisContent}>
+        {safeContent.confidence === 'reduced' && <p role="status">{t("Limited information")}</p>}
         {safeContent.items.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.body}</p></article>)}
         {safeContent.helpline && <p>{safeContent.helpline.label}: {safeContent.helpline.number} <small>({safeContent.helpline.source})</small></p>}
-        {safeContent.source === 'verified_fallback' && <p className={styles.crisisSource}>Verified support information</p>}
-        {safeContent.source === 'backend_fallback' && <p className={styles.crisisSource}>Backend-provided fallback content; not independently verified</p>}
-      </div> : <p className={styles.crisisUnavailable}>Support details are unavailable in this chat response.</p>}
-      <div className={styles.crisisChoices} aria-label="Choose what happened">
-        {paths.map(({ value, label }) => <button key={value} type="button" onClick={() => choose(value)}>{label}</button>)}
+        {safeContent.source === 'verified_fallback' && <p className={styles.crisisSource}>{t("Verified support information")}</p>}
+        {safeContent.source === 'backend_fallback' && <p className={styles.crisisSource}>{t("Backend-provided fallback content; not independently verified")}</p>}
+      </div> : <p className={styles.crisisUnavailable}>{t("Support details are unavailable in this chat response.")}</p>)}
+      <div className={styles.crisisChoices} aria-label={t("Choose what happened")}>
+        {paths.map(({ value, label }) => <button key={value} type="button" onClick={() => choose(value)}>{t(label)}</button>)}
       </div>
     </section>
   </div>;

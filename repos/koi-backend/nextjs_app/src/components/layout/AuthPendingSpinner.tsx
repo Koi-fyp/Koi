@@ -1,9 +1,12 @@
+'use client';
+import { useI18n } from '@/lib/i18n/I18n';
 /** Neutral "K" placeholder shown while auth (or the post-auth redirect) is unresolved. */
 export default function AuthPendingSpinner() {
+  const { t } = useI18n();
   return (
     <div
       role="status"
-      aria-label="Loading KOI"
+      aria-label={t("Loading KOI")}
       data-testid="auth-pending-spinner"
       style={{
         display: 'flex',
@@ -35,8 +38,7 @@ export default function AuthPendingSpinner() {
             color: '#fff',
           }}
         >
-          K
-        </span>
+          {t("K ")}</span>
       </div>
     </div>
   );

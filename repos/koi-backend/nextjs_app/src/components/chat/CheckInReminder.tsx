@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { db } from '@/lib/db';
@@ -10,6 +12,7 @@ export function checkInDue(profile: UserPreferences | null, now: Date): boolean 
 }
 /** Local opt-in reminder only. Opening the app never requests AI-generated content. */
 export default function CheckInReminder({ uid, profile }: { uid?: string; profile: UserPreferences | null }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState('');
   const [revision, setRevision] = useState(0);
@@ -35,14 +38,14 @@ export default function CheckInReminder({ uid, profile }: { uid?: string; profil
   if (!visible || !uid || !profile) return null;
   const urdu = profile.language === 'ur';
   return <aside role="status" className="m-3 rounded-xl border-2 border-black bg-yellow-100 p-3" lang={urdu ? 'ur' : 'en'} dir={urdu ? 'rtl' : 'ltr'}>
-    <p>{urdu ? 'آپ کے منتخب کردہ وقت پر آج کا اختیاری چیک اِن دستیاب ہے۔' : 'Your preferred check-in time has arrived. A voluntary check-in is available.'}</p>
+    <p>{t(urdu ? 'آپ کے منتخب کردہ وقت پر آج کا اختیاری چیک اِن دستیاب ہے۔' : 'Your preferred check-in time has arrived. A voluntary check-in is available.')}</p>
     <div className="mt-2 flex gap-4">
-      <Link className="underline" href="/progress#check-in">{urdu ? 'چیک اِن کھولیں' : 'Open check-in'}</Link>
+      <Link className="underline" href="/progress#check-in">{t(urdu ? 'چیک اِن کھولیں' : 'Open check-in')}</Link>
       <button type="button" className="underline" onClick={() => {
         const key = `koi_checkin_reminder_${uid}_${localDay(new Date())}`;
         try { localStorage.setItem(key, 'dismissed'); } catch { /* In-memory dismissal still works. */ }
         setVisible(false); setDismissed(key);
-      }}>{urdu ? 'آج کے لیے بند کریں' : 'Dismiss for today'}</button>
+      }}>{t(urdu ? 'آج کے لیے بند کریں' : 'Dismiss for today')}</button>
     </div>
   </aside>;
 }

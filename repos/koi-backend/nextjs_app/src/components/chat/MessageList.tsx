@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import React, { useEffect, useRef } from 'react';
 import { ChatMessage } from '@/hooks/useChat';
 import MessageBubble from './MessageBubble';
@@ -11,6 +13,7 @@ interface MessageListProps {
 }
 
 export default function MessageList(props: Readonly<MessageListProps>) {
+  const { t } = useI18n();
   const { messages, isTyping } = props;
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -22,7 +25,7 @@ export default function MessageList(props: Readonly<MessageListProps>) {
     <div
       className="w-full max-w-4xl mx-auto min-h-0 min-w-0"
       role="log"
-      aria-label="Conversation"
+      aria-label={t("Conversation")}
       aria-live="polite"
       style={{
         flex: 1,

@@ -56,5 +56,5 @@ function OwnedConversation({ uid, isLinked, linkedSecret, children }: { uid: str
   // exercise UI bound to the previous session (their callbacks still point at the disposed session).
   return <Context.Provider value={manager}>{state.loading || !manager.session
     ? <div role="status" style={{ padding: 24 }}>{state.error ?? 'Restoring encrypted conversation...'}</div>
-    : <Fragment key={manager.session.conversationId}><EnvironmentSession session={manager.session}><ConversationSafetyGuard session={manager.session}>{children}</ConversationSafetyGuard></EnvironmentSession></Fragment>}</Context.Provider>;
+    : <Fragment key={`${manager.session.conversationId}:${state.viewRevision}`}><EnvironmentSession session={manager.session}><ConversationSafetyGuard session={manager.session}>{children}</ConversationSafetyGuard></EnvironmentSession></Fragment>}</Context.Provider>;
 }

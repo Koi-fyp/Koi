@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, cleanup } from '@testing-library/react';
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: null, loading: false, signInAnonymously: jest.fn() }) }));
-jest.mock('@/contexts/ConversationContext', () => ({ useSharedConversation: () => ({ uid: null, session: null }) }));
+jest.mock('@/contexts/ConversationContext', () => { const state = { importReceipt: null }; return { useSharedConversation: () => ({ uid: null, session: null, subscribe: () => () => {}, getSnapshot: () => state }) }; });
 jest.mock('@/lib/firebase', () => ({ FirebaseConfigurationError: class extends Error {} }));
 jest.mock('@/lib/onboarding', () => ({ isOnboardingComplete: () => false, resolveOnboardingComplete: async () => false }));
 import Landing from '@/app/page';

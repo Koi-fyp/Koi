@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useRef, useEffect, useState } from 'react';
 import Link from 'next/link';
 
@@ -12,11 +14,12 @@ const VALUES = [
 const TIMELINE = [
   { year: 'Purpose',       label: 'The Idea',    desc: 'Born from a personal experience of loneliness — the realisation that sometimes you just need something to listen, at 2am, without judgment.' },
   { year: 'Foundation', label: 'First Build', desc: 'Firebase identity and client-side encryption support locally stored conversation content.' },
-  { year: 'Language',   label: 'Urdu Support',desc: "English and Urdu preferences are offered. Speech output is not enabled in the Web app." },
+  { year: 'Language',   label: 'Urdu Support',desc: "English and Urdu interfaces are offered. Optional spoken replies depend on configured speech service availability." },
   { year: 'Now',        label: 'Growing',     desc: 'Current work focuses on continuity, companion rendering and honest local data.' },
 ];
 
 export default function AboutPage() {
+  const { t } = useI18n();
   const [scrolled, setScrolled] = useState(false);
   const revealRefs = useRef<(HTMLElement | null)[]>([]);
 
@@ -59,35 +62,30 @@ export default function AboutPage() {
           >
             <Link href="/" className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg font-black text-white border-2 border-black"
-                style={{ background: '#2D63EB', boxShadow: '2px 2px 0 #000' }}>K</div>
-              <span className="text-lg font-black tracking-tight text-black">KOI</span>
+                style={{ background: '#2D63EB', boxShadow: '2px 2px 0 #000' }}>{t("K")}</div>
+              <span className="text-lg font-black tracking-tight text-black">{t("KOI")}</span>
             </Link>
             <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-black/70">
-              <Link href="/#features" className="hover:text-black transition-colors">Features</Link>
-              <Link href="/#faq" className="hover:text-black transition-colors">FAQ</Link>
-              <Link href="/about" className="text-black border-b-2 border-black">About</Link>
-              <Link href="/how-it-works" className="hover:text-black transition-colors">How It Works</Link>
+              <Link href="/#features" className="hover:text-black transition-colors">{t("Features")}</Link>
+              <Link href="/#faq" className="hover:text-black transition-colors">{t("FAQ")}</Link>
+              <Link href="/about" className="text-black border-b-2 border-black">{t("About")}</Link>
+              <Link href="/how-it-works" className="hover:text-black transition-colors">{t("How It Works")}</Link>
             </div>
             <Link href="/" className="neo-btn-primary" style={{ fontSize: '0.875rem', padding: '0.5rem 1.25rem' }}>
-              Start Talking →
-            </Link>
+              {t("Start Talking → ")}</Link>
           </div>
         </nav>
 
         {/* HERO */}
         <section className="pt-32 pb-16 px-6 lg:px-12 max-w-7xl mx-auto" style={{ background: 'transparent' }}>
           <div className="max-w-3xl">
-            <span className="neo-tag mb-6 inline-flex">Our Story</span>
+            <span className="neo-tag mb-6 inline-flex">{t("Our Story")}</span>
             <h1 className="neo-hero-text mt-4 mb-6">
-              We built KOI<br />
-              because we&nbsp;<span style={{ color: '#2D63EB' }}>needed</span><br />
-              it ourselves.
-            </h1>
+              {t("We built KOI")}<br />
+              {t("because we ")}<span style={{ color: '#2D63EB' }}>{t("needed")}</span><br />
+              {t("it ourselves. ")}</h1>
             <p className="text-xl leading-relaxed max-w-2xl" style={{ color: '#4B5563', fontWeight: 500 }}>
-              Loneliness is an epidemic. In Pakistan alone, millions navigate anxiety,
-              grief, and disconnection with nowhere to turn. We decided to build something
-              that could sit with you in those moments — quietly, privately, without judgment.
-            </p>
+              {t("Loneliness is an epidemic. In Pakistan alone, millions navigate anxiety, grief, and disconnection with nowhere to turn. We decided to build something that could sit with you in those moments — quietly, privately, without judgment. ")}</p>
           </div>
         </section>
 
@@ -96,15 +94,11 @@ export default function AboutPage() {
           <div ref={(el) => r(el, 0)} className="reveal neo-card p-8 lg:p-14">
             <div className="flex flex-col lg:flex-row gap-10 lg:gap-20">
               <div className="flex-1">
-                <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">Our Mission</p>
+                <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">{t("Our Mission")}</p>
                 <h2 className="text-3xl lg:text-4xl font-black text-black leading-tight mb-6" style={{ letterSpacing: '-0.03em' }}>
-                  Mental health support should be as accessible as a text message.
-                </h2>
+                  {t("Mental health support should be as accessible as a text message. ")}</h2>
                 <p className="text-base leading-relaxed text-black/60">
-                  We are not building a product. We are building infrastructure for emotional wellbeing —
-                  one conversation at a time. KOI exists to make that support available to anyone,
-                  with clear language, connectivity and availability limits.
-                </p>
+                  {t("We are not building a product. We are building infrastructure for emotional wellbeing — one conversation at a time. KOI exists to make that support available to anyone, with clear language, connectivity and availability limits. ")}</p>
               </div>
               <div className="flex-1 flex flex-col gap-4">
                 {[
@@ -126,18 +120,18 @@ export default function AboutPage() {
         {/* VALUES */}
         <section className="py-16 px-6 lg:px-12 bg-black">
           <div className="max-w-7xl mx-auto">
-            <p className="text-xs font-black tracking-widest uppercase text-white/40 mb-4">What We Stand For</p>
+            <p className="text-xs font-black tracking-widest uppercase text-white/40 mb-4">{t("What We Stand For")}</p>
             <h2 className="text-4xl lg:text-5xl font-black text-white leading-tight mb-14" style={{ letterSpacing: '-0.03em' }}>
-              Our values aren&apos;t a poster.<br />
-              <span style={{ color: '#FFD100' }}>They&apos;re the code.</span>
+              {t("Our values aren't a poster.")}<br />
+              <span style={{ color: '#FFD100' }}>{t("They're the code.")}</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {VALUES.map((v, i) => (
                 <div key={i} ref={(el) => r(el, i + 1)} className="reveal flex flex-col gap-4 p-8 rounded-2xl border-2 border-white/10 bg-white/5 hover:bg-white/10 transition-colors duration-200"
                   style={{ transitionDelay: `${i * 0.1}s` }}>
                   <span className="text-4xl">{v.icon}</span>
-                  <h3 className="text-xl font-black text-white">{v.title}</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: '#9CA3AF' }}>{v.desc}</p>
+                  <h3 className="text-xl font-black text-white">{t(v.title)}</h3>
+                  <p className="text-sm leading-relaxed" style={{ color: '#9CA3AF' }}>{t(v.desc)}</p>
                 </div>
               ))}
             </div>
@@ -148,9 +142,9 @@ export default function AboutPage() {
         {/* TIMELINE */}
         <section className="py-16 lg:py-24 px-6 lg:px-12 max-w-4xl mx-auto" style={{ background: 'transparent' }}>
           <div ref={(el) => r(el, 6)} className="reveal">
-            <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">The Journey</p>
+            <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">{t("The Journey")}</p>
             <h2 className="text-4xl lg:text-5xl font-black text-black leading-tight mb-14" style={{ letterSpacing: '-0.03em' }}>
-              How we got&nbsp;<span style={{ color: '#2D63EB' }}>here.</span>
+              {t("How we got ")}<span style={{ color: '#2D63EB' }}>{t("here.")}</span>
             </h2>
           </div>
 
@@ -188,9 +182,9 @@ export default function AboutPage() {
                   <div className="flex-1 pt-1.5">
                     <div className="flex items-center gap-3 mb-2">
                       <span className="text-xs font-black tracking-widest uppercase text-black/40">{item.year}</span>
-                      <span className="neo-tag" style={{ fontSize: '0.72rem', padding: '0.15rem 0.6rem' }}>{item.label}</span>
+                      <span className="neo-tag" style={{ fontSize: '0.72rem', padding: '0.15rem 0.6rem' }}>{t(item.label)}</span>
                     </div>
-                    <p className="text-base leading-relaxed text-black/70 font-medium">{item.desc}</p>
+                    <p className="text-base leading-relaxed text-black/70 font-medium">{t(item.desc)}</p>
                   </div>
                 </div>
               ))}
@@ -204,19 +198,19 @@ export default function AboutPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
               <Link href="/" className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm font-black text-white"
-                  style={{ background: '#2D63EB', border: '1.5px solid #000' }}>K</div>
-                <span className="font-black text-sm text-black">KOI</span>
+                  style={{ background: '#2D63EB', border: '1.5px solid #000' }}>{t("K")}</div>
+                <span className="font-black text-sm text-black">{t("KOI")}</span>
               </Link>
               <div className="flex items-center gap-6 text-sm font-semibold text-black/60">
-                <Link href="/" className="hover:text-black transition-colors">Home</Link>
-                <Link href="/how-it-works" className="hover:text-black transition-colors">How It Works</Link>
-                <Link href="/#faq" className="hover:text-black transition-colors">FAQ</Link>
+                <Link href="/" className="hover:text-black transition-colors">{t("Home")}</Link>
+                <Link href="/how-it-works" className="hover:text-black transition-colors">{t("How It Works")}</Link>
+                <Link href="/#faq" className="hover:text-black transition-colors">{t("FAQ")}</Link>
               </div>
-              <p className="text-xs font-medium" style={{ color: '#9CA3AF' }}>Anonymous sign-in · Encrypted local history</p>
+              <p className="text-xs font-medium" style={{ color: '#9CA3AF' }}>{t("Anonymous sign-in · Encrypted local history")}</p>
             </div>
             <div className="mt-6 pt-6 border-t-2 border-black/10 flex flex-col sm:flex-row items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-black/40">© 2025 KOI · All rights reserved</p>
-              <p className="text-xs text-black/30">Built with care in Pakistan 🇵🇰</p>
+              <p className="text-xs font-semibold text-black/40">{t("© 2025 KOI · All rights reserved")}</p>
+              <p className="text-xs text-black/30">{t("Built with care in Pakistan 🇵🇰")}</p>
             </div>
           </div>
         </footer>
@@ -225,6 +219,7 @@ export default function AboutPage() {
     </>
   );
       function TeamCards() {
+  const { t } = useI18n();
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [visible, setVisible] = useState<boolean[]>([false, false, false]);
 
@@ -269,12 +264,12 @@ export default function AboutPage() {
 
   return (
     <section className="team-section">
-      <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">The People</p>
+      <p className="text-xs font-black tracking-widest uppercase text-black/40 mb-4">{t("The People")}</p>
       <h2
         className="text-4xl lg:text-5xl font-black text-black leading-tight mb-12"
         style={{ letterSpacing: '-0.03em' }}
       >
-        Meet the&nbsp;<span style={{ color: '#2D63EB' }}>team.</span>
+        {t("Meet the ")}<span style={{ color: '#2D63EB' }}>{t("team.")}</span>
       </h2>
 
       <div className="team-grid">
@@ -312,20 +307,17 @@ export default function AboutPage() {
             </div>
           </div>
           <div className="team-card-text">
-            <div className="team-avatar" style={{ background: '#FFD100' }}>FH</div>
+            <div className="team-avatar" style={{ background: '#FFD100' }}>{t("FH")}</div>
             <div>
               <p className="font-black text-base" style={{ color: '#1d1d1d', fontFamily: 'var(--font-display)' }}>
-                Fatima Hasan Gilani
-              </p>
-              <p className="text-xs font-semibold" style={{ color: '#2D63EB' }}>SP23-BSE-047</p>
+                {t("Fatima Hasan Gilani ")}</p>
+              <p className="text-xs font-semibold" style={{ color: '#2D63EB' }}>{t("SP23-BSE-047")}</p>
             </div>
             <p className="text-sm font-semibold" style={{ color: '#626570', lineHeight: 1.5 }}>
-              AI Engineer & Research
-            </p>
+              {t("AI Engineer & Research ")}</p>
             <p className="text-xs" style={{ color: '#626570', lineHeight: 1.5 }}>
-              Leads model fine-tuning, emotion classification, and all things research.
-            </p>
-            <button disabled title="Additional biography is unavailable" className="team-btn">Biography unavailable</button>
+              {t("Leads model fine-tuning, emotion classification, and all things research. ")}</p>
+            <button disabled title={t("Additional biography is unavailable")} className="team-btn">{t("Biography unavailable")}</button>
           </div>
         </div>
 
@@ -370,20 +362,17 @@ export default function AboutPage() {
             </div>
           </div>
           <div className="team-card-text">
-            <div className="team-avatar" style={{ background: '#2DD36F' }}>IN</div>
+            <div className="team-avatar" style={{ background: '#2DD36F' }}>{t("IN")}</div>
             <div>
               <p className="font-black text-base" style={{ color: '#1d1d1d', fontFamily: 'var(--font-display)' }}>
-                Irsa Noor
-              </p>
-              <p className="text-xs font-semibold" style={{ color: '#2D63EB' }}>SP23-BSE-063</p>
+                {t("Irsa Noor ")}</p>
+              <p className="text-xs font-semibold" style={{ color: '#2D63EB' }}>{t("SP23-BSE-063")}</p>
             </div>
             <p className="text-sm font-semibold" style={{ color: '#626570', lineHeight: 1.5 }}>
-              Architecture & Solutions
-            </p>
+              {t("Architecture & Solutions ")}</p>
             <p className="text-xs" style={{ color: '#626570', lineHeight: 1.5 }}>
-              Owns system design, data architecture, and solution scalability.
-            </p>
-            <button disabled title="Additional biography is unavailable" className="team-btn">Biography unavailable</button>
+              {t("Owns system design, data architecture, and solution scalability. ")}</p>
+            <button disabled title={t("Additional biography is unavailable")} className="team-btn">{t("Biography unavailable")}</button>
           </div>
         </div>
 
@@ -406,7 +395,7 @@ export default function AboutPage() {
             minHeight: '220px',
           }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-              <div className="team-avatar" style={{ background: '#2D63EB', color: '#fff', width: '88px', height: '88px', fontSize: '1.8rem' }}>AS</div>
+              <div className="team-avatar" style={{ background: '#2D63EB', color: '#fff', width: '88px', height: '88px', fontSize: '1.8rem' }}>{t("AS")}</div>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
                 <div className="phone-frame" style={{ transform: 'rotate(-5deg)', width: '42px', height: '72px' }}>
                   <div className="phone-inner">
@@ -432,17 +421,14 @@ export default function AboutPage() {
           <div className="team-card-text" style={{ justifyContent: 'flex-start', paddingTop: '2rem' }}>
             <div>
               <p className="font-black text-xl" style={{ color: '#1d1d1d', fontFamily: 'var(--font-display)', lineHeight: 1.2 }}>
-                Ahmad Suleman
-              </p>
-              <p className="text-xs font-semibold mt-1" style={{ color: '#2D63EB' }}>SP23-BSE-002</p>
+                {t("Ahmad Suleman ")}</p>
+              <p className="text-xs font-semibold mt-1" style={{ color: '#2D63EB' }}>{t("SP23-BSE-002")}</p>
             </div>
             <p className="text-sm font-semibold mt-2" style={{ color: '#626570', lineHeight: 1.5 }}>
-              Web Stack & Cloud
-            </p>
+              {t("Web Stack & Cloud ")}</p>
             <p className="text-sm mt-1" style={{ color: '#626570', lineHeight: 1.6 }}>
-              Builds and maintains the full-stack infrastructure — from Next.js frontend to Firebase cloud functions. Owns deployment, CI/CD, and performance.
-            </p>
-            <button disabled title="Additional biography is unavailable" className="team-btn" style={{ marginTop: '1rem' }}>Biography unavailable</button>
+              {t("Builds and maintains the full-stack infrastructure — from Next.js frontend to Firebase cloud functions. Owns deployment, CI/CD, and performance. ")}</p>
+            <button disabled title={t("Additional biography is unavailable")} className="team-btn" style={{ marginTop: '1rem' }}>{t("Biography unavailable")}</button>
           </div>
         </div>
 

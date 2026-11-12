@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -15,6 +17,7 @@ import { useEnvironment } from '@/contexts/EnvironmentContext';
 import CheckInReminder from '@/components/chat/CheckInReminder';
 
 function OfflineBanner() {
+  const { t } = useI18n();
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -45,12 +48,12 @@ function OfflineBanner() {
         borderBottom: '2px solid #000',
       }}
     >
-      You&rsquo;re offline — please reconnect before sending a message
-    </div>
+      {t("You’re offline — please reconnect before sending a message ")}</div>
   );
 }
 
 export default function ChatPage() {
+  const { t } = useI18n();
   const environment = useEnvironment('chat');
   const { messages, isTyping, send, sendVoice, error, blocked, serverEvents = [] } = useChat();
   const { user, loading: authLoading } = useAuth();
@@ -92,12 +95,11 @@ export default function ChatPage() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
             </svg>
-            Open avatar conversation
-          </Link>
-          <Link href="/history" className="neo-btn-secondary neo-btn-sm">Browse saved history</Link>
+            {t("Open avatar conversation ")}</Link>
+          <Link href="/history" className="neo-btn-secondary neo-btn-sm">{t("Browse saved history")}</Link>
         </ConversationProductControls>
         </div>
-        {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
+        {error && <p role="alert" style={{ padding: '0 16px' }}>{t(error)}</p>}
         <MessageList messages={messages} isTyping={isTyping} />
         <InputBar onSend={send} disabled={isTyping || blocked} inputRef={inputRef}
           extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} suspended={crisis} onRecorded={(audio) => { void sendVoice(audio); }} /> : undefined} />
@@ -169,27 +171,27 @@ export default function ChatPage() {
               </>
             )}
 
-            {avatarPreference.status === 'loading' ? (
-              <p className="avatarFallback" role="status">Loading saved avatar preference…</p>
+            {t(avatarPreference.status === 'loading' ? (
+              <p className="avatarFallback" role="status">{t("Loading saved avatar preference…")}</p>
             ) : avatarPreference.status === 'error' ? (
               <div className="avatarFallback" role="status">
-                <p>Your saved companion could not be loaded. The avatar preview is unavailable.</p>
-                <Link href="/onboarding">Review companion selection</Link>
+                <p>{t("Your saved companion could not be loaded. The avatar preview is unavailable.")}</p>
+                <Link href="/onboarding">{t("Review companion selection")}</Link>
               </div>
             ) : preference?.status === 'unselected' ? (
               <div className="avatarFallback" role="status">
-                <p>No companion avatar is saved for this account yet.</p>
-                <Link href="/onboarding">Choose a companion</Link>
+                <p>{t("No companion avatar is saved for this account yet.")}</p>
+                <Link href="/onboarding">{t("Choose a companion")}</Link>
               </div>
             ) : preference?.status === 'selected' && preference.avatar === 'fox' ? (
               <div className="avatarFallback" role="status">
-                <p>Your saved Koi fox choice is preserved. A fox preview image is not available.</p>
-                <Link href="/companion-scene">Open the 3D avatar conversation</Link>
+                <p>{t("Your saved Koi fox choice is preserved. A fox preview image is not available.")}</p>
+                <Link href="/companion-scene">{t("Open the 3D avatar conversation")}</Link>
               </div>
             ) : avatarImageFailed ? (
               <div className="avatarFallback" role="status">
-                <p>The companion preview image could not be loaded.</p>
-                <Link href="/companion-scene">Open the 3D avatar conversation</Link>
+                <p>{t("The companion preview image could not be loaded.")}</p>
+                <Link href="/companion-scene">{t("Open the 3D avatar conversation")}</Link>
               </div>
             ) : (
               <Image
@@ -203,7 +205,7 @@ export default function ChatPage() {
                 className="avatarImage"
                 onError={() => setAvatarImageFailed(true)}
               />
-            )}
+            ))}
           </div>
         </div>
 
@@ -250,8 +252,7 @@ export default function ChatPage() {
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               <polyline points="22,6 12,13 2,6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Try other avatars too!
-          </button>
+            {t("Try other avatars too! ")}</button>
         )}
       </div>
 

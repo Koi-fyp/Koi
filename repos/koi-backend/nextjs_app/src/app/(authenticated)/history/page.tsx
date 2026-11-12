@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -8,6 +10,7 @@ import { useOwnedConversationActions, useSharedConversation } from '@/contexts/C
 import { ConversationSwitchError } from '@/lib/conversation/PersistentConversation';
 import { readOwnedHistory, searchHistory, HISTORY_MESSAGE_LIMIT, HistoryReadError, type HistoryConversation, type HistoryResult } from '@/lib/history/readHistory';
 import { readArchivedConversations, ARCHIVE_LIST_LIMIT } from '@/lib/history/readArchive';
+import RestoreCloudHistory from '@/components/data-portability/RestoreCloudHistory';
 
 type Listed = HistoryConversation & { source: 'active' | 'archived' | 'retained'; locked: boolean };
 type Data = Omit<HistoryResult, 'conversations'> & { conversations: Listed[] };
@@ -24,6 +27,7 @@ const SWITCH_MESSAGES: Record<string, string> = {
 const switchMessage = (error: unknown) => SWITCH_MESSAGES[error instanceof ConversationSwitchError ? error.reason : 'storage-unavailable'];
 
 export default function HistoryPage() {
+  const { t } = useI18n();
   const { user, isLinked } = useAuth();
   const manager = useSharedConversation();
   const { createOwned, openOwned } = useOwnedConversationActions();
@@ -92,41 +96,42 @@ export default function HistoryPage() {
   const filtered = data ? searchHistory(data, query) as Listed[] : [];
   const conversation = data?.conversations.find(c => c.id === selected);
   return <div className="max-w-3xl mx-auto p-6">
-    <Link href="/chat" className="neo-btn-secondary neo-btn-sm">Back to current chat</Link>
-    <h1 className="text-3xl font-black my-5">Conversation history</h1>
-    <button type="button" disabled={busy || crisisOpen} onClick={() => void act(createOwned)} className="neo-btn-primary mb-3" aria-describedby="history-create-status">{pending ? 'New Chat (reply in progress)' : 'New Chat'}</button>
-    {crisisOpen && <p className="text-sm mb-2 font-bold">Please finish the safety check first.</p>}
-    <p id="history-create-status" className="text-sm mb-4">New Chat saves the current conversation here and starts a separate one. It does not complete the conversation or award a piece.</p>
+    <Link href="/chat" className="neo-btn-secondary neo-btn-sm">{t("Back to current chat")}</Link>
+    <Link href="/activities" className="neo-btn-secondary neo-btn-sm ml-3">{t("Saved activities")}</Link>
+    <h1 className="text-3xl font-black my-5">{t("Conversation history")}</h1>
+    <RestoreCloudHistory onRestored={() => refresh(n => n + 1)} />
+    <button type="button" disabled={busy || crisisOpen} onClick={() => void act(createOwned)} className="neo-btn-primary mb-3" aria-describedby="history-create-status">{t(pending ? 'New Chat (reply in progress)' : 'New Chat')}</button>
+    {crisisOpen && <p className="text-sm mb-2 font-bold">{t("Please finish the safety check first.")}</p>}
+    <p id="history-create-status" className="text-sm mb-4">{t("New Chat saves the current conversation here and starts a separate one. It does not complete the conversation or award a piece.")}</p>
     {actionError && <p role="alert" className="mb-4">{actionError}</p>}
-    <p className="text-sm mb-4">Device-local, encrypted conversations. Titles quote your first saved message, not AI summaries. Up to {ARCHIVE_LIST_LIMIT} saved conversations and the newest {HISTORY_MESSAGE_LIMIT} retained messages are listed. No records are deleted.</p>
-    <p className="text-sm mb-4">Saved conversations unlock only with the key already on this device. Conversations that cannot be unlocked show as locked and stay unchanged. Locked message bodies are not searched.</p>
-    {!state || state.status === 'loading' ? <p role="status">Unlocking saved history…</p> : state.status === 'locked' || state.status === 'error' ? <div role="alert">
-      <p>{state.status === 'locked' ? 'History could not be unlocked on this device. Linked-account unlocking may require the approved account recovery flow.' : 'Saved history could not be read. Check browser storage access and retry.'} No records were changed.</p>
-      <button className="neo-btn-secondary neo-btn-sm mt-3" onClick={() => refresh(n => n + 1)}>Retry history</button>
+    <p className="text-sm mb-4">{t("Device-local, encrypted conversations. Titles quote your first saved message, not AI summaries. Up to ")}{ARCHIVE_LIST_LIMIT} {t("saved conversations and the newest ")}{HISTORY_MESSAGE_LIMIT} {t("retained messages are listed. No records are deleted.")}</p>
+    <p className="text-sm mb-4">{t("Saved conversations unlock only with the key already on this device. Conversations that cannot be unlocked show as locked and stay unchanged. Locked message bodies are not searched.")}</p>
+    {t(!state || state.status === 'loading' ? <p role="status">{t("Unlocking saved history…")}</p> : state.status === 'locked' || state.status === 'error' ? <div role="alert">
+      <p>{t(state.status === 'locked' ? 'History could not be unlocked on this device. Linked-account unlocking may require the approved account recovery flow.' : 'Saved history could not be read. Check browser storage access and retry.')} {t("No records were changed.")}</p>
+      <button className="neo-btn-secondary neo-btn-sm mt-3" onClick={() => refresh(n => n + 1)}>{t("Retry history")}</button>
     </div> : <>
-      <details className="mb-4"><summary className="cursor-pointer">Optional message search</summary><label className="block mt-3">Search retained messages
-        <input className="neo-input block w-full mt-2" type="search" maxLength={120} value={query} onChange={e => setQuery(e.target.value)} />
-      </label><p className="text-sm">Search stays on this device and only covers readable messages.</p></details>
-      <button className="neo-btn-secondary neo-btn-sm mb-4" onClick={() => refresh(n => n + 1)}>Refresh saved history</button>
-      {data?.truncated && <p role="status">This is a bounded history view. Older conversations or messages outside it were not searched or deleted.</p>}
-      {!!data?.unreadable && <p role="status">Some retained records could not be unlocked or validated and are not displayed.</p>}
-      {!filtered.length && <p role="status">{query ? 'No matching retained messages.' : 'No saved conversation messages yet.'}</p>}
+      <details className="mb-4"><summary className="cursor-pointer">{t("Optional message search")}</summary><label className="block mt-3">{t("Search retained messages ")}<input className="neo-input block w-full mt-2" type="search" maxLength={120} value={query} onChange={e => setQuery(e.target.value)} />
+      </label><p className="text-sm">{t("Search stays on this device and only covers readable messages.")}</p></details>
+      <button className="neo-btn-secondary neo-btn-sm mb-4" onClick={() => refresh(n => n + 1)}>{t("Refresh saved history")}</button>
+      {data?.truncated && <p role="status">{t("This is a bounded history view. Older conversations or messages outside it were not searched or deleted.")}</p>}
+      {!!data?.unreadable && <p role="status">{t("Some retained records could not be unlocked or validated and are not displayed.")}</p>}
+      {!filtered.length && <p role="status">{t(query ? 'No matching retained messages.' : 'No saved conversation messages yet.')}</p>}
       <ul className="space-y-4">{filtered.map(c => <li key={c.id} className="neo-card p-5">
         <h2 className="font-bold" dir="auto">{c.title || (c.locked ? 'Locked conversation' : c.messages.length ? 'Untitled conversation' : 'Empty conversation')}</h2>
-        <p className="text-sm font-bold">{c.active ? 'Current conversation' : 'Saved conversation'}{c.locked ? ' · Locked' : ''}</p>
-        <p className="text-sm">{c.createdAt ? 'Created' : 'Earliest retained message'}: {(c.createdAt ?? c.earliestRetainedAt).toLocaleString()}</p>
-        <p className="text-sm">Last activity: {c.lastActivityAt.toLocaleString()} · {c.locked ? 'message count locked' : `${c.messages.length} messages`}</p>
+        <p className="text-sm font-bold">{t(c.active ? 'Current conversation' : 'Saved conversation')}{t(c.locked ? ' · Locked' : '')}</p>
+        <p className="text-sm">{t(c.createdAt ? 'Created' : 'Earliest retained message')}: {(c.createdAt ?? c.earliestRetainedAt).toLocaleString()}</p>
+        <p className="text-sm">{t("Last activity: ")}{c.lastActivityAt.toLocaleString()} · {t(c.locked ? 'message count locked' : `${c.messages.length} messages`)}</p>
         <div className="koi-action-row mt-3">
-        <button className="neo-btn-secondary neo-btn-sm" disabled={!c.messages.length} aria-expanded={selected === c.id} onClick={() => setSelected(selected === c.id ? null : c.id)}>Read saved conversation</button>
-        {c.active ? <Link className="neo-btn-primary neo-btn-sm" href="/chat">Continue current conversation</Link>
-          : c.source === 'archived' && !c.locked ? <button type="button" className="neo-btn-primary neo-btn-sm" disabled={busy || crisisOpen} onClick={() => void act(() => openOwned(c.id))}>{pending ? 'Open conversation (reply in progress)' : 'Open conversation'}</button>
-          : <p className="text-sm">{c.locked ? 'This conversation is locked on this device and cannot be opened. It remains unchanged.' : 'This retained conversation is read-only. It remains unchanged.'}</p>}
+        <button className="neo-btn-secondary neo-btn-sm" disabled={!c.messages.length} aria-expanded={selected === c.id} onClick={() => setSelected(selected === c.id ? null : c.id)}>{t("Read saved conversation")}</button>
+        {t(c.active ? <Link className="neo-btn-primary neo-btn-sm" href="/chat">{t("Continue current conversation")}</Link>
+          : c.source === 'archived' && !c.locked ? <button type="button" className="neo-btn-primary neo-btn-sm" disabled={busy || crisisOpen} onClick={() => void act(() => openOwned(c.id))}>{t(pending ? 'Open conversation (reply in progress)' : 'Open conversation')}</button>
+          : <p className="text-sm">{t(c.locked ? 'This conversation is locked on this device and cannot be opened. It remains unchanged.' : 'This retained conversation is read-only. It remains unchanged.')}</p>)}
         </div>
       </li>)}</ul>
-      {conversation && <section className="neo-card p-5 mt-5" aria-label="Saved conversation transcript">
-        <h2 className="font-bold mb-3">Saved transcript</h2>
-        {conversation.messages.map(m => <article className="mb-4" key={m.id}><p className="font-bold">{m.sender === 'user' ? 'You' : 'KOI'} · {m.at.toLocaleString()}</p><p className="whitespace-pre-wrap break-words" dir="auto">{m.text}</p></article>)}
+      {conversation && <section className="neo-card p-5 mt-5" aria-label={t("Saved conversation transcript")}>
+        <h2 className="font-bold mb-3">{t("Saved transcript")}</h2>
+        {conversation.messages.map(m => <article className="mb-4" key={m.id}><p className="font-bold">{t(m.sender === 'user' ? 'You' : 'KOI')} · {m.at.toLocaleString()}</p><p className="whitespace-pre-wrap break-words" dir="auto">{m.text}</p></article>)}
       </section>}
-    </>}
+    </>)}
   </div>;
 }

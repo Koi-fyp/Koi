@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import type { ConversationSession } from '@/lib/conversation/ConversationSession';
@@ -7,6 +9,7 @@ import CrisisHandoffDialog from './CrisisHandoffDialog';
 
 /** Safety belongs to the shared conversation, including text chat and background routes. */
 export default function ConversationSafetyGuard({ session, children }: { session: ConversationSession; children: ReactNode }) {
+  const { t } = useI18n();
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const pathname = usePathname();
   const events = snapshot.safetyEvents?.length ? snapshot.safetyEvents : snapshot.serverEvents;
@@ -22,6 +25,6 @@ export default function ConversationSafetyGuard({ session, children }: { session
   return <>
     <fieldset disabled={open} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>{children}</fieldset>
     <CrisisHandoffDialog key={active?.id} open={open} content={content} onChoose={path => { if (handoff) session.queueCrisisPath(path, handoff); }} />
-    {pathname !== '/companion-scene' && snapshot.policyPathPending && <p role="status">Your selection is saved for your next message.</p>}
+    {pathname !== '/companion-scene' && snapshot.policyPathPending && <p role="status">{t("Your selection is saved for your next message.")}</p>}
   </>;
 }

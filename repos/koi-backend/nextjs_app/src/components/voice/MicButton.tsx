@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MicrophoneCapture, MAX_RECORDING_MS, type CaptureSnapshot } from '@/lib/speech/MicrophoneCapture';
 
@@ -64,6 +66,7 @@ export interface MicButtonProps {
 
 /** Tap to talk, tap again to send. The clip goes to the KOI chat API for transcription and is not stored. */
 export default function MicButton({ onRecorded, disabled = false, suspended = false, variant = 'call', className, activeClassName, createCapture }: MicButtonProps) {
+  const { t } = useI18n();
   const recorder = useVoiceRecorder(audio => { if (!suspended) onRecorded(audio); }, createCapture);
   const { snapshot, recording, busy } = recorder;
   useEffect(() => { if (suspended) recorder.discard(); }, [suspended, recorder.discard]);
@@ -71,19 +74,19 @@ export default function MicButton({ onRecorded, disabled = false, suspended = fa
   const label = recording ? 'Stop and send voice message' : busy ? 'Preparing microphone' : 'Start voice message';
   const inline: CSSProperties = { width: 40, height: 40, borderRadius: '50%', border: '2px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
     background: recording ? '#db5056' : '#fff', color: recording ? '#fff' : '#000', cursor: disabled && !recording ? 'not-allowed' : 'pointer', opacity: disabled && !recording ? 0.5 : 1 };
-  const button = <button type="button" aria-label={label} aria-pressed={recording} disabled={suspended || (disabled && !recording) || busy}
+  const button = <button type="button" aria-label={t(label)} aria-pressed={recording} disabled={suspended || (disabled && !recording) || busy}
     className={`${className ?? ''} ${recording && activeClassName ? activeClassName : ''}`.trim() || undefined}
     style={variant === 'inline' ? inline : recording ? { background: '#db5056', borderColor: '#ad383e', color: '#fff' } : undefined}
     onClick={() => (recording ? recorder.finish() : recorder.start())}>
-    {recording ? <StopIcon /> : <MicIcon />}
+    {t(recording ? <StopIcon /> : <MicIcon />)}
   </button>;
   const status = recording ? `Recording ${seconds(snapshot?.durationMs ?? 0)} / ${seconds(MAX_RECORDING_MS)} · tap to send`
     : busy ? (snapshot?.state === 'stopping' ? 'Sending…' : 'Allow microphone access…') : error ?? (variant === 'call' ? 'Tap to talk' : '');
   if (variant === 'inline') {
     return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      {error && <span role="alert" style={{ fontSize: 12, color: '#a42c38', maxWidth: 220 }}>{error}</span>}
+      {error && <span role="alert" style={{ fontSize: 12, color: '#a42c38', maxWidth: 220 }}>{t(error)}</span>}
       {recording && <span aria-hidden="true" style={{ fontSize: 12, fontWeight: 700, color: '#db5056' }}>● {seconds(snapshot?.durationMs ?? 0)}</span>}
-      {recording && <button type="button" onClick={recorder.discard} aria-label="Discard voice message" style={{ fontSize: 12, textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Discard</button>}
+      {recording && <button type="button" onClick={recorder.discard} aria-label={t("Discard voice message")} style={{ fontSize: 12, textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>{t("Discard")}</button>}
       {button}
       {!error && <span role="status" className="sr-only">{status}</span>}
     </span>;
@@ -91,6 +94,6 @@ export default function MicButton({ onRecorded, disabled = false, suspended = fa
   return <>
     {button}
     <span role={error ? 'alert' : 'status'}>{status}</span>
-    {recording && <button type="button" onClick={recorder.discard} style={{ fontSize: 11, textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Discard</button>}
+    {recording && <button type="button" onClick={recorder.discard} style={{ fontSize: 11, textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>{t("Discard")}</button>}
   </>;
 }

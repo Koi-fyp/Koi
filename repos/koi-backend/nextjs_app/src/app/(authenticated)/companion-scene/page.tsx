@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -23,6 +25,7 @@ import ConversationProductControls from '@/components/chat/ConversationProductCo
 const crisisActive = (events: ReadonlyArray<{ event: ChatServerEvent }>) => events.some(({ event }) => event.event === 'handoff'
   || (event.event === 'risk' && event.data.status === 'ok' && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
 export default function AuthenticatedCompanionChat() {
+  const { t } = useI18n();
   const { user, loading: authLoading } = useAuth(); const chat = useChat(); const router = useRouter();
   const avatarPreference = useAvatarPreference(user?.uid, authLoading);
   const [avatarEnabled, setAvatarEnabled] = useState(true);
@@ -67,13 +70,13 @@ export default function AuthenticatedCompanionChat() {
     subtitle={chat.subtitle || 'Start a text conversation with KOI.'} subtitleUpdating={chat.pending} onBack={leave} onEnd={end}
     actions={<ConversationProductControls preferenceState={avatarPreference} pending={chat.pending} style={{ padding: '0 4px 4px' }} />}
     notice={<>{noticeText}
-      {avatarReady && !avatarEnabled && <> <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => setAvatarEnabled(true)}>Retry avatar</button></>}
-      {(avatarUnavailable || legacyFox) && <> <Link href="/onboarding" className="neo-btn-secondary neo-btn-sm">Review companion selection</Link></>}</>}
+      {avatarReady && !avatarEnabled && <> <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => setAvatarEnabled(true)}>{t("Retry avatar")}</button></>}
+      {(avatarUnavailable || legacyFox) && <> <Link href="/onboarding" className="neo-btn-secondary neo-btn-sm">{t("Review companion selection")}</Link></>}</>}
     micControl={micOn ? <MicButton key={user?.uid} className={styles.callButton} disabled={chat.pending || chat.blocked} suspended={crisisActive(chat.serverEvents)}
       onRecorded={(audio) => { voice.stop(); void chat.sendVoice(audio); }} /> : undefined}
     cameraControl={cameraMode ? <><button type="button" className={`${styles.callButton} ${cameraVisible ? styles.active : ''}`} aria-pressed={cameraVisible}
-      aria-label={cameraVisible ? 'Turn camera off' : 'Turn camera on'} onClick={() => setCameraVisible((visible) => !visible)}><CallIcon name="camera" /></button>
-      <span>{cameraVisible ? 'Camera on' : 'Camera off'}</span></> : undefined}
+      aria-label={t(cameraVisible ? 'Turn camera off' : 'Turn camera on')} onClick={() => setCameraVisible((visible) => !visible)}><CallIcon name="camera" /></button>
+      <span>{t(cameraVisible ? 'Camera on' : 'Camera off')}</span></> : undefined}
     cameraOverlay={cameraMode && cameraVisible ? <CameraPip enabled ownerUid={user?.uid ?? null} suspended={crisisActive(chat.serverEvents)} onClose={() => setCameraVisible(false)} /> : undefined}
     composer={<ChatComposer onSend={(text) => { voice.stop(); return chat.send(text); }} audioPlaying={voice.audioPlaying} onCancel={chat.cancel} pending={chat.pending} error={chat.error} disabled={chat.blocked} onFocusChange={(focused) => chat.session.inputFocused(focused)} idleHint={inputHint} />} /></BreathingActivityBridge>;
 }

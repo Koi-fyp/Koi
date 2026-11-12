@@ -71,6 +71,16 @@ const out = path.resolve('artifacts/zero-credit'); fs.mkdirSync(out, { recursive
       report.checks.push(`${route}: unauthenticated mobile rendering, no horizontal overflow`);
     }
     await page.screenshot({ path: path.join(out, 'sign-in-mobile.png') });
+    await page.getByRole('button', { name: 'اردو', exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ur');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Urdu sign-in overflow');
+    await page.screenshot({ path: path.join(out, 'sign-in-urdu-mobile.png') });
+    await page.goto(base.origin + '/');
+    await page.waitForFunction(() => document.documentElement.dir === 'rtl');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Urdu welcome overflow');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.dir === 'ltr');
+    report.checks.push('Urdu sign-in and welcome: persisted RTL, mobile without overflow, English switch restores LTR');
     assert.deepEqual(report.errors, []);
     report.passed = true;
   } finally {

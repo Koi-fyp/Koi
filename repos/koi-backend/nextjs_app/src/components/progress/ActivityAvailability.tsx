@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/lib/firebase';
@@ -21,6 +23,7 @@ const COUNT_LABELS = [
   ['checkIns', 'Check-ins'], ['breathingSessions', 'Breathing sessions'], ['pieces', 'Earned pieces'], ['milestones', 'Milestones'],
 ] as const;
 function OwnedActivities({ uid, legacyTotal, totals }: { uid: string; legacyTotal?: number; totals?: Totals }) {
+  const { t } = useI18n();
   const data = useActivityData(uid);
   const [range, setRange] = useState<RangeKey>('30d');
   const now = Date.now();
@@ -57,51 +60,51 @@ function OwnedActivities({ uid, legacyTotal, totals }: { uid: string; legacyTota
     events: ready.ledger.events, rewards: ready.ledger.rewards, milestones: ready.ledger.milestones }) : null;
   // One mounted instance of each section; CSS arranges the desktop dashboard.
   return <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 items-start [&>*]:min-w-0">
-    <section className="neo-card p-5 mb-5 lg:col-start-2 lg:row-start-1" aria-label="Saved activity counts">
-      <h2 className={CARD_TITLE}>Your saved activity</h2>
-      {data.status === 'error' && <p role="alert" className="text-sm mt-2">Saved activities could not be loaded. Your records have not been changed.</p>}
+    <section className="neo-card p-5 mb-5 lg:col-start-2 lg:row-start-1" aria-label={t("Saved activity counts")}>
+      <h2 className={CARD_TITLE}>{t("Your saved activity")}</h2>
+      {data.status === 'error' && <p role="alert" className="text-sm mt-2">{t("Saved activities could not be loaded. Your records have not been changed.")}</p>}
       <dl className="text-sm grid grid-cols-2 gap-3 mt-3">{COUNT_LABELS.map(([key, label]) => <div key={key} className="border-[2.5px] border-black rounded-2xl p-3 bg-white shadow-[4px_4px_0_0_#000] min-w-0">
-        <dt className="font-bold break-words">{label}</dt>
-        <dd className="text-lg font-extrabold">{counts && Number.isFinite(counts[key]) ? (key === 'pieces' ? `${counts.pieces} of 25` : counts[key]) : data.status === 'error' || counts ? 'Unavailable' : 'Loading…'}</dd>
+        <dt className="font-bold break-words">{t(label)}</dt>
+        <dd className="text-lg font-extrabold">{t(counts && Number.isFinite(counts[key]) ? (key === 'pieces' ? `${counts.pieces} of 25` : counts[key]) : data.status === 'error' || counts ? 'Unavailable' : 'Loading…')}</dd>
       </div>)}</dl>
     </section>
     <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
     <RecordedBoard ownerUid={uid} legacyTotal={legacyTotal} pieces={ready ? ready.ledger.rewards.map(receipt => ({ ownerUid: uid, slot: receipt.slot_index - 1, completionId: receipt.completion_id, source: receipt.source_type, unlockedAt: ready.ledger.events.find(event => event.id === receipt.completion_id)?.completed_at ?? receipt.awarded_at, provenance: receipt.source_type === 'breathing' ? 'client-measured' : receipt.source_type === 'check_in' ? 'saved-consented-check-in' : 'explicit-persisted-exchange' })) : null} milestones={ready?.ledger.milestones.map(receipt => receipt.milestone) ?? []} />
     </div>
-    <section className="neo-card p-5 mb-5 lg:col-start-2 lg:row-start-2" aria-label="Recorded activities">
-      <h2 id="check-in" className={CARD_TITLE}>Check-ins and activities</h2>
-      <p className="text-sm my-3">Voluntary check-in: Mood, Connection and Energy, each from 1 to 5. Ratings describe your own experience; they are not a diagnosis.</p>
+    <section className="neo-card p-5 mb-5 lg:col-start-2 lg:row-start-2" aria-label={t("Recorded activities")}>
+      <h2 id="check-in" className={CARD_TITLE}>{t("Check-ins and activities")}</h2>
+      <p className="text-sm my-3">{t("Voluntary check-in: Mood, Connection and Energy, each from 1 to 5. Ratings describe your own experience; they are not a diagnosis.")}</p>
       <form onSubmit={save}>
         <fieldset disabled={!available || saving || saved} className="min-w-0">
-          <legend className="font-bold">Voluntary check-in</legend>
+          <legend className="font-bold">{t("Voluntary check-in")}</legend>
           <div className="grid grid-cols-1 gap-3 my-3">{(['mood', 'connection', 'energy'] as const).map(name => <label className="block text-sm font-semibold" key={name}>
             {name[0].toUpperCase() + name.slice(1)}
             <select required aria-label={name[0].toUpperCase() + name.slice(1)} value={ratings[name]} onChange={event => setRatings(previous => ({ ...previous, [name]: event.target.value }))} className="neo-input mt-1" style={{ padding: '0.55rem 2.25rem 0.55rem 0.75rem' }}>
-              <option value="">Choose rating</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
+              <option value="">{t("Choose rating")}</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>)}</div>
-          <label className="flex items-start gap-2 my-3 text-sm"><input required type="checkbox" className="mt-1 h-4 w-4 accent-[var(--neo-blue)]" checked={consent} onChange={event => setConsent(event.target.checked)} /> <span>I consent to saving my check-in encrypted on this device.</span></label>
-          <button type="submit" className="neo-btn-primary neo-btn-sm">{saving ? 'Saving check-in…' : saved ? 'Check-in saved' : 'Save check-in'}</button>
+          <label className="flex items-start gap-2 my-3 text-sm"><input required type="checkbox" className="mt-1 h-4 w-4 accent-[var(--neo-blue)]" checked={consent} onChange={event => setConsent(event.target.checked)} /> <span>{t("I consent to saving my check-in encrypted on this device.")}</span></label>
+          <button type="submit" className="neo-btn-primary neo-btn-sm">{t(saving ? 'Saving check-in…' : saved ? 'Check-in saved' : 'Save check-in')}</button>
         </fieldset>
       </form>
-      <p role="status" className="text-sm my-3">{notice}</p>
+      <p role="status" className="text-sm my-3">{t(notice)}</p>
       {(!available || saved) && <div className="koi-action-row">
-        {!available && <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={checkAccess}>Retry key access</button>}
-        {saved && <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => { setEntry(crypto.randomUUID()); attemptTime.current = null; setSaved(false); setNotice('A new check-in is ready. Only one check-in piece can be earned per Karachi day.'); }}>Record another check-in</button>}
+        {!available && <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={checkAccess}>{t("Retry key access")}</button>}
+        {saved && <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => { setEntry(crypto.randomUUID()); attemptTime.current = null; setSaved(false); setNotice('A new check-in is ready. Only one check-in piece can be earned per Karachi day.'); }}>{t("Record another check-in")}</button>}
       </div>}
     </section>
-    <section className="neo-card p-5 mb-5" aria-label="Check-in trends">
-      <h3 className="font-bold">Check-in ratings over time</h3>
-      <div role="group" aria-label="Time range" className="flex flex-wrap gap-2 my-2">{RANGES.map(option => <button key={option.key} type="button" aria-pressed={range === option.key}
-        className={`border-2 border-black rounded-full px-3 py-1 text-sm font-bold shadow-[2px_2px_0_0_#000] ${range === option.key ? 'bg-[var(--neo-blue)] text-white' : 'bg-white'}`} onClick={() => setRange(option.key)}>{option.label}</button>)}</div>
-      {data.status === 'error' ? <p>Saved rating history is unavailable.</p> : !ready ? <p>Loading saved ratings...</p> : ready.locked ? <p>Saved ratings are locked. Unlock the existing key to view them.</p>
-        : <CheckInChart key={range} entries={filterCheckIns(ready.entries, range, now)} from={rangeStart(range, now)} to={now} title={`Check-in ratings, ${RANGES.find(r => r.key === range)!.label.toLowerCase()}`} />}
-      {!!ready?.unreadable && <p>{ready.unreadable} encrypted check-in(s) could not be read. They remain unchanged.</p>}
+    <section className="neo-card p-5 mb-5" aria-label={t("Check-in trends")}>
+      <h3 className="font-bold">{t("Check-in ratings over time")}</h3>
+      <div role="group" aria-label={t("Time range")} className="flex flex-wrap gap-2 my-2">{RANGES.map(option => <button key={option.key} type="button" aria-pressed={range === option.key}
+        className={`border-2 border-black rounded-full px-3 py-1 text-sm font-bold shadow-[2px_2px_0_0_#000] ${range === option.key ? 'bg-[var(--neo-blue)] text-white' : 'bg-white'}`} onClick={() => setRange(option.key)}>{t(option.label)}</button>)}</div>
+      {t(data.status === 'error' ? <p>{t("Saved rating history is unavailable.")}</p> : !ready ? <p>{t("Loading saved ratings...")}</p> : ready.locked ? <p>{t("Saved ratings are locked. Unlock the existing key to view them.")}</p>
+        : <CheckInChart key={range} entries={filterCheckIns(ready.entries, range, now)} from={rangeStart(range, now)} to={now} title={`Check-in ratings, ${RANGES.find(r => r.key === range)!.label.toLowerCase()}`} />)}
+      {!!ready?.unreadable && <p>{ready.unreadable} {t("encrypted check-in(s) could not be read. They remain unchanged.")}</p>}
     </section>
-    <section className="neo-card p-5 mb-5" aria-label="Activity calendar">
-      <h2 className={CARD_TITLE}>Activity calendar</h2>
-      {data.status === 'error' ? <p>Activity history is unavailable.</p> : !ready ? <p>Loading recorded activities...</p> : <ActivityHeatmap days={activityDayCounts(ready.ledger.events)} now={now} />}
-      <p className="text-sm mt-3">Daily reward limits use your device clock in Asia/Karachi. This is not an authoritative security clock or a measure of mental-health improvement.</p>
+    <section className="neo-card p-5 mb-5" aria-label={t("Activity calendar")}>
+      <h2 className={CARD_TITLE}>{t("Activity calendar")}</h2>
+      {t(data.status === 'error' ? <p>{t("Activity history is unavailable.")}</p> : !ready ? <p>{t("Loading recorded activities...")}</p> : <ActivityHeatmap days={activityDayCounts(ready.ledger.events)} now={now} />)}
+      <p className="text-sm mt-3">{t("Daily reward limits use your device clock in Asia/Karachi. This is not an authoritative security clock or a measure of mental-health improvement.")}</p>
     </section>
   </div>;
 }

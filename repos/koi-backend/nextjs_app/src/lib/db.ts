@@ -33,6 +33,8 @@ export interface UserRecord {
   onboardingComplete?: boolean;
   createdAt?: string;
 }
+export interface PrivateItemRecord { id: string; uid: string; kind: 'task' | 'go_to' | 'plan'; ciphertext: string; createdAt: Date; }
+export interface KeyMigrationRecord { uid: string; id: string; phase: 'prepared' | 'applied'; recovery: string; }
 export interface JigsawProgressRecord {
   uid: string;
   jigsaw_pieces: number;
@@ -80,6 +82,8 @@ export interface ConversationArchiveRecord extends ConversationRecord {
   archivedAt: Date;
 }
 export class KoiDatabase extends Dexie {
+  privateItems!: Table<PrivateItemRecord, string>;
+  keyMigrations!: Table<KeyMigrationRecord, string>;
   activityEvents!: Table<ActivityEventRecord, string>;
   rewardReceipts!: Table<RewardReceiptRecord, string>;
   milestoneReceipts!: Table<MilestoneReceiptRecord, string>;
@@ -107,6 +111,7 @@ export class KoiDatabase extends Dexie {
     });
     // Additive only: no existing store changes and no upgrade callback; never queued for sync.
     this.version(4).stores({ conversationArchive: '&[uid+conversationId], uid, archivedAt' });
+    this.version(5).stores({ privateItems: '&id, uid, kind, createdAt', keyMigrations: 'uid' });
   }
 }
 export const db = new KoiDatabase();

@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useMemo, useState } from 'react';
 import { liveQuery } from 'dexie';
 import BackButton from '../components/BackButton';
@@ -34,6 +36,7 @@ function useConversationActivity(uid: string | undefined) {
 }
 
 export default function WellnessReportPage() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const uid = user?.uid;
   const data = useActivityData(uid);
@@ -65,50 +68,50 @@ export default function WellnessReportPage() {
   const range = report ? `${report.from} to ${report.to}` : '';
   return <div className="report-page" style={{ padding: '1.5rem', maxWidth: '640px', margin: '0 auto', minHeight: '100vh' }}>
     <div className="no-print"><BackButton /></div>
-    <h1 style={{ fontWeight: 900, fontSize: '2rem', letterSpacing: '-0.03em', marginBottom: '0.5rem' }}>Wellness Report</h1>
-    <form className="no-print neo-card p-4 my-4" onSubmit={event => event.preventDefault()} aria-label="Report options">
+    <h1 style={{ fontWeight: 900, fontSize: '2rem', letterSpacing: '-0.03em', marginBottom: '0.5rem' }}>{t("Wellness Report")}</h1>
+    <form className="no-print neo-card p-4 my-4" onSubmit={event => event.preventDefault()} aria-label={t("Report options")}>
       <div className="flex flex-wrap gap-4">
-        <label className="block text-sm">From (Asia/Karachi)<input className="neo-input block mt-1" type="date" value={from} max={to || today} onChange={event => setFrom(event.target.value)} /></label>
-        <label className="block text-sm">To<input className="neo-input block mt-1" type="date" value={to} min={from} max={today} onChange={event => setTo(event.target.value)} /></label>
+        <label className="block text-sm">{t("From (Asia/Karachi)")}<input className="neo-input block mt-1" type="date" value={from} max={to || today} onChange={event => setFrom(event.target.value)} /></label>
+        <label className="block text-sm">{t("To")}<input className="neo-input block mt-1" type="date" value={to} min={from} max={today} onChange={event => setTo(event.target.value)} /></label>
       </div>
-      <label className="block text-sm mt-3"><input type="checkbox" checked={includeTitles} onChange={event => setIncludeTitles(event.target.checked)} /> Include my message titles (the first message of each conversation). Anyone who sees the printout can read them.</label>
-      <button type="button" className="neo-btn-primary mt-4" disabled={!report} onClick={() => window.print()}>Print / Save as PDF</button>
+      <label className="block text-sm mt-3"><input type="checkbox" checked={includeTitles} onChange={event => setIncludeTitles(event.target.checked)} /> {t("Include my message titles (the first message of each conversation). Anyone who sees the printout can read them.")}</label>
+      <button type="button" className="neo-btn-primary mt-4" disabled={!report} onClick={() => window.print()}>{t("Print / Save as PDF")}</button>
     </form>
     {/* The report itself is a white "paper" document under the controls card; it prints as a plain page. */}
     <div className="koi-paper" data-testid="report-paper">
     <p role="note" className="font-bold border-2 border-black rounded-lg p-3 mb-4">{REPORT_DISCLAIMER}</p>
-    {!uid ? <p role="status">Sign in to build a report.</p>
-      : data.status === 'error' ? <p role="alert">Saved activity could not be read. No report was built.</p>
-      : !report ? <p role="status">{from > to ? 'Choose a start date on or before the end date.' : 'Loading saved data…'}</p>
+    {t(!uid ? <p role="status">{t("Sign in to build a report.")}</p>
+      : data.status === 'error' ? <p role="alert">{t("Saved activity could not be read. No report was built.")}</p>
+      : !report ? <p role="status">{t(from > to ? 'Choose a start date on or before the end date.' : 'Loading saved data…')}</p>
       : <article aria-label={`Report for ${range}`}>
-        <p className="text-sm">Period: {range} · Built on this device from data saved in KOI.</p>
-        <section className="my-5"><h2 className="font-bold text-xl">Check-ins</h2>
-          {ready?.locked ? <p>Saved check-in ratings are locked on this device and are not included.</p>
-            : !report.ratings ? <p>No data yet.</p> : <>
-              <p>{report.checkIns.length} saved check-in{report.checkIns.length === 1 ? '' : 's'} (self-reported, 1 to 5).</p>
-              <table className="w-full text-sm my-2" aria-label="Check-in summary"><thead className="text-left"><tr><th>Rating</th><th>Lowest</th><th>Average</th><th>Highest</th></tr></thead><tbody>
+        <p className="text-sm">{t("Period: ")}{range} {t("· Built on this device from data saved in KOI.")}</p>
+        <section className="my-5"><h2 className="font-bold text-xl">{t("Check-ins")}</h2>
+          {t(ready?.locked ? <p>{t("Saved check-in ratings are locked on this device and are not included.")}</p>
+            : !report.ratings ? <p>{t("No data yet.")}</p> : <>
+              <p>{report.checkIns.length} {t("saved check-in")}{t(report.checkIns.length === 1 ? '' : 's')} {t("(self-reported, 1 to 5).")}</p>
+              <table className="w-full text-sm my-2" aria-label={t("Check-in summary")}><thead className="text-left"><tr><th>{t("Rating")}</th><th>{t("Lowest")}</th><th>{t("Average")}</th><th>{t("Highest")}</th></tr></thead><tbody>
                 {(['mood', 'connection', 'energy'] as const).map(key => <tr key={key}><td>{key[0].toUpperCase() + key.slice(1)}</td><td>{report.ratings![key].min}</td><td>{report.ratings![key].average}</td><td>{report.ratings![key].max}</td></tr>)}
               </tbody></table>
-              <CheckInChart entries={report.checkIns} from={Date.parse(`${report.from}T00:00:00+05:00`)} to={Date.parse(`${report.to}T23:59:59+05:00`)} title="Check-in ratings in this period" />
-            </>}
+              <CheckInChart entries={report.checkIns} from={Date.parse(`${report.from}T00:00:00+05:00`)} to={Date.parse(`${report.to}T23:59:59+05:00`)} title={t("Check-in ratings in this period")} />
+            </>)}
         </section>
-        <section className="my-5"><h2 className="font-bold text-xl">Activities and pieces</h2>
+        <section className="my-5"><h2 className="font-bold text-xl">{t("Activities and pieces")}</h2>
           <dl className="grid grid-cols-2 gap-2 text-sm">
-            <div><dt className="font-bold">Check-ins saved</dt><dd>{report.activity.checkIns}</dd></div>
-            <div><dt className="font-bold">Breathing sessions</dt><dd>{report.activity.breathingSessions}</dd></div>
-            <div><dt className="font-bold">Completed conversations</dt><dd>{report.activity.completedConversations}</dd></div>
-            <div><dt className="font-bold">Pieces earned in this period</dt><dd>{report.piecesEarned}</dd></div>
-            <div><dt className="font-bold">Conversations with messages</dt><dd>{report.conversations.length}</dd></div>
-            <div><dt className="font-bold">Milestones reached (all time)</dt><dd>{report.milestones.length ? report.milestones.map(m => `${m} pieces`).join(', ') : 'None yet'}</dd></div>
+            <div><dt className="font-bold">{t("Check-ins saved")}</dt><dd>{report.activity.checkIns}</dd></div>
+            <div><dt className="font-bold">{t("Breathing sessions")}</dt><dd>{report.activity.breathingSessions}</dd></div>
+            <div><dt className="font-bold">{t("Completed conversations")}</dt><dd>{report.activity.completedConversations}</dd></div>
+            <div><dt className="font-bold">{t("Pieces earned in this period")}</dt><dd>{report.piecesEarned}</dd></div>
+            <div><dt className="font-bold">{t("Conversations with messages")}</dt><dd>{report.conversations.length}</dd></div>
+            <div><dt className="font-bold">{t("Milestones reached (all time)")}</dt><dd>{t(report.milestones.length ? report.milestones.map(m => `${m} pieces`).join(', ') : 'None yet')}</dd></div>
           </dl>
-          {includeTitles && <div className="mt-4"><h3 className="font-bold">Message titles</h3>
-            {!report.conversations.length ? <p>No data yet.</p> : !shownTitles ? <p role="status">Unlocking titles…</p>
-              : shownTitles.status === 'locked' ? <p>Titles are locked on this device and are not included.</p>
-              : <ul className="list-disc pl-5">{report.conversations.map(id => <li key={id} dir="auto">{shownTitles.values[id] || 'Untitled conversation'}</li>)}</ul>}
+          {includeTitles && <div className="mt-4"><h3 className="font-bold">{t("Message titles")}</h3>
+            {t(!report.conversations.length ? <p>{t("No data yet.")}</p> : !shownTitles ? <p role="status">{t("Unlocking titles…")}</p>
+              : shownTitles.status === 'locked' ? <p>{t("Titles are locked on this device and are not included.")}</p>
+              : <ul className="list-disc pl-5">{report.conversations.map(id => <li key={id} dir="auto">{shownTitles.values[id] || 'Untitled conversation'}</li>)}</ul>)}
           </div>}
         </section>
-        <p className="text-sm mt-6">This report contains no conversation content{includeTitles ? ' other than the titles you chose to include' : ''}, crisis information or risk scores. {REPORT_DISCLAIMER}</p>
-      </article>}
+        <p className="text-sm mt-6">{t("This report contains no conversation content")}{t(includeTitles ? ' other than the titles you chose to include' : '')}{t(", crisis information or risk scores. ")}{REPORT_DISCLAIMER}</p>
+      </article>)}
     </div>
   </div>;
 }

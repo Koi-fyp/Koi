@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useState } from 'react';
 import NeoButton from '@/components/ui/NeoButton';
 
@@ -15,6 +17,7 @@ const LANGUAGES = [
 ];
 
 export default function LanguageStep({ onNext, initialLanguage = 'en' }: Readonly<Props>) {
+  const { t, setLocale } = useI18n();
   const [selected, setSelected] = useState<Language>(initialLanguage);
 
   return (
@@ -40,11 +43,9 @@ export default function LanguageStep({ onNext, initialLanguage = 'en' }: Readonl
             marginBottom: '0.375rem',
           }}
         >
-          Select Language
-        </h2>
+          {t("Select Language ")}</h2>
         <p style={{ fontFamily: 'var(--font-body)', color: '#777', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-          Choose your preferred language.
-        </p>
+          {t("Choose your preferred language. ")}</p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {LANGUAGES.map((lang) => {
@@ -52,7 +53,7 @@ export default function LanguageStep({ onNext, initialLanguage = 'en' }: Readonl
             return (
               <button
                 key={lang.id}
-                onClick={() => setSelected(lang.id)}
+                onClick={() => { setSelected(lang.id); setLocale(lang.id); }}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -96,8 +97,7 @@ export default function LanguageStep({ onNext, initialLanguage = 'en' }: Readonl
       </div>
 
       <NeoButton onClick={() => onNext(selected)} fullWidth style={{ marginTop: '1.5rem' }}>
-        Continue →
-      </NeoButton>
+        {t("Continue → ")}</NeoButton>
     </div>
   );
 }

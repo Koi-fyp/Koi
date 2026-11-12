@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useState } from 'react';
 import type { SavedCheckIn } from '@/lib/checkins/checkInService';
 
@@ -22,9 +24,10 @@ function Marker({ shape, x, y, color }: { shape: string; x: number; y: number; c
 
 /** Self-reported 1-5 ratings over a time window; values are shown as saved, never smoothed or scored. */
 export default function CheckInChart({ entries, from, to, title = 'Check-in ratings' }: { entries: readonly SavedCheckIn[]; from: number | null; to: number; title?: string }) {
+  const { t } = useI18n();
   const [hidden, setHidden] = useState<Set<SeriesKey>>(new Set());
   const [hover, setHover] = useState<number | null>(null);
-  if (!entries.length) return <p>No data yet.</p>;
+  if (!entries.length) return <p>{t("No data yet.")}</p>;
   const times = entries.map(entry => Date.parse(entry.completedAt));
   const start = from ?? Math.min(...times), end = Math.max(to, start + 1);
   const x = (ms: number) => entries.length === 1 && from === null ? LEFT + (W - LEFT - RIGHT) / 2 : LEFT + ((ms - start) / (end - start)) * (W - LEFT - RIGHT);
@@ -34,7 +37,7 @@ export default function CheckInChart({ entries, from, to, title = 'Check-in rati
   const hovered = hover === null ? null : entries[hover];
   return <figure className="my-3">
     <figcaption className="font-bold">{title}</figcaption>
-    <fieldset className="flex flex-wrap gap-3 my-2 text-sm"><legend className="sr-only">Show series</legend>
+    <fieldset className="flex flex-wrap gap-3 my-2 text-sm"><legend className="sr-only">{t("Show series")}</legend>
       {CHECK_IN_SERIES.map(series => <label key={series.key} className="flex items-center gap-1">
         <input type="checkbox" checked={!hidden.has(series.key)} onChange={() => setHidden(previous => { const next = new Set(previous); if (next.has(series.key)) next.delete(series.key); else next.add(series.key); return next; })} />
         <svg width="14" height="14" aria-hidden="true"><Marker shape={series.marker} x={7} y={7} color={series.color} /></svg>{series.label}
@@ -67,9 +70,9 @@ export default function CheckInChart({ entries, from, to, title = 'Check-in rati
         {CHECK_IN_SERIES.map(series => <div key={series.key}>{series.label}: {hovered[series.key]}</div>)}
       </div>}
     </div>
-    <p className="text-sm">Self-reported ratings, 1 (low) to 5 (high). Latest saved values are labelled; the table lists every value.</p>
-    <details className="mt-2"><summary className="cursor-pointer text-sm">Table view</summary>
-      <div className="overflow-x-auto"><table className="w-full text-sm" aria-label="Saved check-in ratings"><thead className="text-left"><tr><th>Saved time</th><th>Mood</th><th>Connection</th><th>Energy</th></tr></thead>
+    <p className="text-sm">{t("Self-reported ratings, 1 (low) to 5 (high). Latest saved values are labelled; the table lists every value.")}</p>
+    <details className="mt-2"><summary className="cursor-pointer text-sm">{t("Table view")}</summary>
+      <div className="overflow-x-auto"><table className="w-full text-sm" aria-label={t("Saved check-in ratings")}><thead className="text-left"><tr><th>{t("Saved time")}</th><th>{t("Mood")}</th><th>{t("Connection")}</th><th>{t("Energy")}</th></tr></thead>
         <tbody>{entries.map(entry => <tr key={entry.id}><td>{formatTime(entry.completedAt)}</td><td>{entry.mood}</td><td>{entry.connection}</td><td>{entry.energy}</td></tr>)}</tbody></table></div>
     </details>
   </figure>;

@@ -7,6 +7,8 @@ import {
   onAuthStateChanged,
   signInAnonymously as firebaseSignInAnonymously,
   signInWithCustomToken,
+  EmailAuthProvider,
+  linkWithCredential,
   signOut as firebaseSignOut,
   User,
 } from 'firebase/auth';
@@ -172,21 +174,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      const idToken = await auth.currentUser?.getIdToken();
-      const res = await fetch('/api/auth/link-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) throw new Error('Failed to link email');
-      const payload = await res.json();
-      // Caller is responsible for triggering reencryptOnLinking() (see
-      // crypto.ts) using this same `password` value before it goes out of
-      // scope — this function does not do that itself, unchanged from
-      // before this patch.
-      return payload;
+      const owner = auth.currentUser;
+      if (!owner) throw new Error('Sign in before linking an account.');
+      const { migrateAndLinkAccount } = await import('@/lib/auth/accountMigration');
+      await migrateAndLinkAccount(owner.uid, password, async () => {
+        await owner.reload();
+        if (auth?.currentUser?.uid !== owner.uid) throw new Error('Account changed before linking.');
+        if (!owner.providerData.some(provider => provider.providerId === 'password')) {
+          await linkWithCredential(owner, EmailAuthProvider.credential(email.trim(), password));
+        }
+      }, { currentUid: () => auth?.currentUser?.uid ?? null });
+      setUser(auth.currentUser);
     } catch (e: any) {
-      setError(e);
+      setError(new Error('Account linking did not finish. Your encrypted data and recovery information have been kept. Retry with the same account password.'));
       throw e;
     } finally {
       setLoading(false);

@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useRef, useState } from 'react';
 import { EmailAuthProvider, reauthenticateWithCredential, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -8,6 +10,7 @@ import { rememberLinkedSecret } from '@/lib/auth/linkedSession';
 
 /** Verify a cached encrypted snapshot offline, or Firebase credentials for an empty device. */
 export default function UnlockAccount({ uid, onUnlock }: { uid: string; onUnlock: () => void }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -21,6 +24,8 @@ export default function UnlockAccount({ uid, onUnlock }: { uid: string; onUnlock
     const owned = () => alive.current && auth?.currentUser?.uid === uid;
     try {
       if (!owned()) return;
+      const { recoverAccountMigration } = await import('@/lib/auth/accountMigration');
+      if (await recoverAccountMigration(uid, secret, { currentUid: () => owned() ? uid : null })) { if (owned()) onUnlock(); return; }
       const context = await resolveSaltWithRetry(uid, { isLinked: true, linkedSecret: secret }, (_attempt, _max, reason) => {
         if (owned()) setMessage(reason === 'no-network' ? 'Connect to the internet to retrieve your existing encryption salt.' : 'Your encryption salt could not be retrieved. Retrying…');
       });
@@ -45,14 +50,14 @@ export default function UnlockAccount({ uid, onUnlock }: { uid: string; onUnlock
     } finally { flight.current = false; if (owned()) setBusy(false); }
   };
   return <section className="neo-card mx-auto my-8 max-w-md p-6" aria-labelledby="unlock-title">
-    <h1 id="unlock-title" className="text-xl font-bold">Unlock encrypted history</h1>
-    <p className="my-3">Enter your linked account password for this session. It is kept only in this tab’s memory and cleared when you sign out or reload.</p>
+    <h1 id="unlock-title" className="text-xl font-bold">{t("Unlock encrypted history")}</h1>
+    <p className="my-3">{t("Enter your linked account password for this session. It is kept only in this tab’s memory and cleared when you sign out or reload.")}</p>
     <form onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <label htmlFor="unlock-password">Account password</label>
+      <label htmlFor="unlock-password">{t("Account password")}</label>
       <input id="unlock-password" className="neo-input my-3 w-full" type="password" autoComplete="current-password" required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} />
-      <button className="neo-btn-primary" type="submit" disabled={busy || !password}>{busy ? 'Unlocking…' : 'Unlock'}</button>
+      <button className="neo-btn-primary" type="submit" disabled={busy || !password}>{t(busy ? 'Unlocking…' : 'Unlock')}</button>
     </form>
-    {message && <p role="alert" className="mt-3">{message}</p>}
-    <button className="mt-4 underline" type="button" disabled={busy} onClick={() => { if (auth) void signOut(auth).catch(() => setMessage('Sign-out failed. Please retry.')); }}>Sign out</button>
+    {message && <p role="alert" className="mt-3">{t(message)}</p>}
+    <button className="mt-4 underline" type="button" disabled={busy} onClick={() => { if (auth) void signOut(auth).catch(() => setMessage('Sign-out failed. Please retry.')); }}>{t("Sign out")}</button>
   </section>;
 }

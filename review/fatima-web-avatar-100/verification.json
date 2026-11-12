@@ -1,12 +1,27 @@
 {
   "baseline": "c133346c42e26ea3e75e4a5f538ccb95c3b6e12e",
+  "checkpoint": "43f6b23",
   "branch": "feat/fatima-web-avatar-100",
-  "policy": "No paid cloud or hosted inference called. Local fixtures do not prove production integration.",
+  "policy": "No paid cloud/hosted inference. Local fixtures do not establish production acceptance.",
+  "implementation": {
+    "complete": 28,
+    "total": 30,
+    "percentage": 93.3
+  },
+  "localVerification": {
+    "complete": 28,
+    "total": 30,
+    "percentage": 93.3
+  },
+  "productionGates": {
+    "executed": 0,
+    "total": 6
+  },
   "jest": {
-    "passed": 951,
-    "total": 951,
-    "passedSuites": 114,
-    "totalSuites": 114,
+    "numPassedTests": 974,
+    "numTotalTests": 974,
+    "numPassedTestSuites": 122,
+    "numTotalTestSuites": 122,
     "success": true
   },
   "lint": {
@@ -17,97 +32,15 @@
   "avatarTypecheck": "passed",
   "build": {
     "passed": true,
-    "buildId": "rs1uvqXLRIrgFdvUpMA9n",
-    "staticEntries": 24
+    "buildId": "XaHLlOZTlriqtzNVmczIm",
+    "staticEntries": 25
   },
   "contracts": {
-    "passed": 14,
+    "passed": 16,
     "total": 16,
-    "results": [
-      {
-        "script": "test-avatar-controller.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-avatar-emotion-matrix.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-avatar-session.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-avatar-host.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-chat-contract.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-conversation-recovery.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-crypto-roundtrip.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-exercise-director.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-flow4.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-microphone.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-speech.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-speech-turn.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "test-v11-fixture.cjs",
-        "passed": true,
-        "exitCode": 0
-      },
-      {
-        "script": "validate-web05-contract.cjs",
-        "passed": false,
-        "exitCode": 1
-      },
-      {
-        "script": "validate-web2-contract.cjs",
-        "passed": false,
-        "exitCode": 1
-      },
-      {
-        "script": "validate-web3-contract.cjs",
-        "passed": true,
-        "exitCode": 0
-      }
-    ]
+    "aggregate": true
   },
   "browser": {
-    "passed": true,
     "scope": "Local production build, real VRM rendering, synthetic native channel. No hosted AI or physical Flutter.",
     "checks": [
       "male: real VRM, five emotions at 0.7, late native channel once, responsive canvas, no media calls",
@@ -118,22 +51,43 @@
       "/: unauthenticated mobile rendering, no horizontal overflow",
       "/about: unauthenticated mobile rendering, no horizontal overflow",
       "/how-it-works: unauthenticated mobile rendering, no horizontal overflow",
-      "/sign-in: unauthenticated mobile rendering, no horizontal overflow"
+      "/sign-in: unauthenticated mobile rendering, no horizontal overflow",
+      "Urdu sign-in and welcome: persisted RTL, mobile without overflow, English switch restores LTR"
     ],
-    "blockedExternalOrigins": [
+    "blocked": [
       "https://fonts.googleapis.com",
       "https://cdn.prod.website-files.com",
-      "https://static.vecteezy.com"
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://static.vecteezy.com",
+      "https://static.vecteezy.com",
+      "https://static.vecteezy.com",
+      "https://fonts.googleapis.com",
+      "https://static.vecteezy.com",
+      "https://static.vecteezy.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://fonts.googleapis.com",
+      "https://fonts.googleapis.com",
+      "https://fonts.googleapis.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com"
     ],
-    "errors": []
+    "errors": [],
+    "passed": true
   },
-  "speechBrowser": {
+  "speech": {
     "passed": true,
     "scope": "Synthetic PCM tone played by real browser audio + authored cues. NOT synthesized speech, phonetic accuracy or backend verification.",
     "sync": {
-      "samples": 85,
-      "maxObservedMediaClockDifferenceSeconds": 0.01871299999999998,
-      "p95ObservedMediaClockDifferenceSeconds": 0.017993999999999843,
+      "samples": 96,
+      "maxObservedMediaClockDifferenceSeconds": 0.017862000000000045,
+      "p95ObservedMediaClockDifferenceSeconds": 0.01468199999999964,
       "method": "Difference between current audio.currentTime and media time consumed by the last avatar frame; not acoustic/phoneme alignment latency."
     },
     "cleanup": {
@@ -144,17 +98,15 @@
       "activeAudio": 0,
       "diagnosticRemoved": true
     },
-    "external": [],
-    "errors": []
+    "errors": [],
+    "consoleErrors": [],
+    "warnings": [],
+    "external": []
   },
-  "completion": {
-    "denominator": 30,
-    "implementedGroups": 23,
-    "locallyVerifiedGroups": 23,
-    "implementationPercent": 76.7,
-    "localVerificationPercent": 76.7,
-    "productionGatesRun": 0,
-    "productionGateGroups": 6
-  },
-  "remainingImplementation": "See WEB_AVATAR_IMPLEMENTATION_TRACKER.md; do not attribute every implementation gap to the no-credit policy."
+  "diffCheck": "passed with core.whitespace=cr-at-eol (required approved frozen bytes)",
+  "externalImplementationDependencies": [
+    "accepted personalized check-in generation/delivery contract",
+    "accepted trimodal crisis media submission contract"
+  ],
+  "cloudRestoreLimit": "Parent snapshots only; legacy message-only documents not hydrated; deployed rules not tested."
 }
