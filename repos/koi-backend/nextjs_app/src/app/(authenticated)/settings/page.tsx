@@ -11,6 +11,7 @@ import SettingsRow from './components/SettingsRow';
 import AvatarPicker from './components/AvatarPicker';
 import AccountPreferenceStatus from '@/components/chat/AccountPreferenceStatus';
 import Toast from './components/Toast';
+import AccountUpgrade from '@/components/account/AccountUpgrade';
 
 const DIVIDER = <div style={{ height: '1px', background: '#f0f0f0' }} />;
 
@@ -127,6 +128,7 @@ export default function SettingsPage() {
             e.currentTarget.style.boxShadow = '4px 4px 0 0 #000';
           }}
         >
+          <AccountUpgrade />
           <SettingsRow
             icon="👤"
             label="Avatar & Name"
