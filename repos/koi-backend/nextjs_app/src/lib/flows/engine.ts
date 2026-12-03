@@ -69,7 +69,8 @@ export class FlowEngine {
   detach(): void { this.generation++; this.uid = null; this.saved = empty(); this.persistence = 'none'; this.crisis = 'closed'; this.finished = null; this.offers = []; this.emit(); }
 
   // ---------------------------------------------------------------- public API
-  startFlow(id: string): StartResult {
+  /** init: optional starting data merged over initialData() (e.g. the outreach stage). */
+  startFlow(id: string, init?: Record<string, unknown>): StartResult {
     const def = this.defs.get(id);
     if (!def) return { ok: false, reason: 'unknown-flow' };
     if (!this.uid || this.persistence === 'none') return { ok: false, reason: 'not-ready' };
@@ -84,7 +85,7 @@ export class FlowEngine {
       this.saved = { ...this.saved, active: { ...parked, turns: [...parked.turns, this.turn('koi', LINES.engine.resumed(def.title))] }, parked: rest };
       this.persist(); return { ok: true, resumed: true };
     }
-    const at = this.now().toISOString(), data = def.initialData();
+    const at = this.now().toISOString(), data = { ...def.initialData(), ...(init ?? {}) };
     const run: FlowRun = { runId: this.newId(), flowId: id, node: def.start, data, turns: [], startedAt: at, updatedAt: at };
     run.turns.push(this.turn('koi', def.nodes[def.start].say(data)));
     this.saved = { ...this.saved, active: run };

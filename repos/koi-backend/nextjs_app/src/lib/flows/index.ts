@@ -13,7 +13,7 @@ import type { FlowDef, FlowData, StartResult } from './types';
 export const flowEngine = new FlowEngine(encryptedFlowStore);
 
 export function registerFlow<D extends FlowData>(def: FlowDef<D>): void { flowEngine.registerFlow(def); }
-export function startFlow(id: string): StartResult { return flowEngine.startFlow(id); }
+export function startFlow(id: string, init?: Record<string, unknown>): StartResult { return flowEngine.startFlow(id, init); }
 export function cancelAllFlows(reason: string): void { flowEngine.cancelAllFlows(reason); }
 export function isCrisisOpen(): boolean { return flowEngine.isCrisisOpen(); }
 export function onCrisisChange(cb: (open: boolean) => void): () => void { return flowEngine.onCrisisChange(cb); }

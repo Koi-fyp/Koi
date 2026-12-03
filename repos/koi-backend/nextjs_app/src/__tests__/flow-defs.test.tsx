@@ -117,3 +117,37 @@ describe('C3 CBT thought record', () => {
     expect(e.offerForText("I'm useless")).toBe(CBT_ID);
   });
 });
+
+import { outreachFlow, outreachStep, OUTREACH_ID } from '@/lib/flows/defs/outreach';
+describe('C4 silence outreach', () => {
+  const at = (d: string) => new Date(`2026-12-${d}T10:00:00Z`);
+  const never = () => false;
+  test('first open only records the time; 2, 5 and 10 days of silence pick the stage', () => {
+    let r = outreachStep(at('01'), { offers: {} }, never);
+    expect(r.stage).toBeNull();
+    expect(outreachStep(at('02'), r.meta, never).stage).toBeNull();
+    expect(outreachStep(at('03'), r.meta, never).stage).toBe(2);
+    expect(outreachStep(at('06'), r.meta, never).stage).toBe(5);
+    expect(outreachStep(at('11'), r.meta, never).stage).toBe(10);
+  });
+  test('stops after 3 ignored outreaches; an answer resets the count', () => {
+    let meta = outreachStep(at('01'), { offers: {} }, never).meta;
+    const open = (d: string, answered = false) => { const r = outreachStep(at(d), meta, () => answered); meta = r.meta; return r.stage; };
+    expect(open('03')).toBe(2);
+    expect(open('05')).toBe(2);           // previous ignored (1)
+    expect(open('07', true)).toBe(2);     // answered: reset to 0
+    expect(open('09')).toBe(2);           // 1
+    expect(open('11')).toBe(2);           // 2
+    expect(open('13')).toBeNull();        // 3 ignored -> stopped
+    expect(meta.outreach!.stopped).toBe(true);
+    expect(open('25')).toBeNull();
+  });
+  test('the outreach message matches the stage and offers talk / check-in / not now', async () => {
+    const e = await engineWith(outreachFlow);
+    expect(e.startFlow(OUTREACH_ID, { stage: 5 }).ok).toBe(true);
+    expect(lastKoi(e)).toMatch(/few days/);
+    e.answer('checkin');
+    const input = e.getSnapshot().active!.input;
+    expect(input.kind === 'links' && input.links[0].href).toBe('/progress');
+  });
+});
