@@ -64,8 +64,14 @@ image = (
     .add_local_python_source("emotion_core")
 )
 
+CORS_ORIGINS = os.environ.get("KOI_CORS_ORIGINS", "").strip()
+if modal.is_local() and not AUTH_DISABLED:
+    # release/exhibit: the browser calls this API directly from the web app, so name its origin explicitly.
+    _bad = [o for o in CORS_ORIGINS.split(",") if o.strip() and not o.strip().startswith("https://")]
+    if not CORS_ORIGINS or "*" in CORS_ORIGINS or _bad:
+        raise SystemExit("set KOI_CORS_ORIGINS=https://<workspace>--koi-web.modal.run (no '*') before modal deploy")
 secrets = [modal.Secret.from_dict({"KOI_AUTH_DISABLED": "1" if AUTH_DISABLED else "0",
-                                   "KOI_CORS_ORIGINS": os.environ.get("KOI_CORS_ORIGINS", "*")})]
+                                   "KOI_CORS_ORIGINS": CORS_ORIGINS or "*"})]
 if not AUTH_DISABLED:
     assert FIREBASE_SECRET, "set KOI_FIREBASE_SECRET to the Modal secret that crisis_app.py uses (modal secret list)"
     secrets.append(modal.Secret.from_name(FIREBASE_SECRET))
@@ -225,7 +231,7 @@ class Emotion:
         except Exception:
             raise AnalyzeError(401, "invalid_token")
 
-    @modal.asgi_app()
+    @modal.asgi_app(label="koi-emotion")           # -> https://<workspace>--koi-emotion.modal.run
     def web(self):
         from emotion_core import create_api
 

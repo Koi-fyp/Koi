@@ -32,8 +32,9 @@ timings and exception type names, never text, transcripts or media. `min_contain
 cd repos/koi-ai-engine/deploy/emotion
 KOI_FIREBASE_SECRET=<same secret name koi-crisis uses> modal deploy emotion_app.py
 ```
-PowerShell: `$env:KOI_FIREBASE_SECRET='<name>'; modal deploy emotion_app.py`. Optionally set `KOI_CORS_ORIGINS`
-(comma list; default `*`, same as crisis).
+`KOI_CORS_ORIGINS` is required (release/exhibit): the web origin, e.g.
+`https://<workspace>--koi-web.modal.run`; `*` and non-https origins are refused at deploy time. URL label:
+`https://<workspace>--koi-emotion.modal.run`. `E:\Koi\release\go_live.bat` deploys this app last.
 
 ## Tests (offline, stub models)
 
