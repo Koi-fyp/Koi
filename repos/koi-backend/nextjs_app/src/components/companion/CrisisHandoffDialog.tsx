@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { CrisisPath } from '@/lib/conversation/chatContract';
 import { parseCrisisInterventionDisplay, type CrisisInterventionDisplay } from '@/lib/conversation/crisisContract';
 import styles from './CompanionScene.module.css';
@@ -11,10 +11,12 @@ const paths: Array<{ value: CrisisPath; label: string }> = [
   { value: 'misunderstanding', label: 'There was a misunderstanding' },
 ];
 
-export default function CrisisHandoffDialog({ open, content, onChoose }: {
+export default function CrisisHandoffDialog({ open, content, onChoose, footer }: {
   open: boolean;
   content?: CrisisInterventionDisplay;
   onChoose: (path: CrisisPath) => void;
+  /** Optional extra support links (e.g. talk to a therapist); reachable by Tab inside the trap. */
+  footer?: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -29,7 +31,7 @@ export default function CrisisHandoffDialog({ open, content, onChoose }: {
     const trap = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); return; }
       if (event.key !== 'Tab' || !dialog) return;
-      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled)'));
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]'));
       if (!controls.length) { event.preventDefault(); return; }
       const firstControl = controls[0], lastControl = controls[controls.length - 1];
       if (event.shiftKey && document.activeElement === firstControl) { event.preventDefault(); lastControl.focus(); }
@@ -60,6 +62,7 @@ export default function CrisisHandoffDialog({ open, content, onChoose }: {
       <div className={styles.crisisChoices} aria-label="Choose what happened">
         {paths.map(({ value, label }) => <button key={value} type="button" onClick={() => choose(value)}>{label}</button>)}
       </div>
+      {footer}
     </section>
   </div>;
 }

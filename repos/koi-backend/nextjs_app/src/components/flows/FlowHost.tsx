@@ -12,6 +12,7 @@ import { CrisisBridge, crisisInEvents } from '@/lib/flows/crisisBridge';
 import { LINES } from '@/lib/flows/lines';
 import { canSpeak, speakLine } from '@/lib/flows/speak';
 import { useFlowRules } from '@/lib/flows/rules';
+import CrisisReferral from './CrisisReferral';
 import type { FlowInput, FlowTurn, FlowValue } from '@/lib/flows/types';
 
 registerBuiltInFlows();
@@ -124,7 +125,7 @@ export default function FlowHost({ companion = null }: { companion?: string | nu
   const crisis = snap.crisis !== 'closed';
 
   return <section aria-label="Guided exercises" data-testid="flow-host" className="w-full max-w-[56rem] mx-auto" style={{ maxHeight: '45%', overflowY: 'auto', flex: '0 1 auto' }}>
-    <CrisisHandoffDialog open={snap.crisis === 'open'} content={risk?.event === 'risk' ? riskInterventionForDisplay(risk.data) : undefined}
+    <CrisisHandoffDialog open={snap.crisis === 'open'} content={risk?.event === 'risk' ? riskInterventionForDisplay(risk.data) : undefined} footer={<CrisisReferral />}
       onChoose={path => { session.queueCrisisPath(path, handoff); flowEngine.markCrisisPathQueued(); }} />
     {snap.crisis === 'path-queued' && <p role="status" className="px-4 py-1 text-sm font-bold">Your safety choice will be sent with your next message. Exercises stay closed until then.</p>}
 

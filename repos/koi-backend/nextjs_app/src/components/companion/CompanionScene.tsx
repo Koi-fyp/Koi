@@ -12,6 +12,7 @@ import type { ChatServerEvent, ExerciseClientEvent } from '@/lib/conversation/ch
 import styles from './CompanionScene.module.css';
 import ExerciseDirector from './ExerciseDirector';
 import CrisisHandoffDialog from './CrisisHandoffDialog';
+import CrisisReferral from '@/components/flows/CrisisReferral';
 import { riskInterventionForDisplay, type CrisisInterventionDisplay } from '@/lib/conversation/crisisContract';
 import { useEnvironment, useEnvironmentObservers } from '@/contexts/EnvironmentContext';
 
@@ -111,7 +112,7 @@ export default function CompanionScene({ companionName, modelUrl, messages, subt
         onRequest={onExerciseRequest} onQueueClientEvent={onQueueClientEvent} onActivityChange={environmentObservers?.breathing} />}
       {notice && <div className={styles.notice}>{notice}</div>}
     </section>
-    <CrisisHandoffDialog open={dialogOpen} content={crisisIntervention ?? riskForContent}
+    <CrisisHandoffDialog open={dialogOpen} content={crisisIntervention ?? riskForContent} footer={<CrisisReferral />}
       onChoose={(path) => { if (handoff && handoffEventId !== null && onCrisisResolution) { onCrisisResolution(path, handoff); setDismissedHandoffId(handoffEventId); setCrisisSelectionQueued(true); } }} />
   </main>;
 }
