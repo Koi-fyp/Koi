@@ -14,8 +14,14 @@ const ALLOW = new Set([
   'NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS', 'NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS',
   'NEXT_PUBLIC_KOI_PLATFORM_EVALUATION_POLL_MS',
 ]);
-const REQUIRED = ['NEXT_PUBLIC_FIREBASE_API_KEY', 'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
-  'NEXT_PUBLIC_FIREBASE_APP_ID', 'NEXT_PUBLIC_KOI_EMOTION_BASE'];
+/** Must be present (non-empty) in the local env file itself. */
+const REQUIRED_IN_FILE = ['NEXT_PUBLIC_FIREBASE_API_KEY', 'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
+  'NEXT_PUBLIC_FIREBASE_APP_ID', 'NEXT_PUBLIC_KOI_API_BASE', 'NEXT_PUBLIC_KOI_SPEECH_BASE'];
+/** Must be present in the final build env (the emotion base is computed by go_live.bat). */
+const REQUIRED = [...REQUIRED_IN_FILE, 'NEXT_PUBLIC_KOI_EMOTION_BASE'];
+
+/** Names only: which required names are missing or empty in the env file. */
+function missingInFile(env) { return REQUIRED_IN_FILE.filter(k => !env[k]); }
 
 function parse(text) {
   const out = {};
@@ -50,8 +56,16 @@ function extract(env, overrides) {
   return { kept, dropped };
 }
 
-if (require.main === module) {
+function main() {
   try {
+    if (process.argv[2] === '--check') {
+      const file = process.argv[3];
+      if (!file) throw new Error('usage: extract_public_env.cjs --check <env file>');
+      const missing = missingInFile(parse(fs.readFileSync(file, 'utf8')));
+      if (missing.length) throw new Error(`env file is missing required names: ${missing.join(', ')}`);
+      console.log(`env file has all ${REQUIRED_IN_FILE.length} required public names`);
+      return;
+    }
     const [src, dest, ...pairs] = process.argv.slice(2);
     if (!src || !dest) throw new Error('usage: extract_public_env.cjs <env file> <output.json> [NAME=VALUE ...]');
     const overrides = Object.fromEntries(pairs.map(p => { const i = p.indexOf('='); return [p.slice(0, i), p.slice(i + 1)]; }));
@@ -64,4 +78,5 @@ if (require.main === module) {
     process.exitCode = 1;
   }
 }
-module.exports = { ALLOW, parse, extract };
+module.exports = { ALLOW, parse, extract, missingInFile, REQUIRED_IN_FILE };
+if (require.main === module) main();

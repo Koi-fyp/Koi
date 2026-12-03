@@ -30,6 +30,15 @@ NEXT_DIR = HERE.parents[1] / "repos" / "koi-backend" / "nextjs_app"
 EVIDENCE_REMOTE = "/srv/evidence/verified-rules.json"
 PORT = 3000
 
+# Spark-plan polling for the exhibit (ms). The NEXT_PUBLIC values are inlined by `next build`, so they must be in
+# public-build.json (go_live.bat passes them as overrides); deploy refuses if they are missing or different.
+EXHIBIT_PUBLIC_POLL = {
+    "NEXT_PUBLIC_KOI_PLATFORM_NAV_POLL_MS": "60000",
+    "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS": "20000",
+    "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS": "120000",
+}
+EXHIBIT_ACCESS_POLL_MS = "60000"                    # server-side access re-check (runtime, not inlined)
+
 PUBLIC: dict = {}
 RUNTIME: dict = {}
 EVIDENCE_LOCAL = ""
@@ -38,6 +47,9 @@ if modal.is_local():
     bad = [k for k in PUBLIC if not k.startswith("NEXT_PUBLIC_")]
     if bad or PUBLIC.get("NEXT_PUBLIC_FIREBASE_PROJECT_ID") != LIVE_PROJECT:
         raise SystemExit("public-build.json must hold only NEXT_PUBLIC_* names for koi-companion-fyp")
+    wrong = [k for k, v in EXHIBIT_PUBLIC_POLL.items() if PUBLIC.get(k) != v]
+    if wrong:
+        raise SystemExit("public-build.json poll values differ from the exhibit plan: " + ", ".join(wrong))
     EVIDENCE_LOCAL = os.environ.get("KOI_RULES_EVIDENCE", "")
     if not EVIDENCE_LOCAL or not os.path.isfile(EVIDENCE_LOCAL):
         raise SystemExit("set KOI_RULES_EVIDENCE to a fresh verified-rules.json")
@@ -51,6 +63,7 @@ if modal.is_local():
         "KOI_PLATFORM_RULESET_SHA256": evidence["rules_sha256"],
         "KOI_PLATFORM_RULES_EVIDENCE_PATH": EVIDENCE_REMOTE,
         "KOI_AI_BASE": ai_base,
+        "KOI_PLATFORM_ACCESS_POLL_MS": EXHIBIT_ACCESS_POLL_MS,
     }
 
 _IGNORE = [".env*", "**/.env*", ".local", "node_modules", ".next", ".next-dev", "review", ".claude", "*.log",

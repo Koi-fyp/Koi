@@ -33,9 +33,11 @@ async function web() {
 async function ai() {
   let r = await req('/health', {}, { tries: 18 }); const h = await json(r);
   check('ai /health', r.status === 200 && h?.status === 'ok', `HTTP ${r.status}`);
-  let running = false;
-  for (let i = 0; i < 12 && !running; i++) { r = await req('/health/worker'); running = (await json(r))?.worker_running === true; if (!running) await sleep(5000); }
+  let running = false, w = null;
+  for (let i = 0; i < 12 && !running; i++) { r = await req('/health/worker'); w = await json(r); running = w?.worker_running === true; if (!running) await sleep(5000); }
   check('ai worker loop running', running);
+  check('ai provider is agentrouter (not mock)', w?.provider === 'agentrouter', `provider ${w?.provider}`);
+  check('ai worker polls every 30 s', w?.poll_seconds === '30', `poll ${w?.poll_seconds}`);
   const body = JSON.stringify({ topic: 'sleep', audience: 'adults', language: 'en', count: 1 });
   const post = headers => req('/api/v1/ai/questionnaires/generate', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body });
   r = await post({}); check('ai rejects a call without a token', r.status === 401, `HTTP ${r.status}`);
