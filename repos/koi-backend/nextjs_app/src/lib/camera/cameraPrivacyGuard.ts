@@ -1,4 +1,4 @@
-export const CAMERA_DISCLOSURE = 'This camera view is for you only. KOI does not record, store, send or analyze your video.';
+export const CAMERA_DISCLOSURE = 'Your live camera view stays on this device and is never stored. Only if you turned on camera emotion analysis, a clip of up to 8 seconds per chat message is sent for analysis and then discarded.';
 
 const MEDIA_TYPE = /^(video|image)\//i;
 const MEDIA_TEXT = /data:(video|image)\/|content-type:\s*(video|image)\//i;

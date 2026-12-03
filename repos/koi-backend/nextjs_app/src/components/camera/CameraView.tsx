@@ -23,7 +23,8 @@ const MESSAGES: Partial<Record<CameraState, string>> = {
 };
 const button = { padding: '6px 14px', border: '2px solid #171717', borderRadius: 10, cursor: 'pointer', fontWeight: 700 } as const;
 
-/** Self-view only: the stream goes to a muted local <video> and nowhere else. Never starts on its own. */
+/** Self-view: this stream goes to a muted local <video> only and never starts on its own. Emotion analysis clips, when the user
+ * turned them on, come from a separate recorder (lib/emotion/turnClips): at most 8 s per chat message, analysed, not stored. */
 export default function CameraView({ ownerUid, active, suspended, onStateChange, mediaDevices }: CameraViewProps) {
   const [state, setState] = useState<CameraState>('off');
   const onStateChangeRef = useRef(onStateChange);

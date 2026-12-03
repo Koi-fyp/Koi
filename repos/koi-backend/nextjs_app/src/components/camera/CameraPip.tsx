@@ -26,7 +26,8 @@ const MESSAGES: Partial<Record<CameraState, string>> = {
 };
 const small = { fontSize: 11, padding: '3px 10px', border: '2px solid #000', borderRadius: 999, background: '#fff', color: '#000', cursor: 'pointer', fontWeight: 700, flexShrink: 0 } as const;
 
-/** Picture-in-picture self-view. The stream goes to a muted local <video> only: never recorded, uploaded or analysed. */
+/** Picture-in-picture self-view. This stream goes to a muted local <video> only. Chat emotion clips (with camera consent) are recorded
+ * separately by lib/emotion/turnClips: up to 8 s per message, sent for analysis, never stored. */
 export default function CameraPip({ enabled, suspended = false, ownerUid, onClose, style, mediaDevices }: CameraPipProps) {
   const [state, setState] = useState<CameraState>('off');
   const sessionRef = useRef<CameraSession | null>(null);

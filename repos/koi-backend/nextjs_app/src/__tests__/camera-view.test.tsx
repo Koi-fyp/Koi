@@ -27,7 +27,7 @@ describe('CameraView', () => {
     const { getUserMedia, mediaDevices } = devices();
     render(<CameraView ownerUid="u1" mediaDevices={mediaDevices} />);
     expect(getUserMedia).not.toHaveBeenCalled();
-    expect(screen.getByText(CAMERA_DISCLOSURE).textContent).toBe('This camera view is for you only. KOI does not record, store, send or analyze your video.');
+    expect(screen.getByText(CAMERA_DISCLOSURE).textContent).toBe('Your live camera view stays on this device and is never stored. Only if you turned on camera emotion analysis, a clip of up to 8 seconds per chat message is sent for analysis and then discarded.');
     expect(screen.queryByText('Camera on')).toBeNull();
   });
 

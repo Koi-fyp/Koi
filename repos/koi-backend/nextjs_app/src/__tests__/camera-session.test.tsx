@@ -148,7 +148,7 @@ describe('createCameraSession', () => {
 
 describe('cameraPrivacyGuard', () => {
   it('exports the disclosure verbatim', () => {
-    expect(CAMERA_DISCLOSURE).toBe('This camera view is for you only. KOI does not record, store, send or analyze your video.');
+    expect(CAMERA_DISCLOSURE).toBe('Your live camera view stays on this device and is never stored. Only if you turned on camera emotion analysis, a clip of up to 8 seconds per chat message is sent for analysis and then discarded.');
   });
 
   it('accepts no calls and plain JSON text calls', () => {

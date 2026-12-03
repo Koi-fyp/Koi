@@ -51,7 +51,7 @@ export default function AuthenticatedCompanionChat() {
       : legacyFox
         ? 'Your saved Koi fox choice is preserved. This viewer currently supports the male and female VRM models; text conversation remains available.'
         : !avatarEnabled ? 'Text-only mode: the avatar is unavailable.'
-          : cameraMode ? 'Your camera view stays on this device: KOI does not record, send or analyse it.' : '';
+          : cameraMode ? 'Your camera view on this page stays on this device. Emotion analysis of short camera clips happens only in chat, and only if you turned it on.' : '';
   const inputHint = micOn ? 'Tap the mic to talk, or type. Your recording is sent to KOI for transcription and is not stored.' : 'Typing mode. Choose Audio in Mode to talk with your microphone.';
   return <BreathingActivityBridge><CompanionScene companionName={companionName} modelUrl={avatarReady ? selected?.modelUrl ?? undefined : undefined}
     backLabel="Back to chat" avatarEnabled={avatarReady && avatarEnabled} onAvatarFailure={() => setAvatarEnabled(false)} viewportOffset={66}
