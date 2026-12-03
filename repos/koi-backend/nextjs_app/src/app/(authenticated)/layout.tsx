@@ -24,7 +24,7 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
 
   return (
     <EnvironmentProvider><InputModeProvider>
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100svh', paddingTop: '66px' }}>
+      <div className="pt-[118px] sm:pt-[66px] [--koi-nav-height:118px] sm:[--koi-nav-height:66px] [&_.chatLayout]:!h-[calc(100svh_-_var(--koi-nav-height))]" style={{ display: 'flex', flexDirection: 'column', minHeight: '100svh' }}>
         <BottomNav />
         <main style={{ flex: 1 }}><ConversationProvider>{children}</ConversationProvider></main>
       </div>

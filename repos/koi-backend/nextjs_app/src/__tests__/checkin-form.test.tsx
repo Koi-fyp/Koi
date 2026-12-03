@@ -1,3 +1,4 @@
+jest.mock('@/hooks/usePrivateActivities', () => ({ usePrivateActivities: () => ({ status: 'ready', pendingCount: 0, completedCount: 0, completedTodayCount: 0, unreadable: 0 }) }));
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 let mockUid = 'synthetic-owner';

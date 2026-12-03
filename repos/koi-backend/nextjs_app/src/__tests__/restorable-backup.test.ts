@@ -7,9 +7,13 @@ import { encrypt, decrypt } from '@/lib/crypto';
 import { captureOwnedDataset, datasetFingerprint } from '@/lib/data/ownedDataset';
 import { createRestorableBackup, openRestorableBackup, mergeOwnedDataset } from '@/lib/data-portability/restorableBackup';
 const uid = 'backup-owner', secret = 'synthetic-backup-password', salt = btoa('s'.repeat(16));
+// Multiple real 600,000-iteration PBKDF2 operations exceed Jest's default on this host.
+jest.setTimeout(30000);
 const access = () => ({ currentOwner: () => uid, signal: new AbortController().signal });
 beforeAll(() => { Object.assign(globalThis, { TextEncoder, TextDecoder }); Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto }); });
 beforeEach(async () => {
+  localStorage.setItem('koi_anon_secret', secret);
+  localStorage.setItem(`koi_salt_cache_${uid}`, salt);
   for (const table of db.tables) await table.clear();
   const timestamp = new Date('2026-11-13T10:00:00Z');
   const content = await encrypt('Synthetic private exchange', secret, salt);
@@ -20,7 +24,7 @@ beforeEach(async () => {
 });
 it('exports an authenticated envelope, round-trips a wiped device, and imports twice without duplicates', async () => {
   const before = datasetFingerprint(await captureOwnedDataset(uid));
-  const sealed = JSON.stringify(await createRestorableBackup(uid, secret, salt, access()));
+  const sealed = JSON.stringify(await createRestorableBackup(uid, access()));
   expect(sealed).not.toContain('Synthetic private exchange'); expect(sealed).not.toContain(secret);
   for (const table of db.tables) await table.clear();
   const opened = await openRestorableBackup(sealed, uid, secret, access());
@@ -30,7 +34,7 @@ it('exports an authenticated envelope, round-trips a wiped device, and imports t
   expect(await mergeOwnedDataset(uid, opened, access())).toEqual({ inserted: 0, duplicates: 3 });
 });
 it('authenticates outer metadata, rejects wrong keys/owners and corrupt ciphertext before any write', async () => {
-  const backup = await createRestorableBackup(uid, secret, salt, access()); const before = datasetFingerprint(await captureOwnedDataset(uid));
+  const backup = await createRestorableBackup(uid, access()); const before = datasetFingerprint(await captureOwnedDataset(uid));
   await expect(openRestorableBackup(JSON.stringify({ ...backup, createdAt: '2020-01-01T00:00:00.000Z' }), uid, secret, access())).rejects.toThrow();
   await expect(openRestorableBackup(JSON.stringify(backup), uid, 'wrong-password', access())).rejects.toThrow();
   await expect(openRestorableBackup(JSON.stringify({ ...backup, ownerUid: 'foreign' }), uid, secret, access())).rejects.toThrow();
@@ -38,7 +42,7 @@ it('authenticates outer metadata, rejects wrong keys/owners and corrupt cipherte
   expect(datasetFingerprint(await captureOwnedDataset(uid))).toBe(before);
 });
 it('rolls back earlier inserts on a later conflict and refuses cancelled or foreign-account writes', async () => {
-  const sealed = JSON.stringify(await createRestorableBackup(uid, secret, salt, access()));
+  const sealed = JSON.stringify(await createRestorableBackup(uid, access()));
   const data = await openRestorableBackup(sealed, uid, secret, access());
   data.messages.unshift({ ...data.messages[0], id: 'new-before-conflict' });
   await db.messages.update('m1', { content: await encrypt('Existing newer content', secret, salt) });

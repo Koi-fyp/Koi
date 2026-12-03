@@ -15,6 +15,7 @@ import CameraPip from '@/components/camera/CameraPip';
 import ConversationProductControls from '@/components/chat/ConversationProductControls';
 import { useEnvironment } from '@/contexts/EnvironmentContext';
 import CheckInReminder from '@/components/chat/CheckInReminder';
+import { ChatActivityCheckpoint } from '@/components/companion/PrivateActivityPicker';
 
 function OfflineBanner() {
   const { t } = useI18n();
@@ -99,6 +100,7 @@ export default function ChatPage() {
           <Link href="/history" className="neo-btn-secondary neo-btn-sm">{t("Browse saved history")}</Link>
         </ConversationProductControls>
         </div>
+        <ChatActivityCheckpoint key={user?.uid} disabled={isTyping || blocked || crisis} />
         {error && <p role="alert" style={{ padding: '0 16px' }}>{t(error)}</p>}
         <MessageList messages={messages} isTyping={isTyping} />
         <InputBar onSend={send} disabled={isTyping || blocked} inputRef={inputRef}

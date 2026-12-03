@@ -1,48 +1,94 @@
-import { db } from '@/lib/db';
+import { db, type PrivateItemRecord } from '@/lib/db';
 import { auth } from '@/lib/firebase';
-import { decrypt, encrypt, peekActiveCryptoContext } from '@/lib/crypto';
+import { decrypt, encrypt, getActiveCryptoContext, peekActiveCryptoContext, type AuthState } from '@/lib/crypto';
 import { linkedSessionSecret } from '@/lib/auth/linkedSession';
-export type PrivateKind = 'task' | 'go_to' | 'plan';
-function context(uid: string, allowed = () => true) {
-  const user = auth?.currentUser;
-  if (!uid || user?.uid !== uid || !allowed() || localStorage.getItem(`koi_key_migration_${uid}`)) throw new Error('Activity owner changed or interrupted.');
-  const isLinked = !user.isAnonymous && user.providerData.some(provider => provider.providerId === 'password');
-  const key = peekActiveCryptoContext(uid, { isLinked, linkedSecret: linkedSessionSecret(uid) });
-  if (!key) throw new Error('Unlock the existing account key.'); return key;
+import { readPrivateActivityPayload, type PrivateActivityPayload, type PrivateKind } from './privateActivityPayload';
+export type { PrivateKind } from './privateActivityPayload';
+export class PrivateActivityError extends Error {
+  constructor(readonly reason: 'locked' | 'unavailable' | 'conflict' | 'owner-changed') { super(reason === 'locked' ? 'Unlock the existing account key.' : `Activity ${reason}.`); }
 }
+function privateActivityAuth(uid: string, allowed = () => true): AuthState {
+  const user = auth?.currentUser;
+  if (!uid || user?.uid !== uid || !allowed() || localStorage.getItem(`koi_key_migration_${uid}`)) throw new PrivateActivityError('owner-changed');
+  const isLinked = !user.isAnonymous && !!user.providerData?.some(provider => provider.providerId === 'password');
+  return { isLinked, linkedSecret: linkedSessionSecret(uid) };
+}
+export function privateActivityContext(uid: string, allowed = () => true) {
+  const key = peekActiveCryptoContext(uid, privateActivityAuth(uid, allowed));
+  if (!key) throw new PrivateActivityError('locked'); return key;
+}
+/** Capture both owner and key; all async boundaries must revalidate the same context. */
+export function capturePrivateActivityContext(uid: string, allowed = () => true) {
+  const user = auth?.currentUser, key = privateActivityContext(uid, allowed);
+  const guard = () => {
+    const current = privateActivityContext(uid, allowed);
+    if (auth?.currentUser !== user || current.secret !== key.secret || current.saltB64 !== key.saltB64) throw new PrivateActivityError('owner-changed');
+  };
+  return { key, guard };
+}
+/**
+ * Resolve the actual write key centrally. The local preflight keeps this
+ * feature from provisioning keys or making Firestore calls when storage
+ * was cleared. The original branch reuses its existing linked session unlock.
+ */
+export async function acquirePrivateActivityWriteContext(uid: string, allowed = () => true) {
+  const user = auth?.currentUser;
+  const authState = privateActivityAuth(uid, allowed);
+  const available = peekActiveCryptoContext(uid, authState);
+  if (!available && (!authState.isLinked || authState.linkedSecret)) throw new PrivateActivityError('locked');
+  let key: Awaited<ReturnType<typeof getActiveCryptoContext>>;
+  try {
+    key = await getActiveCryptoContext(uid, authState);
+  } catch {
+    privateActivityAuth(uid, allowed);
+    if (auth?.currentUser !== user) throw new PrivateActivityError('owner-changed');
+    throw new PrivateActivityError('locked');
+  }
+  const guard = () => {
+    const current = privateActivityContext(uid, allowed);
+    if (auth?.currentUser !== user || current.secret !== key.secret || current.saltB64 !== key.saltB64) {
+      throw new PrivateActivityError('owner-changed');
+    }
+  };
+  guard();
+  return { key, guard };
+}
+export type PrivateActivity = Omit<PrivateItemRecord, 'ciphertext'> & PrivateActivityPayload;
 export async function savePrivateItem(uid: string, id: string, kind: PrivateKind, text: string, allowed = () => true) {
-  if (!['task', 'go_to', 'plan'].includes(kind) || !id || !text.trim() || text.length > 2000) throw new Error('Invalid private activity.');
-  const key = context(uid, allowed), ciphertext = await encrypt(JSON.stringify({ version: 1, text: text.trim(), completed: false }), key.secret, key.saltB64);
-  context(uid, allowed);
+  if (!['task', 'go_to', 'plan'].includes(kind) || !id || id.length > 160 || /[\u0000-\u001f\u007f/]/.test(id) || !text.trim() || text.length > 2000) throw new Error('Invalid private activity.');
+  const { key, guard } = await acquirePrivateActivityWriteContext(uid, allowed);
+  const now = new Date();
+  const payload: PrivateActivityPayload = { version: 2, text: text.trim(), completed: false, completedAt: null,
+    firstCompletedAt: null, hasPreviouslyCompleted: false, archivedAt: null, updatedAt: now.toISOString() };
+  const ciphertext = await encrypt(JSON.stringify(payload), key.secret, key.saltB64);
+  guard();
   const previous = await db.privateItems.get(id);
   if (previous) {
-    if (previous.uid !== uid || previous.kind !== kind) throw new Error('Activity ID conflict.');
-    const saved = JSON.parse(await decrypt(previous.ciphertext, key.secret));
-    if (saved.text !== text.trim()) throw new Error('Activity ID conflict.');
-    context(uid, allowed);
+    if (previous.uid !== uid || previous.kind !== kind) throw new PrivateActivityError('conflict');
+    const saved = readPrivateActivityPayload(JSON.parse(await decrypt(previous.ciphertext, key.secret)));
+    if (saved.text !== text.trim()) throw new PrivateActivityError('conflict');
+    guard();
   }
   return db.transaction('rw', db.privateItems, async () => {
-    context(uid, allowed); const existing = await db.privateItems.get(id);
-    if (existing) { if (existing.uid !== uid || existing.ciphertext !== previous?.ciphertext) throw new Error('Activity ID conflict.'); return 'duplicate' as const; }
-    await db.privateItems.add({ id, uid, kind, ciphertext, createdAt: new Date() }); context(uid, allowed); return 'saved' as const;
+    guard(); const existing = await db.privateItems.get(id);
+    if (existing) { if (existing.uid !== uid || existing.ciphertext !== previous?.ciphertext) throw new PrivateActivityError('conflict'); guard(); return 'duplicate' as const; }
+    await db.privateItems.add({ id, uid, kind, ciphertext, createdAt: now }); guard(); return 'saved' as const;
   });
+}
+export async function decryptPrivateActivity(row: PrivateItemRecord, uid: string, secret: string): Promise<PrivateActivity> {
+  if (row.uid !== uid || !['task', 'plan', 'go_to'].includes(row.kind)) throw new PrivateActivityError('unavailable');
+  const payload = readPrivateActivityPayload(JSON.parse(await decrypt(row.ciphertext, secret)));
+  return { id: row.id, uid: row.uid, kind: row.kind, createdAt: row.createdAt, ...payload };
 }
 export async function readPrivateItems(uid: string) {
-  const key = context(uid), rows = await db.privateItems.where('uid').equals(uid).reverse().limit(200).toArray();
-  return Promise.all(rows.map(async row => {
-    const data = JSON.parse(await decrypt(row.ciphertext, key.secret)); context(uid);
-    if (data.version !== 1 || typeof data.text !== 'string' || typeof data.completed !== 'boolean') throw new Error('Unreadable private activity.');
-    return { ...row, text: data.text as string, completed: data.completed as boolean };
-  }));
+  const { key, guard } = capturePrivateActivityContext(uid);
+  const rows = await db.privateItems.where('uid').equals(uid).sortBy('createdAt');
+  const result = await Promise.all(rows.map(row => decryptPrivateActivity(row, uid, key.secret)));
+  guard(); return result.reverse();
 }
 export async function setPrivateItemCompleted(uid: string, id: string, completed: boolean, allowed = () => true) {
-  const key = context(uid, allowed), row = await db.privateItems.get(id);
-  if (!row || row.uid !== uid) throw new Error('Activity unavailable.');
-  const payload = JSON.parse(await decrypt(row.ciphertext, key.secret)); context(uid, allowed);
-  const ciphertext = await encrypt(JSON.stringify({ ...payload, completed }), key.secret, key.saltB64);
-  await db.transaction('rw', db.privateItems, async () => {
-    context(uid, allowed); const current = await db.privateItems.get(id);
-    if (current?.ciphertext !== row.ciphertext || current.uid !== uid) throw new Error('Activity changed. Refresh and retry.');
-    await db.privateItems.update(id, { ciphertext }); context(uid, allowed);
-  });
+  const { guard } = capturePrivateActivityContext(uid, allowed);
+  const { completePrivateActivity } = await import('./completePrivateActivity');
+  guard();
+  return completePrivateActivity(uid, id, completed, 'activities_checkbox', allowed);
 }

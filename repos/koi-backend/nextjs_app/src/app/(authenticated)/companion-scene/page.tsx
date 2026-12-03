@@ -56,7 +56,7 @@ export default function AuthenticatedCompanionChat() {
         : !avatarEnabled ? 'Text-only mode: the avatar is unavailable.'
           : cameraMode ? 'Your camera view stays on this device: KOI does not record, send or analyse it.' : '';
   const inputHint = micOn ? 'Tap the mic to talk, or type. Your recording is sent to KOI for transcription and is not stored.' : 'Typing mode. Choose Audio in Mode to talk with your microphone.';
-  return <BreathingActivityBridge><CompanionScene companionName={companionName} modelUrl={avatarReady ? selected?.modelUrl ?? undefined : undefined}
+  return <BreathingActivityBridge><CompanionScene activityScopeId={chat.session.conversationId} companionName={companionName} modelUrl={avatarReady ? selected?.modelUrl ?? undefined : undefined}
     backLabel="Back to chat" avatarEnabled={avatarReady && avatarEnabled} onAvatarFailure={() => setAvatarEnabled(false)} viewportOffset={66}
     emotion={chat.currentEmotion} emotionIntensity={chat.currentIntensity} conversationState={chat.conversationState}
     consumeUiEvent={chat.session.consumeUiEvent} isHandoffResolved={chat.session.isHandoffResolved}

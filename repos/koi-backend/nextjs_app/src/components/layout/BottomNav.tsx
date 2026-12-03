@@ -72,6 +72,7 @@ function HomeIcon({ active }: IconProps) {
 const TABS = [
   { href: '/?home=1', label: 'Home',    Icon: HomeIcon     },
   { href: '/chat',     label: 'Chat',     Icon: ChatIcon     },
+  { href: '/activities', label: 'Activities', Icon: ProgressIcon },
   { href: '/progress', label: 'Progress', Icon: ProgressIcon },
   { href: '/settings', label: 'Settings', Icon: SettingsIcon },
 ];
@@ -83,7 +84,7 @@ export default function BottomNav() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 px-4 py-2 environment-background" style={{ backgroundColor: pathname === '/chat' ? environment.backgroundColor : '#FFE5D9' }}>
-      <div className="max-w-6xl mx-auto flex items-center justify-between sm:justify-start bg-white border-[3px] border-black rounded-full shadow-[5px_5px_0px_0px_#06b6d4] px-1 sm:px-6 py-1 sm:py-2 gap-0 sm:gap-4">
+      <div className="max-w-6xl mx-auto grid grid-cols-4 sm:flex items-center justify-items-center sm:justify-start bg-white border-[3px] border-black rounded-3xl sm:rounded-full shadow-[5px_5px_0px_0px_#06b6d4] px-1 sm:px-6 py-1 sm:py-2 gap-0 sm:gap-4">
         {/* Logo - Left (Now Interactive) */}
         <Link
           href="/?home=1" aria-label={t("KOI home")} className="flex items-center gap-2 flex-shrink-0 hover:opacity-80 transition-opacity"

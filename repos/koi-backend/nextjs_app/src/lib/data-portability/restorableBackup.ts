@@ -1,5 +1,6 @@
 import { db } from '@/lib/db';
 import { decrypt, encrypt } from '@/lib/crypto';
+import { acquirePrivateActivityWriteContext } from '@/lib/activities/privateItems';
 import { captureOwnedDataset, dataTables, type OwnedDataset } from '@/lib/data/ownedDataset';
 import { isSupportedCiphertext, BACKUP_MAX_BYTES } from './backupDraft';
 export interface BackupAccess { currentOwner: () => string | null; signal: AbortSignal; }
@@ -41,7 +42,7 @@ export async function validateOwnedDataset(raw: unknown, uid: string, secret: st
   for (const row of data.activities) {
     fields(row, ['id', 'completion_id', 'owner_uid', 'source_type', 'source_id', 'completed_at', 'day_key', 'policy_version', 'provenance', 'payload']);
     unique('activities', row.id);
-    if (row.owner_uid !== uid || row.completion_id !== row.id || !['conversation', 'check_in', 'breathing', 'task'].includes(row.source_type)) fail();
+    if (row.owner_uid !== uid || row.completion_id !== row.id || !['conversation', 'check_in', 'breathing', 'task', 'private_activity', 'tasks'].includes(row.source_type)) fail();
     date(row.completed_at); if (row.payload !== null) await verify(row.payload);
   }
   const activityIds = new Set(data.activities.map(row => row.id));
@@ -65,12 +66,17 @@ export async function validateOwnedDataset(raw: unknown, uid: string, secret: st
   }
   check(uid, access); return data;
 }
-export async function createRestorableBackup(uid: string, secret: string, salt: string, access: BackupAccess): Promise<SealedBackup> {
-  check(uid, access); const data = await captureOwnedDataset(uid); check(uid, access);
+export async function createRestorableBackup(uid: string, access: BackupAccess): Promise<SealedBackup> {
+  check(uid, access);
+  const { key: { secret, saltB64: salt }, guard } = await acquirePrivateActivityWriteContext(
+    uid, () => !access.signal.aborted && access.currentOwner() === uid,
+  );
+  const data = await captureOwnedDataset(uid); guard();
   await validateOwnedDataset(data, uid, secret, access);
   const createdAt = new Date().toISOString();
   const ciphertext = await encrypt(JSON.stringify({ kind: 'koi-encrypted-backup', version: 2, ownerUid: uid, createdAt, data }), secret, salt);
   check(uid, access);
+  guard();
   const result: SealedBackup = { kind: 'koi-encrypted-backup', version: 2, ownerUid: uid, createdAt, ciphertext };
   if (new TextEncoder().encode(JSON.stringify(result)).byteLength > BACKUP_MAX_BYTES) throw new Error('Encrypted backup exceeds 2 MiB. No partial file prepared.');
   return result;

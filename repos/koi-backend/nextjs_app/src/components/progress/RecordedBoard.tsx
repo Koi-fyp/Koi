@@ -2,8 +2,9 @@
 import { useI18n } from '@/lib/i18n/I18n';
 
 import { useId, useRef, useState } from 'react';
+import { taskSource, type StoredActivitySource } from '@/lib/activities/rewardPreview';
 import { useModalFocus } from '@/hooks/useModalFocus';
-export interface RecordedPiece { ownerUid: string; slot: number; completionId: string; source: 'conversation'|'check_in'|'breathing'; unlockedAt: string; provenance?: string; }
+export interface RecordedPiece { ownerUid: string; slot: number; completionId: string; source: StoredActivitySource; unlockedAt: string; provenance?: string; }
 /** Presentation of supplied recorded pieces only. Never calculates or issues a reward. */
 export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestones = [] }: { ownerUid: string; pieces: readonly RecordedPiece[] | null; legacyTotal?: number; milestones?: readonly number[] }) {
   const { t } = useI18n();
@@ -17,7 +18,7 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
   const valid=pieces!==null&&pieces.length<=25&&pieces.every(p=> {
     const event=JSON.stringify([p.source,p.completionId]);
     if(p.ownerUid!==ownerUid||!Number.isInteger(p.slot)||p.slot<0||p.slot>=25||!p.completionId
-      ||!['conversation','check_in','breathing'].includes(p.source)||!Number.isFinite(Date.parse(p.unlockedAt))||seenSlots.has(p.slot)||seenEvents.has(event))return false;
+      ||!['conversation','check_in','breathing','tasks','private_activity'].includes(p.source)||!Number.isFinite(Date.parse(p.unlockedAt))||seenSlots.has(p.slot)||seenEvents.has(event))return false;
     seenSlots.add(p.slot);seenEvents.add(event);return true;
   });
   const current=selection?.owner===ownerUid?selection.slot:null;
@@ -30,8 +31,9 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
     reward: 'Unlocked',
   }));
   const detail=saved.find(p=>p.slot===current);
-  return <section className="neo-card p-5 mb-5" aria-label={t("Recorded 25-piece board")}>
+  return <section id="jigsaw" className="neo-card p-5 mb-5" aria-label={t("Recorded 25-piece board")}>
     <h2 className="font-extrabold text-[1.1rem] tracking-[-0.02em] text-black mb-2">{t("Recorded puzzle board")}</h2>
+    {valid && <><progress aria-label={t("Jigsaw pieces earned")} className="w-full" max={25} value={saved.length} /><p>{25 - saved.length} {t("pieces remaining")}</p>{saved.length === 25 && <p role="status" className="font-bold">{t("Your board is complete. Your earned pieces stay with you.")}</p>}</>}
     {Number.isSafeInteger(legacyTotal)&&legacyTotal!>=0&&<p>{t("Legacy recorded total: ")}{legacyTotal}{t(". Not converted into board unlocks.")}</p>}
     {t(!valid?<p role="status">{t("Recorded piece events are unavailable or unverified. No unlocks are inferred.")}</p>
       :<p role="status">{saved.length} {t("of 25 recorded slots. Pieces are not a measure of mental-health improvement.")}</p>)}
@@ -177,7 +179,7 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={title} tabIndex={-1} className="neo-card bg-white p-5 max-w-md w-full">
         <h3 id={title} className="font-bold">{t(threshold!==null?`Milestone: ${threshold} pieces`:`Slot ${current!+1}`)}</h3>
         {t(threshold!==null?<p>{t(!valid?'No verified piece event source is connected.':unlockedMilestones.includes(threshold)?`Milestone ${threshold} is permanently unlocked by a saved milestone receipt.`:'No saved milestone receipt for this threshold.')}</p>
-          :<p>{t(detail?`Recorded ${detail.source} completion · ${new Date(detail.unlockedAt).toLocaleString()} | ${detail.provenance ?? 'recorded activity'}`:valid?'No recorded unlock for this slot.':'No verified piece event source is connected.')}</p>)}
+          :<p>{t(detail?`Recorded ${taskSource(detail.source) ? 'Saved activity' : detail.source} completion · ${new Date(detail.unlockedAt).toLocaleString()} | ${detail.provenance ?? 'recorded activity'}`:valid?'No recorded unlock for this slot.':'No verified piece event source is connected.')}</p>)}
         <button type="button" className="neo-btn-primary neo-btn-sm mt-3" onClick={close}>{t("Close details")}</button>
       </div></div>}
     <p className="text-sm">{t("One 25-slot board; milestones at 5, 10, 15, 20, 25. Only saved reward receipts unlock pieces. Daily caps use the device clock in Asia/Karachi.")}</p>

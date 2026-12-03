@@ -1,5 +1,6 @@
 import { urMore } from './urMore';
 import { urPublic } from './urPublic';
+import { urActivities } from './urActivities';
 /** UI copy only. User messages, backend intervention content and saved activities are never translated here. */
 export const ur: Record<string, string> = {
   'Home': 'صفحۂ اول', 'Chat': 'گفتگو', 'Progress': 'پیش رفت', 'Settings': 'ترتیبات', 'History': 'سابقہ گفتگو',
@@ -124,4 +125,5 @@ export const ur: Record<string, string> = {
   'Discard recording': 'ریکارڈنگ ضائع کریں', 'Submitting the recording…': 'ریکارڈنگ بھیجی جا رہی ہے…',
   ...urMore,
   ...urPublic,
+  ...urActivities,
 };

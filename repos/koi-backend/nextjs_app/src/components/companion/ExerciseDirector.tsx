@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import PrivateActivityPicker from './PrivateActivityPicker';
 import { useI18n } from '@/lib/i18n/I18n';
 
 
@@ -105,8 +107,10 @@ function PacedBreathingPanel({ runId, pattern, command, onComplete, onStop, regi
   </section>;
 }
 
-export default function ExerciseDirector({ events, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
+export default function ExerciseDirector({ events, activityScopeId, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
   events: SessionEvent[];
+  /** Existing durable conversation ID; never adds private activity data to snapshots or transport. */
+  activityScopeId?: string;
   onBreathingResult?: (result: BreathingResult) => void;
   /** Passive presentation observer; does not control exercise or client events. */
   onActivityChange?: (active: boolean) => void;
@@ -149,6 +153,7 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
   }, [onActivityChange]);
   const [command, setCommand] = useState<BreathingCommand | null>(null);
   const [notice, setNotice] = useState('');
+  const [showActivities, setShowActivities] = useState(false);
   const queueRef = useRef(onQueueClientEvent);
   queueRef.current = onQueueClientEvent;
   const mountGeneration = useRef(0);
@@ -236,7 +241,7 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
         if (activeBreathing.current) report('navigation');
         setActiveBreathing(false);
         setBreathing(null);
-        const action = parseStructuredAction(name, args);
+        const action = parseStructuredAction(name, args, activityScopeId ? `activity-${activityScopeId}-${item.id}` : undefined);
         structuredActive.current = !!action; setStructured(action);
         setNotice(action ? '' : 'The activity could not start because its instructions were missing or invalid.');
       }
@@ -254,6 +259,8 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
     || events.some(({ event }) => event.event === 'handoff' || (event.event === 'risk' && event.data.status === 'ok'
       && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
   return <section className={styles.exerciseDirector} aria-label={t("KOI activity controls")}>
+    <button type="button" className="neo-btn-secondary" disabled={requestButtonsDisabled} onClick={() => setShowActivities(value => !value)}>{t("My activities")}</button>
+    {showActivities && !requestButtonsDisabled && <PrivateActivityPicker />}
     <details>
       <summary>{t("Request an activity")}</summary>
       <div className={styles.exerciseButtons}>
@@ -263,10 +270,10 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
       </div>
       <p>{t("KOI decides whether an activity can start. Text-only chat remains available.")}</p>
     </details>
-    {notice && <p className={styles.exerciseNotice} role="status">{t(notice)}</p>}
+    {notice && <p className={styles.exerciseNotice} role="status">{t(notice)} {notice === "Activity saved privately on this device." && <Link href="/activities" className="underline">{t("View Activities")}</Link>}</p>}
     {structured && <StructuredActivity key={structured.id} action={structured} onDone={() => {
       structuredActive.current = false; setStructured(null);
-      setNotice(structured.kind === 'grounding' ? 'Grounding activity finished.' : 'Activity saved encrypted. Find it in Activities.');
+      setNotice(structured.kind === 'grounding' ? 'Grounding activity finished.' : 'Activity saved privately on this device.');
       if (structured.kind === 'grounding' || structured.kind === 'plan') onQueueClientEvent('playback_done');
     }} onStop={() => { structuredActive.current = false; setStructured(null); setNotice('Activity stopped.'); onQueueClientEvent('playback_stopped'); }} />}
     {breathing && <PacedBreathingPanel key={breathing.runId} runId={breathing.runId} pattern={breathing.pattern} command={command} registerMeasurement={callback => { measure.current = callback; }}

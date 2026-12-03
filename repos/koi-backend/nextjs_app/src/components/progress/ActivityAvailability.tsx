@@ -6,6 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/lib/firebase';
 import { useActivityData } from '@/hooks/useActivityData';
 import { checkInAvailable, saveCheckIn } from '@/lib/checkins/checkInService';
+import PrivateActivitySummary from './PrivateActivitySummary';
+import { karachiDay, taskSource } from '@/lib/activities/rewardPreview';
 import RecordedBoard from './RecordedBoard';
 import CheckInChart from './CheckInChart';
 import ActivityHeatmap from './ActivityHeatmap';
@@ -67,9 +69,11 @@ function OwnedActivities({ uid, legacyTotal, totals }: { uid: string; legacyTota
         <dt className="font-bold break-words">{t(label)}</dt>
         <dd className="text-lg font-extrabold">{t(counts && Number.isFinite(counts[key]) ? (key === 'pieces' ? `${counts.pieces} of 25` : counts[key]) : data.status === 'error' || counts ? 'Unavailable' : 'Loading…')}</dd>
       </div>)}</dl>
+      <PrivateActivitySummary uid={uid} />
     </section>
     <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
-    <RecordedBoard ownerUid={uid} legacyTotal={legacyTotal} pieces={ready ? ready.ledger.rewards.map(receipt => ({ ownerUid: uid, slot: receipt.slot_index - 1, completionId: receipt.completion_id, source: receipt.source_type, unlockedAt: ready.ledger.events.find(event => event.id === receipt.completion_id)?.completed_at ?? receipt.awarded_at, provenance: receipt.source_type === 'breathing' ? 'client-measured' : receipt.source_type === 'check_in' ? 'saved-consented-check-in' : 'explicit-persisted-exchange' })) : null} milestones={ready?.ledger.milestones.map(receipt => receipt.milestone) ?? []} />
+    {ready && <p className="text-sm mb-3">{t('Daily reward availability')}: {(['tasks', 'conversation', 'check_in', 'breathing'] as const).map(source => <span key={source} className="inline-block mr-3">{t(source === 'tasks' ? 'Saved activity' : source === 'check_in' ? 'Check-in' : source === 'breathing' ? 'Breathing' : 'Conversation')}: {t(ready.ledger.rewards.length >= 25 ? 'Board complete' : ready.ledger.rewards.some(receipt => (source === 'tasks' ? taskSource(receipt.source_type) : receipt.source_type === source) && receipt.day_key === karachiDay(new Date().toISOString())) ? 'Daily piece earned' : 'Available after eligible completion')}</span>)}</p>}
+    <RecordedBoard ownerUid={uid} legacyTotal={legacyTotal} pieces={ready ? ready.ledger.rewards.map(receipt => ({ ownerUid: uid, slot: receipt.slot_index - 1, completionId: receipt.completion_id, source: receipt.source_type, unlockedAt: ready.ledger.events.find(event => event.id === receipt.completion_id)?.completed_at ?? receipt.awarded_at, provenance: receipt.source_type === 'breathing' ? 'client-measured' : receipt.source_type === 'check_in' ? 'saved-consented-check-in' : taskSource(receipt.source_type) ? 'explicit-saved-activity-completion' : 'explicit-persisted-exchange' })) : null} milestones={ready?.ledger.milestones.map(receipt => receipt.milestone) ?? []} />
     </div>
     <section className="neo-card p-5 mb-5 lg:col-start-2 lg:row-start-2" aria-label={t("Recorded activities")}>
       <h2 id="check-in" className={CARD_TITLE}>{t("Check-ins and activities")}</h2>

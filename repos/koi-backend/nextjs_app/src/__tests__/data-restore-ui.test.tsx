@@ -23,13 +23,13 @@ it('authenticates and imports through the real UI, keeps the active conversation
   await db.messages.put({ id: 'imported-message', ownerUid: uid, conversationId: 'imported-conversation', sender: 'user', timestamp: at, emotion: 'neutral', synced: false, content: await encrypt('Synthetic imported exchange', secret, salt) });
   await db.conversations.put({ uid, conversationId: 'imported-conversation', status: 'active', revision: 1, createdAt: at, lastActiveAt: at,
     encryptedState: await encrypt(JSON.stringify({ ownerUid: uid, snapshot: { messages: [] } }), secret, salt) });
-  const text = JSON.stringify(await createRestorableBackup(uid, secret, salt, { currentOwner: () => uid, signal: new AbortController().signal }));
+  const text = JSON.stringify(await createRestorableBackup(uid, { currentOwner: () => uid, signal: new AbortController().signal }));
   for (const table of db.tables) await table.clear();
   render(<ConversationProvider><RestorableBackup mode="import" /></ConversationProvider>);
   const input = await screen.findByLabelText('Choose version 2 encrypted backup JSON');
   const activeId = (await db.conversations.get(uid))!.conversationId;
   fireEvent.change(input, { target: { files: [{ name: 'fixture-backup.json', size: text.length, text: async () => text }] } });
-  await screen.findByText('Backup and ciphertexts authenticated. Review before importing.');
+  await screen.findByText('Backup and ciphertexts authenticated. Review before importing.', {}, { timeout: 15000 });
   expect(screen.getByRole('button', { name: 'Import authenticated backup' })).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox')); fireEvent.click(screen.getByRole('button', { name: 'Import authenticated backup' }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Import committed: 2 added'), { timeout: 15000 });

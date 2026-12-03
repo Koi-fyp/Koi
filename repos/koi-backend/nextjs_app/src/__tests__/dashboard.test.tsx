@@ -1,3 +1,4 @@
+jest.mock('@/hooks/usePrivateActivities', () => ({ usePrivateActivities: () => ({ status: 'ready', pendingCount: 0, completedCount: 0, completedTodayCount: 0, unreadable: 0 }) }));
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { activityDayCounts, dashboardCounts, filterCheckIns, heatmapWeeks } from '@/lib/progress/dashboardModel';

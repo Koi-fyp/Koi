@@ -20,8 +20,26 @@ it('requires explicit consent before saving a suggested task and does not award 
   expect(mockSave).not.toHaveBeenCalled(); expect(screen.getByText('Save activity')).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox')); fireEvent.click(screen.getByText('Save activity'));
   await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+  await screen.findByRole('link', { name: 'View Activities' });
   expect(mockSave.mock.calls[0].slice(0, 4)).toEqual(['activity-owner', expect.any(String), 'task', 'Synthetic proposed task']);
   expect(queue).not.toHaveBeenCalled();
+});
+it('reuses durable conversation/event identity across replay and keeps separate suggestions distinct', async () => {
+  const props = { activityScopeId: 'synthetic-conversation', onRequest: jest.fn(), onQueueClientEvent: jest.fn() };
+  const first = render(<ExerciseDirector {...props} events={[action('save_task', { text: 'Same words' }, 7)]} />);
+  fireEvent.click(screen.getByRole('checkbox')); fireEvent.click(screen.getByText('Save activity'));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+  expect(mockSave.mock.calls[0][1]).toBe('activity-synthetic-conversation-7');
+  first.unmount();
+  const replay = render(<ExerciseDirector {...props} events={[action('save_task', { text: 'Same words' }, 7)]} />);
+  fireEvent.click(screen.getByRole('checkbox')); fireEvent.click(screen.getByText('Save activity'));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
+  expect(mockSave.mock.calls[1][1]).toBe(mockSave.mock.calls[0][1]);
+  replay.unmount();
+  render(<ExerciseDirector {...props} events={[action('save_task', { text: 'Same words' }, 8)]} />);
+  fireEvent.click(screen.getByRole('checkbox')); fireEvent.click(screen.getByText('Save activity'));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(3));
+  expect(mockSave.mock.calls[2][1]).not.toBe(mockSave.mock.calls[0][1]);
 });
 it('safety interrupts planning/grounding and suppresses actions later in the batch', () => {
   const queue = jest.fn(), props = { onRequest: jest.fn(), onQueueClientEvent: queue };

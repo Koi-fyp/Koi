@@ -33,8 +33,8 @@ export default function RestorableBackup({ mode }: { mode: 'export' | 'import' }
     <h2 className="font-bold text-xl">{t(mode === 'export' ? 'Restorable encrypted backup' : 'Restore encrypted backup')}</h2>
     <p className="my-3">{t("Version 2 backs up encrypted messages, conversation snapshots, check-ins, receipts and private activities. Its manifest is authenticated with AES-GCM. Limit: 2 MiB / 1,000 records. Existing differing records cause an atomic conflict; they are never overwritten.")}</p>
     <p className="text-sm my-3">{t("Use the same account and original encryption secret. Linked accounts use the password from when the backup was created; anonymous backups require this device’s existing key. A lost key cannot be recovered from this file.")}</p>
-    {t(mode === 'export' ? <button className="neo-btn-primary" disabled={busy} onClick={() => void run(async (uid, secret, salt, controller) => {
-      const backup = await manager.withDataMaintenance(() => createRestorableBackup(uid, secret, salt, access(controller)));
+    {t(mode === 'export' ? <button className="neo-btn-primary" disabled={busy} onClick={() => void run(async (uid, _secret, _salt, controller) => {
+      const backup = await manager.withDataMaintenance(() => createRestorableBackup(uid, access(controller)));
       if (controller.signal.aborted || auth?.currentUser?.uid !== uid) return;
       const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
       try { const link = document.createElement('a'); link.href = url; link.download = 'koi-encrypted-backup-v2.json'; link.click(); setMessage('Backup download requested. Keep your original account key.'); }

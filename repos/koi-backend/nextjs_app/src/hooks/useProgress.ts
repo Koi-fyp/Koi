@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { useLocalActivityRefresh } from './useLocalActivityRefresh';
 import { liveQuery } from 'dexie';
 import { readProgress, type ProgressSummary } from '@/lib/progress/progressReadModel';
 
@@ -9,6 +10,7 @@ type ProgressState =
   | { status: 'error'; uid: string };
 
 export function useProgress(uid: string | undefined) {
+  const { revision: clockRevision } = useLocalActivityRefresh();
   const [state, setState] = useState<ProgressState | null>(null);
   const [revision, setRevision] = useState(0);
   const retry = useCallback(() => setRevision(value => value + 1), []);
@@ -21,7 +23,7 @@ export function useProgress(uid: string | undefined) {
       error: () => { if (active) setState({ status: 'error', uid }); },
     });
     return () => { active = false; subscription.unsubscribe(); };
-  }, [uid, revision]);
+  }, [uid, revision, clockRevision]);
 
   // Hide the previous owner's data in the render that changes UID, before effect cleanup.
   const current = !uid ? { status: 'signed-out' as const }
