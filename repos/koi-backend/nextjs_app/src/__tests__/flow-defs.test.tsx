@@ -151,3 +151,33 @@ describe('C4 silence outreach', () => {
     expect(input.kind === 'links' && input.links[0].href).toBe('/progress');
   });
 });
+
+import { crisisEventDays, flowSections, ratingTrend } from '@/lib/report/flowReport';
+describe('C6 report sections', () => {
+  const ci = (day: string, mood: number, connection = 3) => ({ id: day, completedAt: `2026-12-${day}T08:00:00Z`, mood, connection, energy: 3 });
+  test('trends compare first and second half of the window; fewer than 4 check-ins is "not enough data"', () => {
+    expect(ratingTrend([ci('01', 2), ci('02', 2), ci('03', 4), ci('04', 4)], 'mood')).toEqual({ word: 'rising', firstHalf: 2, secondHalf: 4, count: 4 });
+    expect(ratingTrend([ci('01', 2)], 'mood').word).toBe('not enough data');
+    expect(ratingTrend([ci('01', 3), ci('02', 3), ci('03', 3), ci('04', 3)], 'connection').word).toBe('steady');
+  });
+  test('ladder attempts and thought records are filtered to the window; a parked ladder is shown in progress', () => {
+    const history = [
+      { flowId: 'social-ladder', runId: 'r1', completedAt: '2026-12-05T10:00:00Z', summary: { steps: ['a'], attempts: [{ step: 'a', before: 60, after: 30, at: '2026-12-04T10:00:00Z' }] } },
+      { flowId: 'cbt-thought-record', runId: 'r2', completedAt: '2026-11-01T10:00:00Z', summary: { emotion: 'sad', before: 70, after: 40 } },
+      { flowId: 'cbt-thought-record', runId: 'r3', completedAt: '2026-12-06T10:00:00Z', summary: { emotion: 'anxious', before: 80, after: 50 } },
+    ];
+    const s = flowSections(history, { steps: ['x', 'y'], log: [] }, '2026-12-01', '2026-12-07');
+    expect(s.ladders.map(l => [l.inProgress, l.attempts.length])).toEqual([[false, 1], [true, 0]]);
+    expect(s.thoughtRecords.map(t => t.emotion)).toEqual(['anxious']);
+  });
+  test('crisis events are dates and counts only, from rows that opened a handoff', () => {
+    const rows = [
+      { sender: 'ai', handoff_open: true, timestamp: new Date('2026-12-02T10:00:00Z'), conversationId: 'c', content: 'SECRET' },
+      { sender: 'ai', handoff_open: true, timestamp: new Date('2026-12-02T11:00:00Z'), conversationId: 'c' },
+      { sender: 'user', handoff_open: true, timestamp: new Date('2026-12-03T10:00:00Z'), conversationId: 'c' },
+    ];
+    const days = crisisEventDays(rows as any, '2026-12-01', '2026-12-07');
+    expect(days).toEqual([{ day: '2026-12-02', count: 2 }]);
+    expect(JSON.stringify(days)).not.toContain('SECRET');
+  });
+});

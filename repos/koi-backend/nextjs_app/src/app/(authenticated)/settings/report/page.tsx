@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { liveQuery } from 'dexie';
 import BackButton from '../components/BackButton';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +9,36 @@ import { karachiDay } from '@/lib/activities/rewardPreview';
 import { withOwnedDecryptor } from '@/lib/history/ownedDecryptor';
 import { buildWellnessReport, REPORT_DISCLAIMER, type ConversationActivity } from '@/lib/report/wellnessReport';
 import CheckInChart from '@/components/progress/CheckInChart';
+import { flowEngine } from '@/lib/flows';
+import { registerBuiltInFlows } from '@/lib/flows/builtins';
+import { LADDER_ID, type LadderAttempt } from '@/lib/flows/defs/ladder';
+import { crisisEventDays, flowSections, ratingTrend, type Trend } from '@/lib/report/flowReport';
+
+/** Flow history (ladder, thought records) from the encrypted flow store, read-only. */
+function useFlowHistory(uid: string | undefined) {
+  const snap = useSyncExternalStore(flowEngine.subscribe, flowEngine.getSnapshot, flowEngine.getSnapshot);
+  useEffect(() => { registerBuiltInFlows(); if (uid) void flowEngine.attach(uid); }, [uid]);
+  const parked = flowEngine.getParked(LADDER_ID)?.data as { steps?: string[]; log?: LadderAttempt[] } | undefined;
+  const active = snap.active?.run.flowId === LADDER_ID ? snap.active.run.data as { steps?: string[]; log?: LadderAttempt[] } : undefined;
+  const ladder = parked ?? active;
+  return { ready: snap.uid === uid && snap.persistence !== 'none', locked: snap.persistence === 'memory', history: snap.history,
+    parkedLadder: ladder?.steps?.length ? { steps: ladder.steps, log: ladder.log ?? [] } : null };
+}
+/** Days with an opened crisis handoff (local row metadata only: sender, time, handoff flag; never content). */
+function useCrisisRows(uid: string | undefined) {
+  const [rows, setRows] = useState<Array<{ sender: string; timestamp: Date; handoff_open?: boolean; conversationId: string }>>([]);
+  useEffect(() => {
+    if (!uid) return;
+    const sub = liveQuery(async () => (await db.messages.filter(r => r.ownerUid === uid && r.handoff_open === true).toArray())
+      .map(r => ({ sender: r.sender, timestamp: r.timestamp, handoff_open: r.handoff_open, conversationId: r.conversationId })))
+      .subscribe({ next: setRows, error: () => setRows([]) });
+    return () => sub.unsubscribe();
+  }, [uid]);
+  return rows;
+}
+const trendText = (label: string, t: Trend) => t.word === 'not enough data'
+  ? `${label}: not enough check-ins in this period to show a trend (${t.count} saved, 4 needed).`
+  : `${label}: ${t.word} (average ${t.firstHalf} in the first half of the period, ${t.secondHalf} in the second half; ${t.count} check-ins).`;
 
 type Owned = ConversationActivity & { firstUserCiphertext: string | null };
 /** Owned message-row metadata only (ids, days); content stays ciphertext unless titles are explicitly requested. */
@@ -62,6 +92,23 @@ export default function WellnessReportPage() {
     return () => controller.abort();
   }, [includeTitles, titleKey]);
   const shownTitles = includeTitles && titles?.key === titleKey ? titles : null;
+  const flows = useFlowHistory(uid);
+  const crisisRows = useCrisisRows(uid);
+  const [includeWords, setIncludeWords] = useState(false);
+  const [pdf, setPdf] = useState<'idle' | 'working' | 'failed'>('idle');
+  const paperRef = useRef<HTMLDivElement>(null);
+  const sections = report ? flowSections(flows.history, flows.parkedLadder, report.from, report.to) : null;
+  const crisisDays = report ? crisisEventDays(crisisRows, report.from, report.to) : [];
+  const downloadPdf = async () => {
+    if (!paperRef.current || !report) return;
+    setPdf('working');
+    try {
+      const html2pdf = (await import('html2pdf.js')).default as any;
+      await html2pdf().set({ filename: `koi-report-${report.from}-to-${report.to}.pdf`, margin: 10, image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, useCORS: false }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(paperRef.current).save();
+      setPdf('idle');
+    } catch { setPdf('failed'); }
+  };
   const range = report ? `${report.from} to ${report.to}` : '';
   return <div className="report-page" style={{ padding: '1.5rem', maxWidth: '640px', margin: '0 auto', minHeight: '100vh' }}>
     <div className="no-print"><BackButton /></div>
@@ -72,10 +119,16 @@ export default function WellnessReportPage() {
         <label className="block text-sm">To<input className="neo-input block mt-1" type="date" value={to} min={from} max={today} onChange={event => setTo(event.target.value)} /></label>
       </div>
       <label className="block text-sm mt-3"><input type="checkbox" checked={includeTitles} onChange={event => setIncludeTitles(event.target.checked)} /> Include my message titles (the first message of each conversation). Anyone who sees the printout can read them.</label>
-      <button type="button" className="neo-btn-primary mt-4" disabled={!report} onClick={() => window.print()}>Print / Save as PDF</button>
+      <label className="block text-sm mt-2"><input type="checkbox" checked={includeWords} onChange={event => setIncludeWords(event.target.checked)} /> Include the words I wrote in exercises (ladder steps, thought records). Anyone who sees the file can read them.</label>
+      <div className="flex flex-wrap gap-3 mt-4">
+        <button type="button" className="neo-btn-primary" disabled={!report || pdf === 'working'} onClick={() => void downloadPdf()}>{pdf === 'working' ? 'Making PDF…' : 'Download PDF'}</button>
+        <button type="button" className="neo-btn-secondary" disabled={!report} onClick={() => window.print()}>Print / Save as PDF</button>
+      </div>
+      <p className="text-xs mt-2">The PDF is made on this device and saved by your browser. It is not uploaded, emailed or shared by link.</p>
+      {pdf === 'failed' && <p role="alert" className="text-sm font-bold mt-2">The PDF could not be made on this device. Use "Print / Save as PDF" instead.</p>}
     </form>
     {/* The report itself is a white "paper" document under the controls card; it prints as a plain page. */}
-    <div className="koi-paper" data-testid="report-paper">
+    <div className="koi-paper" data-testid="report-paper" ref={paperRef}>
     <p role="note" className="font-bold border-2 border-black rounded-lg p-3 mb-4">{REPORT_DISCLAIMER}</p>
     {!uid ? <p role="status">Sign in to build a report.</p>
       : data.status === 'error' ? <p role="alert">Saved activity could not be read. No report was built.</p>
@@ -92,6 +145,13 @@ export default function WellnessReportPage() {
               <CheckInChart entries={report.checkIns} from={Date.parse(`${report.from}T00:00:00+05:00`)} to={Date.parse(`${report.to}T23:59:59+05:00`)} title="Check-in ratings in this period" />
             </>}
         </section>
+        <section className="my-5"><h2 className="font-bold text-xl">Trends</h2>
+          {ready?.locked ? <p>Check-in ratings are locked on this device, so no trend is shown.</p> : <>
+            <p>{trendText('Mood', ratingTrend(report.checkIns, 'mood'))}</p>
+            <p>{trendText('Connection', ratingTrend(report.checkIns, 'connection'))}</p>
+            <p className="text-xs">A simple comparison of your own ratings, not a clinical measure.</p>
+          </>}
+        </section>
         <section className="my-5"><h2 className="font-bold text-xl">Activities and pieces</h2>
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <div><dt className="font-bold">Check-ins saved</dt><dd>{report.activity.checkIns}</dd></div>
@@ -107,7 +167,30 @@ export default function WellnessReportPage() {
               : <ul className="list-disc pl-5">{report.conversations.map(id => <li key={id} dir="auto">{shownTitles.values[id] || 'Untitled conversation'}</li>)}</ul>}
           </div>}
         </section>
-        <p className="text-sm mt-6">This report contains no conversation content{includeTitles ? ' other than the titles you chose to include' : ''}, crisis information or risk scores. {REPORT_DISCLAIMER}</p>
+        <section className="my-5"><h2 className="font-bold text-xl">Social ladder</h2>
+          {!flows.ready ? <p role="status">Loading exercises…</p> : flows.locked ? <p>Exercise records are locked on this device and are not included.</p>
+            : !sections?.ladders.length ? <p>No ladder activity in this period.</p>
+            : sections.ladders.map((l, i) => <div key={i} className="mb-3">
+              <p className="font-bold">{l.inProgress ? 'Ladder in progress' : `Ladder completed ${l.completedAt!.slice(0, 10)}`} · {l.steps.length} steps · {l.attempts.length} attempt{l.attempts.length === 1 ? '' : 's'} in this period</p>
+              {l.attempts.length > 0 && <table className="w-full text-sm my-1" aria-label="Ladder attempts"><thead className="text-left"><tr><th>Date</th>{includeWords && <th>Step</th>}<th>Distress before</th><th>After</th></tr></thead><tbody>
+                {l.attempts.map((a, j) => <tr key={j}><td>{a.at.slice(0, 10)}</td>{includeWords && <td dir="auto">{a.step}</td>}<td>{a.before}</td><td>{a.after}</td></tr>)}
+              </tbody></table>}
+            </div>)}
+        </section>
+        <section className="my-5"><h2 className="font-bold text-xl">Thought records</h2>
+          {!flows.ready ? <p role="status">Loading exercises…</p> : flows.locked ? <p>Exercise records are locked on this device and are not included.</p>
+            : !sections?.thoughtRecords.length ? <p>No thought records in this period.</p>
+            : <ul className="list-disc pl-5 text-sm">{sections.thoughtRecords.map((t, i) => <li key={i} className="mb-2">
+              {t.completedAt.slice(0, 10)}: {includeWords ? <>“{t.emotion}” </> : 'emotion '}rated {t.before} before and {t.after} after
+              {includeWords && <div dir="auto">Situation: {t.situation}<br />Thought: {t.thought}<br />Balanced thought: {t.balanced}</div>}
+            </li>)}</ul>}
+        </section>
+        <section className="my-5"><h2 className="font-bold text-xl">Crisis support events</h2>
+          {!crisisDays.length ? <p>None recorded on this device in this period.</p>
+            : <ul className="list-disc pl-5 text-sm">{crisisDays.map(d => <li key={d.day}>{d.day}: safety check opened{d.count > 1 ? ` (${d.count} times)` : ''}</li>)}</ul>}
+          <p className="text-xs">Dates only. No message text, risk scores or details are included.</p>
+        </section>
+        <p className="text-sm mt-6">This report contains no conversation content{includeTitles ? ' other than the titles you chose to include' : ''}{includeWords ? ' and exercise words you chose to include' : ''}, and no risk scores. Crisis support events are listed by date only. {REPORT_DISCLAIMER}</p>
       </article>}
     </div>
   </div>;

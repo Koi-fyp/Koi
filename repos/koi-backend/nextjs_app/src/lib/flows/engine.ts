@@ -135,6 +135,8 @@ export class FlowEngine {
     if (!this.saved.parked[id]) return;
     const { [id]: _, ...rest } = this.saved.parked; this.saved = { ...this.saved, parked: rest }; this.persist();
   }
+  /** Read-only copy of a parked run (reports). */
+  getParked(id: string): FlowRun | undefined { return this.saved.parked[id]; }
   dismissFinished(): void { this.finished = null; this.emit(); }
 
   // ---------------------------------------------------------------- offers (never auto-start)
