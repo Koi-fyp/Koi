@@ -176,7 +176,7 @@ class FfmpegMedia:
 
 
 # ---------------------------------------------------------------- Modal class
-@app.cls(image=image, gpu="T4", cpu=4, memory=8192, secrets=secrets, min_containers=MIN_CONTAINERS,
+@app.cls(image=image, gpu="T4", cpu=2, memory=6144, secrets=secrets, min_containers=MIN_CONTAINERS,
          scaledown_window=300, timeout=180)
 @modal.concurrent(max_inputs=4)
 class Emotion:
@@ -191,11 +191,40 @@ class Emotion:
         self.auth_disabled = os.environ.get("KOI_AUTH_DISABLED", "0") == "1"
         if not self.auth_disabled:
             self._init_firebase()
-        self.analyzer = Analyzer(RealModels(self.dev), FfmpegMedia(), model_versions={
+        self._models = RealModels(self.dev)
+        self.analyzer = Analyzer(self._models, FfmpegMedia(), model_versions={
             "text": TEXT_MODEL, "sentiment": SENT_MODEL, "voice": SER_MODEL, "asr": f"faster-whisper-{ASR_MODEL}",
             "face_detector": "opencv-yunet-2023mar", "face_emotion": f"emotiefflib-{FACE_EMO_MODEL}"})
         self.load_s = round(time.time() - t0, 1)
         print(f"loaded in {self.load_s}s dev={self.dev} auth_disabled={self.auth_disabled}")
+        self.warmup = self._warm_up(self._models)
+
+    def _warm_up(self, models):
+        """One synthetic inference per model before the container takes requests, so the first real analysis does
+        not pay the first-CUDA-call / ONNX session cost. Inputs are generated here (silence, a grey frame, a fixed
+        sentence); nothing is stored. A warm-up failure is logged and reported on /health, never fatal."""
+        import time
+        import numpy as np
+        m = models
+        out, t0 = {}, time.time()
+        steps = {
+            "text": lambda: m.text_emotions("I feel okay today."),
+            "sentiment": lambda: m.sentiment("I feel okay today."),
+            "voice": lambda: m.speech_emotion((np.random.default_rng(0).standard_normal(16000) * 1e-3).astype("float32")),
+            "asr": lambda: m.transcribe(np.zeros(16000, dtype="float32")),
+            "face_detector": lambda: m.detect_faces(np.full((240, 320, 3), 128, dtype="uint8")),
+            "face_emotion": lambda: m.face_emotions([np.full((112, 112, 3), 128, dtype="uint8")]),
+        }
+        for name, fn in steps.items():
+            t = time.time()
+            try:
+                fn()
+                out[name] = round(time.time() - t, 2)
+            except Exception as exc:              # report, never crash the container over a warm-up
+                out[name] = f"failed:{type(exc).__name__}"
+        out["total_seconds"] = round(time.time() - t0, 1)
+        print(f"warm-up {out}")
+        return out
 
     # same pattern as crisis_app.py
     def _init_firebase(self):
@@ -245,5 +274,5 @@ class Emotion:
         origins = [o.strip() for o in os.environ.get("KOI_CORS_ORIGINS", "*").split(",") if o.strip()]
         return create_api(lambda: _Locked(self.analyzer), self._verify,
                           lambda: {"device": self.dev, "auth_disabled": self.auth_disabled, "load_seconds": self.load_s,
-                                   "models": self.analyzer.model_versions},
+                                   "warmup": self.warmup, "models": self.analyzer.model_versions},
                           cors_origins=origins)
