@@ -9,7 +9,10 @@ rem   5 public build env: allowlisted NEXT_PUBLIC_* only, Spark polling nav 60 s
 rem   6 deploy koi-web  + smoke      7 deploy koi-ai + smoke      8 deploy koi-emotion (last) + smoke
 rem Stops at the first failure. Safe to re-run: every run writes a NEW folder under E:\Koi\release\.private\.
 rem It never prints secret values. Inputs (set before running, or accept the defaults):
-rem   KOI_MODAL_WORKSPACE  REQUIRED  Modal workspace name (the part before "--" in *.modal.run URLs)
+rem   KOI_MODAL_WORKSPACE  optional  Modal workspace (default: the part before "--" in the NEXT_PUBLIC_KOI_API_BASE host)
+rem   KOI_MODAL_SUFFIX     optional  URL suffix (default: everything after the first dot of that host, e.g. us-east.modal.run)
+rem   Every URL is https://<workspace>--<label>.<suffix>. After each modal deploy the URL modal printed is compared
+rem   with the expected one and the run stops if they differ.
 rem   KOI_SA_FILE          service-account JSON of koi-companion-fyp  (default E:\Koi\private\koi-service-account.json)
 rem   KOI_CURSOR_KEY_FILE  cursor signing key file                    (default E:\Koi\private\cursor_key.txt)
 rem   KOI_ENV_FILE         local env file with the NEXT_PUBLIC_* values (default web-final nextjs_app\.env.local)
@@ -29,10 +32,15 @@ if not defined KOI_ENV_FILE set "KOI_ENV_FILE=E:\Koi\web-final\repos\koi-backend
 if not defined KOI_MODAL set "KOI_MODAL=E:\Setups\anaconda\envs\koivenv\python.exe -m modal"
 
 echo [0] preflight
-if not defined KOI_MODAL_WORKSPACE (echo Set KOI_MODAL_WORKSPACE first, e.g. set KOI_MODAL_WORKSPACE=myworkspace & goto :fail)
 for %%V in (FIRESTORE_EMULATOR_HOST FIREBASE_AUTH_EMULATOR_HOST NEXT_PUBLIC_KOI_PLATFORM_AUTH_EMULATOR_URL KOI2_ALLOW_LIVE_PROJECT KOI2_ENV_ACK) do if defined %%V (echo %%V is set in this window. Use a clean cmd window. & goto :fail)
 for %%F in ("%KOI_SA_FILE%" "%KOI_CURSOR_KEY_FILE%" "%KOI_ENV_FILE%") do if not exist %%F (echo Missing file: %%~F & goto :fail)
 node "%REL%\deploy\koi-web\extract_public_env.cjs" --check "%KOI_ENV_FILE%" || goto :fail
+node "%REL%\deploy\modal_urls.cjs" "%KOI_ENV_FILE%" "%TEMP%\koi_modal_urls.cmd" || goto :fail
+call "%TEMP%\koi_modal_urls.cmd"
+echo.
+echo     FIREBASE AUTHORIZED DOMAIN (Firebase console ^> Authentication ^> Settings ^> Authorized domains):
+echo         %KOI_AUTH_DOMAIN%
+echo.
 where node >nul 2>&1 || (echo node not found & goto :fail)
 where firebase >nul 2>&1 || (echo firebase CLI not found & goto :fail)
 where java >nul 2>&1 || (echo java not found ^(needed by the Firestore emulator^) & goto :fail)
@@ -44,9 +52,6 @@ if not exist "%APP%\node_modules" (pushd "%APP%" & call npm ci --no-audit --no-f
 for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%T"
 set "RUN=%REL%\.private\run_%STAMP%"
 mkdir "%RUN%" || goto :fail
-set "WEB_URL=https://%KOI_MODAL_WORKSPACE%--koi-web.modal.run"
-set "AI_URL=https://%KOI_MODAL_WORKSPACE%--koi-ai.modal.run"
-set "EMO_URL=https://%KOI_MODAL_WORKSPACE%--koi-emotion.modal.run"
 echo     run folder %RUN%
 echo     web %WEB_URL%   ai %AI_URL%   emotion %EMO_URL%
 
@@ -85,18 +90,26 @@ cd /d "%REL%"
 setlocal
 set "KOI_AI_BASE=%AI_URL%"
 set "KOI_RULES_EVIDENCE=%RUN%\verified-rules.json"
-%KOI_MODAL% deploy deploy\koi-web\koi_web_app.py
-if errorlevel 1 (endlocal & goto :fail)
+echo     deploying (modal output is saved, then shown when it finishes)
+%KOI_MODAL% deploy deploy\koi-web\koi_web_app.py > "%RUN%\deploy_web.log" 2>&1
+set "DEPLOY_RC=%ERRORLEVEL%"
+type "%RUN%\deploy_web.log"
+if not "%DEPLOY_RC%"=="0" (endlocal & goto :fail)
 endlocal
+node "%REL%\deploy\modal_urls.cjs" --check "%RUN%\deploy_web.log" "%WEB_URL%" || goto :fail
 node deploy\smoke.cjs web "%WEB_URL%" || goto :fail
 
 echo [7] deploy koi-ai (API + continuous worker on the live project)
 cd /d "%AIREPO%"
 setlocal
 set "KOI_WEB_ORIGIN=%WEB_URL%"
-%KOI_MODAL% deploy deploy\modal\koi_ai_app.py
-if errorlevel 1 (endlocal & goto :fail)
+echo     deploying (modal output is saved, then shown when it finishes)
+%KOI_MODAL% deploy deploy\modal\koi_ai_app.py > "%RUN%\deploy_ai.log" 2>&1
+set "DEPLOY_RC=%ERRORLEVEL%"
+type "%RUN%\deploy_ai.log"
+if not "%DEPLOY_RC%"=="0" (endlocal & goto :fail)
 endlocal
+node "%REL%\deploy\modal_urls.cjs" --check "%RUN%\deploy_ai.log" "%AI_URL%" || goto :fail
 node "%REL%\deploy\smoke.cjs" ai "%AI_URL%" || goto :fail
 
 echo [8] deploy koi-emotion (last; scales to zero, first request is a cold start)
@@ -104,9 +117,13 @@ cd /d "%EMODIR%"
 setlocal
 set "KOI_CORS_ORIGINS=%WEB_URL%"
 set "KOI_FIREBASE_SECRET=firebase-service-account"
-%KOI_MODAL% deploy emotion_app.py
-if errorlevel 1 (endlocal & goto :fail)
+echo     deploying (modal output is saved, then shown when it finishes)
+%KOI_MODAL% deploy emotion_app.py > "%RUN%\deploy_emotion.log" 2>&1
+set "DEPLOY_RC=%ERRORLEVEL%"
+type "%RUN%\deploy_emotion.log"
+if not "%DEPLOY_RC%"=="0" (endlocal & goto :fail)
 endlocal
+node "%REL%\deploy\modal_urls.cjs" --check "%RUN%\deploy_emotion.log" "%EMO_URL%" || goto :fail
 node "%REL%\deploy\smoke.cjs" emotion "%EMO_URL%" "%WEB_URL%" || goto :fail
 
 echo.
