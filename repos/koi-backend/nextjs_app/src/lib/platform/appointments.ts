@@ -1,4 +1,5 @@
 import type { Appointment, CareNotification } from './community-types';
+import { newestFirst } from './sort';
 
 export const MIN_MINUTES = 10, MAX_MINUTES = 240;
 /** Client-side checks mirroring the server rule (start in the future, end after start) plus a sane duration. */
@@ -19,7 +20,7 @@ export function proposalIssues(start: string, end: string, now = Date.now()): { 
   return issues;
 }
 /** Latest change first; ties keep a stable id order. */
-export const sortAppointments = <T extends Appointment>(items: T[]) => [...items].sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.id.localeCompare(a.id));
+export const sortAppointments = <T extends Appointment>(items: T[]) => newestFirst(items, a => a.updated_at);
 /** The server only notifies the other party, so an unread appointment notice means the other side changed it. */
 export const changedByOtherParty = (notices: CareNotification[]) => new Set(notices.filter(n => n.kind === 'appointment_change' && !n.read_at && 'appointment_id' in n.reference).map(n => (n.reference as { appointment_id: string }).appointment_id));
 export const appointmentStateLabels: Record<Appointment['state'], string> = { requested: 'Requested', proposed: 'Time proposed', confirmed: 'Confirmed', completed: 'Completed', rejected: 'Rejected', cancelled: 'Cancelled' };

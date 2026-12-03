@@ -13,6 +13,7 @@ import { unreadStore } from '@/lib/platform/messaging/unread-store';
 import ChatPane, { type Conversation } from './ChatPane';
 import { useCareReveal } from '@/components/platform/care-focus';
 import { useUnreadState } from './useUnreadMessages';
+import { newestFirst } from '@/lib/platform/sort';
 
 interface Thread { messages: HumanMessage[]; capped: boolean; loaded: boolean; error?: string }
 export interface PatientConversationSource { relationship_id: string; psychologist_uid: string }
@@ -159,7 +160,7 @@ export default function MessagesScreen({ api, role, patientRelationships, organi
     {selectedRelationshipId && !open && !accessLost && <p role="status" className="professional-error">This conversation is not available in the active roster. Select an available patient or return to Patients.</p>}
     {!conversations.length && !rosterError && <p>{role === 'patient' ? 'No conversations yet. Messages appear once a psychologist accepts you.' : 'No active patients yet. Messages appear once a patient is connected to your practice.'}</p>}
     <ul className="professional-stack" style={{ listStyle: 'none', padding: 0 }}>
-      {conversations.map(c => {
+      {newestFirst(conversations, c => { const t = threads[c.id]; return t?.messages[t.messages.length - 1]?.created_at; }).map(c => {
         const t = threads[c.id], last = t?.messages[t.messages.length - 1], count = t ? unreadForThread(unread.notices, t.messages).length : 0;
         return <li key={c.id}><button type="button" aria-current={c.id === openId ? 'true' : undefined} onClick={() => select(c.id)} className="w-full text-left border-[3px] border-black rounded-xl p-3 bg-white" style={{ display: 'block', width: '100%', textAlign: 'start' }}>
           <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><strong>{c.title}</strong>{last && <span className="professional-muted" style={{ fontSize: '.75rem' }}>{dayLabel(last.created_at, now) === 'Today' ? timeLabel(last.created_at) : dayLabel(last.created_at, now)}</span>}</span>

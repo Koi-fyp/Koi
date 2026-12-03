@@ -8,6 +8,7 @@ import { PlatformClientError, type ProfessionalApi } from '@/lib/platform/client
 import type { CareNotification } from '@/lib/platform/community-types';
 import type { Page } from '@/lib/platform/patient-types';
 import { unreadStore } from '@/lib/platform/messaging/unread-store';
+import { newestFirst } from '@/lib/platform/sort';
 
 export type NotificationWorkspace = 'patient' | 'professional';
 // Generic labels only: a notification never shows message, answer or appointment text.
@@ -29,7 +30,7 @@ const destinations: Record<NotificationWorkspace, Record<CareNotification['kind'
 export const notificationDestination = (n: CareNotification, workspace: NotificationWorkspace) => destinations[workspace][n.kind];
 export const notificationLabel = (n: CareNotification) => notificationLabels[n.kind];
 /** Newest first; ties keep a stable id order. */
-export const sortNotifications = (items: CareNotification[]) => [...items].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+export const sortNotifications = (items: CareNotification[]) => newestFirst(items, n => n.created_at);
 export const MAX_MARK_ALL = 50;
 const fatal = (e: unknown) => e instanceof PlatformClientError ? [401, 403].includes(e.status) : [401, 403].includes((e as { status?: number } | null)?.status ?? 0);
 

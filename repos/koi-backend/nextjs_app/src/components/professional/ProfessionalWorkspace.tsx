@@ -20,6 +20,7 @@ import MessagesScreen from '@/components/messaging/MessagesScreen';
 import CareNotifications from '@/components/patient/CareNotifications';
 import AnalyticsDashboard from './AnalyticsDashboard';
 import { useConfirm, useConfirmedAction } from '@/components/ui/feedback';
+import { newestFirst } from '@/lib/platform/sort';
 
 export function WorkspaceLoading({ text = 'Loading your workspace…' }: { text?: string }) {
   return <div className="professional-status" role="status" aria-live="polite"><span className="neo-spinner" aria-hidden="true" />{text}</div>;
@@ -156,7 +157,7 @@ export default function ProfessionalWorkspace({ api, onSessionExpired }: { api: 
       <div hidden={view !== 'questionnaires'} className="professional-stack">
       <NeoCard className="professional-card"><div className="professional-row professional-between"><h2 id="professional-questionnaires">Your questionnaires</h2></div><div className="professional-grid care-authoring-options"><section><h3>Create manually</h3><p className="professional-muted">Write your own questions and choose response types.</p><NeoButton disabled={busy} onClick={buildManually}>Create manually</NeoButton></section><section><h3>Draft with AI</h3><p className="professional-muted">Unvalidated suggestions. Review every question before publishing.</p><NeoButton variant="secondary" disabled={busy} aria-expanded={aiVisible} aria-controls="ai-drafting-panel" onClick={() => { setAiVisible(value => !value); setAiReveal(n => n + 1); }}>Draft with AI</NeoButton></section></div>
         {!items.length && <p className="professional-muted">No saved drafts yet. Create your first manual questionnaire.</p>}
-        <ul className="professional-stack">{items.map(item => <li key={item.id} className="professional-row professional-between"><div><strong>{item.content.title[item.content.locales[0]]}</strong><p className="professional-muted">Draft revision {item.revision}</p></div><NeoButton variant="ghost" disabled={busy} onClick={() => discard(() => void run(() => openDraft(item.id)))}>Open draft: {item.content.title[item.content.locales[0]]}</NeoButton></li>)}</ul>
+        <ul className="professional-stack">{newestFirst(items, item => item.updated_at || item.created_at).map(item => <li key={item.id} className="professional-row professional-between"><div><strong>{item.content.title[item.content.locales[0]]}</strong><p className="professional-muted">Draft revision {item.revision}</p></div><NeoButton variant="ghost" disabled={busy} onClick={() => discard(() => void run(() => openDraft(item.id)))}>Open draft: {item.content.title[item.content.locales[0]]}</NeoButton></li>)}</ul>
         {cursor && <NeoButton variant="ghost" disabled={busy} onClick={() => void run(() => loadList(org, cursor))}>Load more questionnaires</NeoButton>}
       </NeoCard>
       <div id="ai-drafting-panel" hidden={!aiVisible} tabIndex={-1}><AiDraftPanel api={api} disabled={busy} onDraft={loadAiDraft} onManual={buildManually} onSessionError={handleError} /></div>
