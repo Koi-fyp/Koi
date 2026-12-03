@@ -51,7 +51,7 @@ export default function AccountUpgrade() {
         {result && 'reason' in result && <div role="alert" className="text-sm font-bold grid gap-2">
           <p>{UPGRADE_MESSAGES[result.reason]}</p>
           {result.reason === 'email-in-use' && <p className="font-normal">
-            <Link href="/settings/export" className="underline">Export my data</Link> · <Link href="/account" className="underline">Sign in to that account</Link> · <Link href="/settings/import" className="underline">Import (after signing in)</Link>
+            <Link href="/settings/export" className="underline">Export my data</Link> · <Link href="/account" className="underline">Sign in to that account</Link>
           </p>}
         </div>}
       </form>}

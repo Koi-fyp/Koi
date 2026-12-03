@@ -9,7 +9,7 @@ export default function ImportPage() {
       <div className="mx-auto w-full max-w-6xl p-6 lg:px-8">
         <BackButton />
 
-        {/* Coming Soon Hero */}
+        {/* Hero: preview only, restore not available */}
         <div
           className="text-center lg:text-left"
           style={{
@@ -55,7 +55,7 @@ export default function ImportPage() {
               animation: 'fadeUp 0.6s ease 0.2s both',
             }}
           >
-            ✨ Coming Soon
+            Preview only: restoring is not available
           </div>
 
           <p

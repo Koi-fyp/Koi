@@ -271,7 +271,7 @@ export default function SettingsPage() {
           <SettingsRow
             icon="📥"
             label="Import Data"
-            desc="Coming soon; import unavailable"
+            desc="Check a backup file (restoring is not available)"
             onClick={() => router.push('/settings/import')}
           />
         </div>

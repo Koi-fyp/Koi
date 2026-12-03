@@ -19,7 +19,7 @@ export const UPGRADE_MESSAGES: Record<UpgradeFailure, string> = {
   'invalid-email': 'Enter a valid email address.',
   'weak-password': `Choose a stronger password: at least ${MIN_PASSWORD} characters, ideally a mix of words, numbers and symbols.`,
   'password-mismatch': 'The two passwords do not match.',
-  'email-in-use': 'That email already has a KOI account. Linking was not done and nothing was changed. You can sign in to that account instead, but your anonymous data stays with this anonymous session: export it first, then import it after signing in.',
+  'email-in-use': 'That email already has a KOI account. Linking was not done and nothing was changed. You can sign in to that account instead, but your anonymous data stays with this anonymous session: export it first and keep the backup file. Restoring a backup into another account is not available yet.',
   network: 'No connection to the sign-in service. Nothing was changed. Check your connection and try again.',
   'recent-login': 'For your security, reload the page and try again. Nothing was changed.',
   'uid-changed': 'The account changed unexpectedly. Your anonymous data was not touched. Please reload.',

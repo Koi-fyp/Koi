@@ -37,7 +37,7 @@ test.each([
   expect(UPGRADE_MESSAGES[reason as keyof typeof UPGRADE_MESSAGES]).toMatch(/\w/);
 });
 
-test('email-in-use message offers sign-in plus export/import; a changed uid is refused', async () => {
-  expect(UPGRADE_MESSAGES['email-in-use']).toMatch(/sign in[\s\S]*export[\s\S]*import/i);
+test('email-in-use message offers sign-in plus export (restore is honestly not offered); a changed uid is refused', async () => {
+  expect(UPGRADE_MESSAGES['email-in-use']).toMatch(/sign in[\s\S]*export[\s\S]*not available/i);
   expect(await upgradeAnonymousAccount(anon, good, { link: async () => ({ user: { uid: 'other' } }), probeReopen: async () => true })).toEqual({ ok: false, reason: 'uid-changed' });
 });
