@@ -55,11 +55,9 @@ export const LINES = {
     current: (n: number, total: number, step: string) => `Step ${n} of ${total}: "${step}". What would you like to do?`,
     optTry: 'I will try this step',
     optSplit: 'This step is too big, split it',
-    optPause: 'Save and stop for now',
     before: 'Before you try it: how distressed do you feel thinking about it, from 0 (none) to 100 (the most)?',
-    go: 'Take your time. Come back here when you have tried the step, even if it did not go to plan.',
+    go: 'Take your time. Come back here when you have tried the step, even if it did not go to plan. You can use "Save and stop" below and continue later.',
     optDone: 'I tried it',
-    optNotYet: 'Not yet, save and stop',
     after: 'How distressed did you feel while doing it, from 0 to 100?',
     afterNote: (before: number, after: number) => after < before
       ? `Your distress went from ${before} to ${after}. Noticing that change is worth doing.`
@@ -70,7 +68,7 @@ export const LINES = {
     splitSecond: 'And what is the second part?',
     splitDone: 'Done. The step is now two smaller steps on your ladder.',
     complete: 'You have worked through every step on your ladder. That took courage. You can build a new ladder whenever you like.',
-    stepPrefix: 'Step',
+    later: 'That is okay. You can build a ladder from the exercises row any time.',
   },
 
   cbt: {

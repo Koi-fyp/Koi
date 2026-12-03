@@ -48,3 +48,45 @@ describe('C1 therapist referral', () => {
     expect(screen.getByText(/separate account from this KOI chat/)).toBeInTheDocument();
   });
 });
+
+import { ladderFlow, LADDER_ID } from '@/lib/flows/defs/ladder';
+describe('C2 social ladder', () => {
+  const build = async () => {
+    const e = await engineWith(ladderFlow);
+    e.startFlow(LADDER_ID); e.answer('build');
+    for (let i = 1; i <= 10; i++) e.answer(`step ${i}`);
+    return e;
+  };
+  test('builds 10 steps, rates distress before/after, and can split a step', async () => {
+    const e = await build();
+    expect(lastKoi(e)).toMatch(/^Here is your ladder:\n1\. step 1\n/);
+    e.answer('continue');
+    expect(lastKoi(e)).toBe('Step 1 of 10: "step 1". What would you like to do?');
+    e.answer('split'); e.answer('part a'); e.answer('part b'); e.answer('continue');
+    expect(lastKoi(e)).toBe('Step 1 of 11: "part a". What would you like to do?');
+    e.answer('try');
+    expect(e.answer(101)).toBe(false);
+    e.answer(70); e.answer('done'); e.answer(40);
+    expect(lastKoi(e)).toMatch(/from 70 to 40/);
+    e.answer('next');
+    expect(lastKoi(e)).toMatch(/^Step 2 of 11: "part b"/);
+    expect(e.getSnapshot().active!.run.data.log).toEqual([expect.objectContaining({ step: 'part a', before: 70, after: 40 })]);
+  });
+  test('save and stop parks the ladder; it resumes where it was; finishing the last step completes it', async () => {
+    const e = await build(); e.answer('continue');
+    e.pauseActive();
+    expect(e.getSnapshot().parked).toEqual([LADDER_ID]);
+    e.startFlow(LADDER_ID);
+    const run = e.getSnapshot().active!.run;
+    expect(run.node).toBe('current');
+    (run.data as any).index = 9;          // jump to the last step for brevity
+    e.answer('try'); e.answer(50); e.answer('done'); e.answer(30); e.answer('next');
+    expect(e.getSnapshot().active).toBeNull();
+    expect(lastKoi(e)).toMatch(/every step on your ladder/);
+    expect(e.getSnapshot().history.at(-1)!.summary).toMatchObject({ steps: expect.any(Array) });
+  });
+  test('a 141-character step is refused', async () => {
+    const e = await engineWith(ladderFlow); e.startFlow(LADDER_ID); e.answer('build');
+    expect(e.answer('x'.repeat(141))).toBe(false);
+  });
+});
