@@ -1,0 +1,10 @@
+✓ Created objects.
+├── 🔨 Created mount 
+│   E:\Koi\backend-speech\repos\koi-ai-engine\deploy\speech\speech_app.py
+├── 🔨 Created mount PythonPackage:speech_core, PythonPackage:cue_validator
+├── 🔨 Created function Speech.*.
+└── 🔨 Created Web Function URL for Speech.web => 
+    https://ahsulem--koi-speech-speech-web.us-east.modal.run
+✓ App deployed in 5.017s! 🎉
+
+View Deployment: https://modal.com/apps/ahsulem/main/deployed/koi-speech
