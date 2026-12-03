@@ -12,6 +12,7 @@ import MicButton from '@/components/voice/MicButton';
 import CameraPip from '@/components/camera/CameraPip';
 import ConversationProductControls from '@/components/chat/ConversationProductControls';
 import { useEnvironment } from '@/contexts/EnvironmentContext';
+import FlowHost from '@/components/flows/FlowHost';
 
 function OfflineBanner() {
   const [offline, setOffline] = useState(false);
@@ -97,6 +98,7 @@ export default function ChatPage() {
         </div>
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
         <MessageList messages={messages} isTyping={isTyping} />
+        <FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />
         <InputBar onSend={send} disabled={isTyping || blocked} inputRef={inputRef}
           extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onRecorded={(audio) => { void sendVoice(audio); }} /> : undefined} />
       </div>
