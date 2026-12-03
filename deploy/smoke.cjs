@@ -37,8 +37,9 @@ async function ai() {
     `cap ${h?.daily_call_cap}, used today ${h?.daily_calls_used}`);
   check('ai per-job attempt limit is set', Number.isInteger(h?.job_max_attempts) && h.job_max_attempts > 0, `attempts ${h?.job_max_attempts}`);
   let running = false, w = null;
-  for (let i = 0; i < 12 && !running; i++) { r = await req('/health/worker'); w = await json(r); running = w?.worker_running === true; if (!running) await sleep(5000); }
-  check('ai worker loop running', running);
+  for (let i = 0; i < 12 && !running; i++) { r = await req('/health/worker'); w = await json(r); running = w?.worker_running === true; if (!running && w?.worker_enabled === false) break; if (!running) await sleep(5000); }
+  if (w?.worker_enabled === false) check('ai worker disabled on purpose (KOI_AI_MODAL_WORKER=0; evaluations run elsewhere)', !running);
+  else check('ai worker loop running', running);
   check('ai provider is agentrouter (not mock)', w?.provider === 'agentrouter', `provider ${w?.provider}`);
   check('ai worker polls every 30 s', w?.poll_seconds === '30', `poll ${w?.poll_seconds}`);
   const body = JSON.stringify({ topic: 'sleep', audience: 'adults', language: 'en', count: 1 });
