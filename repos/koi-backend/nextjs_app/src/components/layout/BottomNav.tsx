@@ -121,6 +121,13 @@ export default function BottomNav() {
           );
         })}
 
+        {/* Care (questionnaires, psychologist, messages): one icon button, the entry decides patient/psychologist/general. */}
+        <Link href="/account" aria-label="Care" title="Care" aria-current={pathname === '/account' || pathname.startsWith('/patient') || pathname.startsWith('/professional') ? 'page' : undefined}
+          className="flex items-center justify-center w-11 h-11 min-w-[44px] rounded-full border-2 border-black bg-white hover:bg-[var(--neo-yellow)] transition-colors flex-shrink-0" data-testid="care-entry-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21Z" /><path d="M12 10v5M9.5 12.5h5" />
+          </svg>
+        </Link>
         <PlatformNavigation compact />
         {/* Mode Selector - Right */}
         <ModeSelector />
