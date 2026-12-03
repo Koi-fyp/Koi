@@ -5,7 +5,7 @@ rem   1 fresh read-only rules audit of koi-companion-fyp     (scripts\web5-cloud
 rem   2 exact-source rules test on isolated emulators        (scripts\web5-rules-security-live.cjs)
 rem   3 rules evidence (valid 24 h)                           (scripts\web5-rules-evidence.cjs)
 rem   4 local reviewed-production config check                (scripts\web5-cloud-env.ps1, as demo.bat cloud)
-rem   5 public build env: allowlisted NEXT_PUBLIC_* only, Spark polling nav 60 s / messages 20 s / unread 120 s
+rem   5 public build env: allowlisted NEXT_PUBLIC_* only, polling nav 60 s / open thread 4 s (count-only head, ~2 reads, ~1,800 reads/h) / unread 30 s (batch 5)
 rem   6 deploy koi-web  + smoke      7 deploy koi-ai + smoke      8 deploy koi-emotion (last) + smoke
 rem Stops at the first failure. Safe to re-run: every run writes a NEW folder under E:\Koi\release\.private\.
 rem It never prints secret values. Inputs (set before running, or accept the defaults):
@@ -94,7 +94,7 @@ echo [4] local reviewed-production configuration check (no cloud writes)
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:KOI_PLATFORM_CURSOR_SIGNING_KEY=(Get-Content -LiteralPath '%KOI_CURSOR_KEY_FILE%' -Raw).Trim(); . .\scripts\web5-cloud-env.ps1 -ServiceAccountFile '%KOI_SA_FILE%' -RulesEvidenceFile '%RUN%\verified-rules.json'" || goto :fail
 
 echo [5] public build env (allowlisted NEXT_PUBLIC_* names only; values not printed)
-node "%REL%\deploy\koi-web\extract_public_env.cjs" "%KOI_ENV_FILE%" "%REL%\deploy\koi-web\public-build.json" "NEXT_PUBLIC_KOI_EMOTION_BASE=%EMO_URL%" "NEXT_PUBLIC_KOI_PLATFORM_NAV_POLL_MS=60000" "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS=20000" "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS=120000" || goto :fail
+node "%REL%\deploy\koi-web\extract_public_env.cjs" "%KOI_ENV_FILE%" "%REL%\deploy\koi-web\public-build.json" "NEXT_PUBLIC_KOI_EMOTION_BASE=%EMO_URL%" "NEXT_PUBLIC_KOI_PLATFORM_NAV_POLL_MS=60000" "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS=4000" "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS=30000" || goto :fail
 
 echo [6] deploy koi-web (production build inside the Modal image; one container)
 cd /d "%REL%"
