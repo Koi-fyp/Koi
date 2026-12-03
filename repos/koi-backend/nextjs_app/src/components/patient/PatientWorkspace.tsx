@@ -19,7 +19,7 @@ import ApplicationTimeline from './ApplicationTimeline';
 import { hasPatientAccess, applicationLabel } from '@/lib/platform/care-state';
 import { revealCareElement } from '@/components/platform/care-focus';
 import WorkspaceFrame, { generalViews, patientViews, useWorkspaceView, useWorkspaceSearchParam, navigateWorkspace } from '@/components/platform/WorkspaceFrame';
-export default function PatientWorkspace({ api, onDenied, accessReady = true }: { api: ProfessionalApi; onDenied: () => void; accessReady?: boolean }) {
+export default function PatientWorkspace({ api, onDenied, accessGeneration = 0 }: { api: ProfessionalApi; onDenied: () => void; accessGeneration?: number }) {
   const view = useWorkspaceView(patientViews, 'home');
   const selectedId = useWorkspaceSearchParam('psychologist');
   const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null);
@@ -34,7 +34,8 @@ export default function PatientWorkspace({ api, onDenied, accessReady = true }: 
   const ask = useConfirmedAction(), snackbar = useSnackbar(), expertName = useRef<Record<string, string>>({});
   if (selectedExpert) expertName.current[selectedExpert.id] = selectedExpert.display_name;
   const [verifiedApi, setVerifiedApi] = useState<ProfessionalApi | null>(null), [verifying, setVerifying] = useState(true), [ended, setEnded] = useState(false), [required, setRequired] = useState(false);
-  const confirmed = accessReady && verifiedApi === api && !verifying;
+  // Confirmed after the first successful capabilities check; later re-checks run in the background (batch 5).
+  const confirmed = verifiedApi === api && (!verifying || !!previousAccess.current);
   const current = (client: ProfessionalApi, revision: number) => alive.current && currentApi.current === client && epoch.current === revision;
   const replaceHome = () => {
     const url = new URL(window.location.href); url.searchParams.set('view', 'home'); url.hash = '';
@@ -87,9 +88,9 @@ export default function PatientWorkspace({ api, onDenied, accessReady = true }: 
     alive.current = true;
     const fragment = new URLSearchParams(window.location.hash.slice(1)).get('invite');
     if (fragment) { setInvite(fragment); window.history.replaceState(null, '', window.location.pathname); window.dispatchEvent(new PopStateEvent('popstate')); }
-    if (accessReady) void refresh().catch(accessFailure);
+    void refresh().catch(accessFailure);
     return () => { alive.current = false; epoch.current++; };
-  }, [api, accessReady]);
+  }, [api, accessGeneration]);
   const run = async (action: () => Promise<void>) => { if (working.current || !confirmed) return; working.current = true; setBusy(true); setError(''); try { await action(); } catch (e) { failure(e); } finally { working.current = false; if (alive.current) setBusy(false); } };
   const patient = !!caps && hasPatientAccess(caps);
   const previousMode = useRef<boolean | null>(null);
@@ -111,7 +112,7 @@ export default function PatientWorkspace({ api, onDenied, accessReady = true }: 
     {confirmed && ended && <p role="status" className="professional-question">Your previous care relationship has ended. You can continue using KOI Care to find a psychologist.</p>}
     {confirmed && required && !patient && <p role="status">Active care relationship required. Find a psychologist or accept a practice invitation to access patient tools.</p>}
     {detail && <div hidden={view !== 'questionnaires' || !confirmed} className="professional-stack">
-      {'attempt' in detail ? <QuestionnaireRunner key={detail.attempt.id} api={api} initial={detail} paused={!confirmed} onDenied={() => { setDetail(null); void refresh().catch(accessFailure); }} onClose={() => { setDetail(null); void load().catch(failure); }} /> : <NeoCard className="professional-card"><h2>Questionnaire submitted</h2><p>Your responses were received on {new Date(detail.acknowledgement.submitted_at).toLocaleString()}.</p><NeoButton onClick={() => setDetail(null)}>Back to assignments</NeoButton></NeoCard>}
+      {'attempt' in detail ? <QuestionnaireRunner key={detail.attempt.id} api={api} initial={detail} paused={!confirmed} onDenied={() => { setDetail(null); const locked = () => setError('This questionnaire was locked because the server refused access (your care relationship or this assignment changed). Answers not yet saved were not kept.'); locked(); void refresh().then(locked, accessFailure); }} onClose={() => { setDetail(null); void load().catch(failure); }} /> : <NeoCard className="professional-card"><h2>Questionnaire submitted</h2><p>Your responses were received on {new Date(detail.acknowledgement.submitted_at).toLocaleString()}.</p><NeoButton onClick={() => setDetail(null)}>Back to assignments</NeoButton></NeoCard>}
     </div>}
     {confirmed && view === 'home' && (patient ? <div className="professional-grid">
       <NeoCard className="professional-card"><h2>Your care is active</h2>{caps.active_patient_relationships.map(r => <div className="professional-question" key={r.relationship_id}><p><strong>Connected psychologist</strong></p><p>Psychologist account: {r.psychologist_uid}</p></div>)}<div className="care-account-actions"><CareLink variant="primary" href="/patient?view=care#care">My Psychologist</CareLink><CareLink variant="secondary" href="/patient?view=messages#messages">Open care messages</CareLink></div></NeoCard>

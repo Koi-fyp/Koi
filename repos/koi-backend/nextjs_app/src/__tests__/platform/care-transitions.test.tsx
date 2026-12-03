@@ -62,10 +62,12 @@ it('does not promote after the existing demo payment step completes', async () =
   expect(screen.getByText('General User Dashboard')).toBeVisible(); expect(screen.queryByText('Patient Dashboard')).not.toBeInTheDocument();
 });
 it('promotes automatically through the existing authorization generation without a new login', async () => {
-  const general = fixture(), patient = fixture(capabilities('a'), 'accepted');
-  mockApi.mockReturnValueOnce(general.api).mockReturnValue(patient.api);
+  // Batch 5: one API client per user; an authorization generation re-checks capabilities in the background.
+  const general = fixture();
+  mockApi.mockReturnValue(general.api);
   const view = render(<PatientApp />); await screen.findByText('General User Dashboard');
   fireEvent.click(within(navigation()).getByRole('link', { name: 'My Applications' }));
+  general.data.caps = capabilities('a'); general.data.application = application('accepted');
   mockGeneration++; view.rerender(<PatientApp />);
   await screen.findByText('Patient Dashboard');
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('My Care / Overview');
@@ -74,7 +76,8 @@ it('promotes automatically through the existing authorization generation without
   expect(screen.queryByRole('heading', { name: 'Applications' })).not.toBeInTheDocument();
   expect(within(navigation()).getAllByRole('link').filter(el => !el.closest('details')).map(el => el.textContent)).toEqual(['My Care / Overview', 'My Psychologist', 'Questionnaires', 'Messages', 'Appointments', 'Notifications', 'Account & Access']);
   expect(screen.getByText('Additional care options').closest('details')).not.toHaveAttribute('open');
-  expect(general.api.dispose).toHaveBeenCalledTimes(1);
+  expect(general.api.dispose).not.toHaveBeenCalled();
+  expect(mockApi).toHaveBeenCalledTimes(1);
   expect(window.location.search).toBe('?view=home');
 });
 it('removes revoked attempts and returns to General User while retaining accepted history', async () => {
@@ -97,19 +100,23 @@ it('removes revoked attempts and returns to General User while retaining accepte
 });
 it('retains an authorized questionnaire and unsaved text when a different relationship closes', async () => {
   window.history.replaceState(null, '', '/patient?view=questionnaires');
-  const first = fixture(capabilities('a', 'b'), 'accepted'), remaining = fixture(capabilities('a'), 'accepted');
-  mockApi.mockReturnValueOnce(first.api).mockReturnValue(remaining.api);
+  const first = fixture(capabilities('a', 'b'), 'accepted');
+  mockApi.mockReturnValue(first.api);
   const view = render(<PatientApp />);
   fireEvent.click(await screen.findByRole('button', { name: 'Resume questionnaire' }));
   fireEvent.change(await screen.findByRole('textbox', { name: 'Your response' }), { target: { value: 'Keep my unsaved response' } });
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ur' } });
+  first.data.caps = capabilities('a');
   mockGeneration++; view.rerender(<PatientApp />);
-  expect(screen.queryByRole('textbox', { name: 'Fixture Urdu question' })).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Fixture Urdu question' })).toHaveValue('Keep my unsaved response'));
+  // Batch 5: the access re-check never pauses or hides the open questionnaire.
+  expect(screen.getByRole('textbox', { name: 'Fixture Urdu question' })).toHaveValue('Keep my unsaved response');
+  expect(screen.getByRole('textbox', { name: 'Fixture Urdu question' })).toBeEnabled();
+  await waitFor(() => expect((first.api.request as jest.Mock).mock.calls.filter(([path]) => String(path).endsWith('/capabilities')).length).toBe(2));
+  expect(screen.getByRole('textbox', { name: 'Fixture Urdu question' })).toHaveValue('Keep my unsaved response');
   expect(screen.getByText('Patient Dashboard')).toBeVisible();
   expect(screen.queryByText(/Your previous care relationship has ended/)).not.toBeInTheDocument();
   expect(window.location.search).toBe('?view=questionnaires');
-  expect(first.api.dispose).toHaveBeenCalledTimes(1);
+  expect(first.api.dispose).not.toHaveBeenCalled();
 });
 it('discards an attempt for a removed relationship even if another care relationship remains', async () => {
   window.history.replaceState(null, '', '/patient?view=questionnaires');
