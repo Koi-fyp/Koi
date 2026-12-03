@@ -15,6 +15,7 @@ import { useEnvironment } from '@/contexts/EnvironmentContext';
 import FlowHost from '@/components/flows/FlowHost';
 import ConsentScreen, { useSessionConsent } from '@/components/consent/ConsentScreen';
 import EmotionChip from '@/components/emotion/EmotionChip';
+import ChatWakeNotice, { useChatHealthPing } from '@/components/chat/ChatWakeNotice';
 import { CAMERA_DISCLOSURE, useTurnAffect } from '@/components/emotion/useTurnAffect';
 
 function OfflineBanner() {
@@ -55,7 +56,8 @@ function OfflineBanner() {
 
 export default function ChatPage() {
   const environment = useEnvironment('chat');
-  const { messages, isTyping, send, sendVoice, error, blocked, serverEvents = [] } = useChat();
+  const { messages, isTyping, send, sendVoice, error, blocked, serverEvents = [], connectingSince } = useChat();
+  const healthSince = useChatHealthPing();
   const { user, loading: authLoading } = useAuth();
   const { mode } = useInputMode();
   const micOn = modeUsesMic(mode), cameraMode = modeUsesCamera(mode);
@@ -104,6 +106,7 @@ export default function ChatPage() {
         </ConversationProductControls>
         </div>
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
+        <ChatWakeNotice since={connectingSince ?? healthSince} style={{ padding: '0 16px' }} />
         <MessageList messages={messages} isTyping={isTyping} />
         <FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />
         <InputBar onSend={(text) => send(text, emotion.affectForText(text))} disabled={isTyping || blocked} inputRef={inputRef}

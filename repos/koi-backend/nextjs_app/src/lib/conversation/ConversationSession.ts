@@ -1,4 +1,4 @@
-import { createChatRequest, parseChatResponse, chatErrorMessage, type ChatAdapter, type ChatServerEvent, type CompanionState, type ExerciseClientEvent, type CrisisPath } from './chatContract';
+import { createChatRequest, parseChatResponse, chatErrorMessage, isRetryableChatError, BUSY_RETRY_MESSAGE, type ChatAdapter, type ChatServerEvent, type CompanionState, type ExerciseClientEvent, type CrisisPath } from './chatContract';
 import type { ConversationState } from '../../components/avatar/VRMAvatarController';
 import type { UserAffect } from '../emotion/userAffect';
 export interface SessionMessage {
@@ -14,7 +14,11 @@ export interface SessionSnapshot {
   clientEventPending: ExerciseClientEvent | null;
   policyPathPending: CrisisPath | null;
   serverEvents: Array<{ id: number; event: ChatServerEvent }>;
+  /** Epoch ms when the current turn started waiting for its first server event (null otherwise): drives "waking up". */
+  connectingSince?: number | null;
 }
+/** Pause before the single automatic retry of a turn that failed before any server event (batch 5). */
+export const RETRY_DELAY_MS = 2000;
 /** Single conversation source of truth; no auth, storage, media, timers or backend selection. */
 export class ConversationSession {
   private snapshot: SessionSnapshot;
@@ -108,17 +112,22 @@ export class ConversationSession {
     const userMessageId = crypto.randomUUID(), assistantMessageId = crypto.randomUUID();
     const user: SessionMessage = { id: userMessageId, conversationId: this.conversationId, sender: 'user', content: request.message, timestamp: new Date(), status: 'pending', ...(audio ? { input: 'voice' as const } : {}) };
     const assistant: SessionMessage = { id: assistantMessageId, conversationId: this.conversationId, sender: 'ai', content: '', timestamp: new Date(), status: 'pending' };
-    this.patch({ messages: [...this.snapshot.messages, user, assistant], pending: true, error: null, subtitle: 'Connecting to KOI…', conversationState: 'thinking' });
+    this.patch({ messages: [...this.snapshot.messages, user, assistant], pending: true, error: null, subtitle: 'Connecting to KOI…', conversationState: 'thinking', connectingSince: Date.now() });
+    let eventSeen = false;
+    const stale = () => abort.signal.aborted || version !== this.version || !this.active || this.disposed;
     try {
       if (affect) {
         const userAffect = await affect.catch(() => undefined);
         if (abort.signal.aborted || version !== this.version || !this.active || this.disposed) return;
         if (userAffect) Object.assign(request, { user_affect: userAffect });
       }
-      const result = parseChatResponse(await this.adapter.send(request, {
+      // One automatic retry when the turn failed before ANY server event (cold start, 429/502/503/504, network,
+      // timeout): the server never saw a completed turn, so resending is safe (batch 5).
+      const attempt = () => this.adapter.send(request, {
         signal: abort.signal, userMessageId, assistantMessageId,
         onEvent: (event) => {
           if (abort.signal.aborted || version !== this.version || !this.active || this.disposed) return;
+          if (!eventSeen) { eventSeen = true; this.patch({ connectingSince: null }); }
           const dispatch = (next: ChatServerEvent) => {
             if (next.event === 'transcript' && audio) this.patch({
               messages: this.snapshot.messages.map((message) => message.id === userMessageId ? { ...message, content: next.data.text } : message),
@@ -159,7 +168,16 @@ export class ConversationSession {
           }
           dispatch(event);
         },
-      }));
+      });
+      let raw;
+      try { raw = await attempt(); } catch (first) {
+        if (stale() || eventSeen || !isRetryableChatError(first)) throw first;
+        this.patch({ subtitle: BUSY_RETRY_MESSAGE });
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+        if (stale()) return;
+        raw = await attempt();
+      }
+      const result = parseChatResponse(raw);
       if (abort.signal.aborted || version !== this.version || !this.active || this.disposed) return;
       const finalized = this.snapshot.messages.map((message) => message.id === userMessageId
         ? { ...message, status: 'completed' as const }
@@ -172,16 +190,16 @@ export class ConversationSession {
       });
       this.patch({ messages: finalized,
         companion: result.companion_state, subtitle: result.reply, latencyMs: result.latency_ms,
-        pending: false, conversationState: 'speaking' }); // Visual response display only; no audio.
+        pending: false, conversationState: 'speaking', connectingSince: null }); // Visual response display only; no audio.
     } catch (error) {
       if (version !== this.version || !this.active || this.disposed || abort.signal.aborted) return;
       this.patch({ messages: this.snapshot.messages.filter((message) => message.id !== assistantMessageId).map((message) => message.id === userMessageId ? { ...message, status: 'failed' as const } : message),
-        pending: false, subtitle: '', error: chatErrorMessage(error), conversationState: 'idle', companion: { emotion: 'neutral', intensity: 0 } });
+        pending: false, subtitle: '', error: chatErrorMessage(error), conversationState: 'idle', companion: { emotion: 'neutral', intensity: 0 }, connectingSince: null });
     } finally { if (version === this.version) this.abort = null; }
   }
   cancel() {
     this.version++; this.abort?.abort(); this.abort = null;
-    if (this.snapshot.pending) this.patch({ pending: false, subtitle: '', conversationState: 'idle', companion: { emotion: 'neutral', intensity: 0 }, messages: this.snapshot.messages.filter((message) => !(message.sender === 'ai' && message.status === 'pending')).map((message) => message.status === 'pending' ? { ...message, status: 'cancelled' as const } : message) });
+    if (this.snapshot.pending) this.patch({ pending: false, connectingSince: null, subtitle: '', conversationState: 'idle', companion: { emotion: 'neutral', intensity: 0 }, messages: this.snapshot.messages.filter((message) => !(message.sender === 'ai' && message.status === 'pending')).map((message) => message.status === 'pending' ? { ...message, status: 'cancelled' as const } : message) });
   }
   dispose() { if (this.disposed) return; this.deactivate(); this.snapshot = { ...this.snapshot, messages: [], subtitle: '', serverEvents: [], exerciseState: null, clientEventPending: null, policyPathPending: null, error: null, companion: { emotion: 'neutral', intensity: 0 } }; this.consumedUiEvents.clear(); this.resolvedHandoffKeys.clear(); this.disposed = true; this.listeners.clear(); }
 }

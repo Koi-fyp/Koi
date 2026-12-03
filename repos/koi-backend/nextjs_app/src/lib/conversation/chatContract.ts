@@ -153,7 +153,15 @@ export function parseRiskResult(raw: unknown): RiskResult | null {
     ...(intervention_content ? { intervention_content } : {}),
     model: { version: modelCandidate.version, calibrated: modelCandidate.calibrated } };
 }
+/** Shown on 429/503/timeouts (batch 5): the service is up but busy or still starting. */
+export const BUSY_MESSAGE = 'KOI is busy, one moment. Please try again in a few seconds.';
+export const BUSY_RETRY_MESSAGE = 'KOI is busy, one moment…';
+const RETRY_STATUSES = new Set([429, 502, 503, 504]);
+export function isRetryableChatError(error: unknown): boolean {
+  return error instanceof ChatError && (error.code === 'network' || error.code === 'timeout' || (error.code === 'http' && RETRY_STATUSES.has(error.status ?? 0)));
+}
 export function chatErrorMessage(error: unknown): string {
+  if (error instanceof ChatError && (error.code === 'timeout' || (error.code === 'http' && [429, 503].includes(error.status ?? 0)))) return BUSY_MESSAGE;
   if (error instanceof ChatError) return error.message;
   return 'The message could not be completed. Please try again.';
 }

@@ -19,8 +19,9 @@ import styles from '@/components/companion/CompanionScene.module.css';
 import type { ChatServerEvent } from '@/lib/conversation/chatContract';
 import BreathingActivityBridge from '@/components/progress/BreathingActivityBridge';
 import ConversationProductControls from '@/components/chat/ConversationProductControls';
-import { useSessionConsent } from '@/components/consent/ConsentScreen';
+import ConsentScreen, { useSessionConsent } from '@/components/consent/ConsentScreen';
 import EmotionChip from '@/components/emotion/EmotionChip';
+import ChatWakeNotice, { useChatHealthPing } from '@/components/chat/ChatWakeNotice';
 import { CAMERA_DISCLOSURE, useTurnAffect } from '@/components/emotion/useTurnAffect';
 /** A crisis handoff or a high-risk result pauses the camera until the turn is resolved. */
 const crisisActive = (events: ReadonlyArray<{ event: ChatServerEvent }>) => events.some(({ event }) => event.event === 'handoff'
@@ -47,6 +48,7 @@ export default function AuthenticatedCompanionChat() {
   useEffect(() => { setCameraVisible(true); }, [mode]);
   // Emotion in the background (batch 5): same hook and chip as the chat page; the conversation itself is unchanged.
   const consent = useSessionConsent();
+  const healthSince = useChatHealthPing();
   const getToken = useCallback(() => user!.getIdToken(), [user]);
   const emotion = useTurnAffect({ cameraOn: cameraMode && cameraVisible, consent, crisis: crisisActive(chat.serverEvents), getToken: user ? getToken : null });
   const leave = () => router.push('/chat');
@@ -60,7 +62,7 @@ export default function AuthenticatedCompanionChat() {
         : !avatarEnabled ? 'Text-only mode: the avatar is unavailable.'
           : emotion.cameraAnalysis && micOn ? CAMERA_DISCLOSURE : cameraMode ? 'Your camera view stays on this device.' : '';
   const inputHint = micOn ? 'Tap the mic to talk, or type. Your recording is sent to KOI for transcription and is not stored.' : 'Typing mode. Choose Audio in Mode to talk with your microphone.';
-  return <BreathingActivityBridge><CompanionScene companionName={companionName} modelUrl={avatarReady ? selected?.modelUrl ?? undefined : undefined}
+  return <BreathingActivityBridge><ConsentScreen /><CompanionScene companionName={companionName} modelUrl={avatarReady ? selected?.modelUrl ?? undefined : undefined}
     backLabel="Back to chat" avatarEnabled={avatarReady && avatarEnabled} onAvatarFailure={() => setAvatarEnabled(false)} viewportOffset={66}
     emotion={chat.currentEmotion} emotionIntensity={chat.currentIntensity} conversationState={chat.conversationState}
     consumeUiEvent={chat.session.consumeUiEvent} isHandoffResolved={chat.session.isHandoffResolved}
@@ -74,7 +76,7 @@ export default function AuthenticatedCompanionChat() {
     subtitle={chat.subtitle || 'Start a text conversation with KOI.'} subtitleUpdating={chat.pending} onBack={leave} onEnd={end}
     actions={<><ConversationProductControls preferenceState={avatarPreference} pending={chat.pending} style={{ padding: '0 4px 4px' }} />
       <EmotionChip view={emotion.view} signals={emotion.signals} style={{ padding: '0 4px 4px' }} /></>}
-    notice={<>{noticeText}
+    notice={<><ChatWakeNotice since={chat.connectingSince ?? healthSince} />{noticeText}
       {avatarReady && !avatarEnabled && <> <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => setAvatarEnabled(true)}>Retry avatar</button></>}
       {(avatarUnavailable || legacyFox) && <> <Link href="/onboarding" className="neo-btn-secondary neo-btn-sm">Review companion selection</Link></>}</>}
     micControl={micOn ? <MicButton key={user?.uid} className={styles.callButton} disabled={chat.pending || chat.blocked} onStart={emotion.onMicStart} onDiscard={emotion.onMicDiscard}
