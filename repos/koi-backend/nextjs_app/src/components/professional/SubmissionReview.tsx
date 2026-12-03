@@ -14,6 +14,7 @@ import QuestionFields from '@/components/patient/QuestionFields';
 import AiFeedbackPanel from './AiFeedbackPanel';
 import { ACTION_FAILED, useConfirm, useSnackbar } from '@/components/ui/feedback';
 import { answerText, evaluationStateText, evidenceCoverage, parseInterpretation } from '@/lib/platform/interpretation';
+import { EVALUATION_POLL_MAX_BACKOFF_MS, evaluationPollMs } from '@/lib/platform/poll-config';
 
 const decisionNames: Record<ReviewDecision, string> = { approve: 'Approved', reject: 'Rejected', feedback: 'Feedback recorded' };
 const decisionVerbs: Record<ReviewDecision, string> = { approve: 'approve', reject: 'reject', feedback: 'feedback' };
@@ -42,6 +43,27 @@ export default function SubmissionReview({ id, api, onError }: { id: string; api
   };
   const loadFailure = (error: unknown) => { if (alive.current) { setLoadError(true); onError(error); } };
   useEffect(() => { alive.current = true; void load().catch(loadFailure); return () => { alive.current = false; }; }, [id, api]);
+  // Auto-refresh while the AI job is pending: re-read the workspace only (no history reload), pause while the tab is
+  // hidden, back off on errors, stop once the job is completed/failed or the view unmounts.
+  const jobState = value?.job.state, pending = jobState === 'queued' || jobState === 'claimed';
+  useEffect(() => {
+    if (!pending) return;
+    let stopped = false, delay = evaluationPollMs(), timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      if (stopped) return;
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+        try {
+          const result = await api.request<SubmissionWorkspace>(`/api/v1/professional/submissions/${id}/workspace`);
+          if (stopped || !alive.current) return;
+          setValue(old => old && old.job.state === result.job.state && old.job.updated_at === result.job.updated_at && old.review_revision === result.review_revision ? old : result);
+          delay = evaluationPollMs();
+        } catch { delay = Math.min(delay * 2, EVALUATION_POLL_MAX_BACKOFF_MS); }
+      }
+      if (!stopped) timer = setTimeout(() => void tick(), delay);
+    };
+    timer = setTimeout(() => void tick(), delay);
+    return () => { stopped = true; if (timer) clearTimeout(timer); };
+  }, [id, api, pending]);
   if (!value && loadError) return <NeoCard className="professional-card"><p role="alert">The submission could not be loaded. Your access or the service may have changed.</p><NeoButton onClick={() => void load().catch(loadFailure)}>Retry submission</NeoButton></NeoCard>;
   if (!value) return <p role="status"><span className="neo-spinner" aria-hidden="true" />Loading protected submission...</p>;
   const decide = async (decision: ReviewDecision) => {
@@ -83,7 +105,7 @@ export default function SubmissionReview({ id, api, onError }: { id: string; api
 
     <section id={sectionId('evaluation')} tabIndex={-1} className="care-review-section" aria-labelledby={sectionId('evaluation-heading')}>
       <div className="professional-row professional-between"><h3 id={sectionId('evaluation-heading')}>AI evaluation and evidence</h3><span className="care-ai-label">AI-generated · expert review required</span></div>
-      <div className="professional-row professional-between"><p role="status"><span className="professional-badge">{state.label}</span></p><NeoButton variant="ghost" disabled={busy} onClick={refreshEvaluation}>Refresh evaluation</NeoButton></div>
+      <div className="professional-row professional-between"><p role="status"><span className="professional-badge">{state.label}</span>{pending && <span className="professional-muted"> Checking for updates automatically.</span>}</p><NeoButton variant="ghost" disabled={busy} onClick={refreshEvaluation}>Refresh evaluation</NeoButton></div>
       <p>{state.detail}</p>
       <p className="care-review-message">A pending or unavailable AI evaluation does not prevent manual review of the original answers. Enter your own conclusion below to use the existing review actions.</p>
       <div className="care-analytics-grid"><div className="care-tile"><span className="care-tile-label">Answers cited by the AI</span><strong className="care-tile-value">{coverage.total ? `${coverage.cited} / ${coverage.total}` : 'No answers'}</strong><span className="professional-muted">Cited answers out of the answers submitted</span></div></div>
