@@ -459,3 +459,6 @@ public/audio/
 .env
 .env.local
 .env.development.local
+
+# go_live.bat run folders (audit, rules evidence); never commit
+.private/
