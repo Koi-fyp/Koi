@@ -24,20 +24,27 @@ const ROWS: Record<string, object[]> = {
   milestoneReceipts: [{ id: 'z', owner_uid: 'synthetic', milestone: 5 }],
 };
 
-it.each([1, 2, 3])('upgrading a v%i database to v4 keeps every existing row and adds an empty archive', async version => {
+it.each([1, 2, 3, 4, 5])('upgrading a v%i database with v5 keeps every existing row and adds an empty archive', async version => {
   db.close(); await Dexie.delete('KoiDB');
   const old = new Dexie('KoiDB');
   old.version(1).stores(V1);
   if (version >= 2) old.version(2).stores(V2);
   if (version >= 3) old.version(3).stores(V3);
+  if (version >= 4) old.version(4).stores({ conversationArchive: '&[uid+conversationId], uid, archivedAt' });
+  if (version >= 5) old.version(5).stores({ privateItems: '&id, uid, kind, createdAt', keyMigrations: 'uid' });
   await old.open();
+  if (version === 5) {
+    await old.table('privateItems').add({ id: 'legacy-task', uid: 'synthetic', kind: 'task', ciphertext: 'preserve-verbatim', createdAt: new Date() });
+    await old.table('keyMigrations').add({ uid: 'synthetic', id: 'phase-one', phase: 'prepared', recovery: 'preserve-verbatim' });
+  }
   const present = old.tables.map(table => table.name);
-  for (const name of present) await old.table(name).bulkPut(ROWS[name]);
+  for (const name of present) if (ROWS[name]) await old.table(name).bulkPut(ROWS[name]);
   const before: Record<string, unknown[]> = {};
   for (const name of present) before[name] = await old.table(name).toArray();
   old.close();
   await db.open();
-  expect(db.verno).toBe(4);
+  expect(db.verno).toBe(5);
+  expect(await db.privateItems.count()).toBe(version === 5 ? 1 : 0);
   expect(await db.conversationArchive.count()).toBe(0);
   for (const name of present) expect(await db.table(name).toArray()).toEqual(before[name]);
   db.close();

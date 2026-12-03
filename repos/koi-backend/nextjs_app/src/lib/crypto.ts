@@ -145,7 +145,7 @@ export async function encrypt(
   ].join(":");
 }
 
-export async function decrypt(payload: string, secret: string): Promise<string> {
+export async function decrypt(payload: string, secret: string, keyForSalt = deriveKey): Promise<string> {
   const parts = payload.split(":");
   if (parts.length !== 5) {
     throw new Error(
@@ -162,7 +162,7 @@ export async function decrypt(payload: string, secret: string): Promise<string> 
     throw new Error(`Unsupported KDF label: "${kdf}" (expected "${KDF_LABEL}")`);
   }
 
-  const key = await deriveKey(secret, saltB64);
+  const key = await keyForSalt(secret, saltB64);
   const nonce = base64ToBuf(nonceB64);
   const ciphertextWithMac = base64ToBuf(ciphertextB64);
 
@@ -173,6 +173,18 @@ export async function decrypt(payload: string, secret: string): Promise<string> 
   );
 
   return new TextDecoder().decode(plaintextBuf);
+}
+
+/** A read owns this one-entry cache. Older ciphertext salts still work. */
+export function cacheReadKey(): typeof deriveKey {
+  let last: { secret: string; salt: string; key: Promise<CryptoKey> } | undefined;
+  return (secret, salt) => {
+    if (last?.secret === secret && last.salt === salt) return last.key;
+    const key = deriveKey(secret, salt);
+    last = { secret, salt, key };
+    void key.catch(() => { if (last?.key === key) last = undefined; });
+    return key;
+  };
 }
 
 // ---------- linking migration ----------

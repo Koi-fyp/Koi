@@ -18,6 +18,7 @@ import { useEnvironment, useEnvironmentObservers } from '@/contexts/EnvironmentC
 
 export interface CompanionSceneProps {
   companionName: string;
+  activityScopeId?: string;
   modelUrl?: string;
   emotion?: KoiEmotion;
   emotionIntensity?: number;
@@ -56,7 +57,7 @@ export interface CompanionSceneProps {
   /** Local camera self-view, shown over a corner of the avatar stage. */
   cameraOverlay?: ReactNode;
 }
-export default function CompanionScene({ companionName, modelUrl, messages, subtitle, subtitleLanguage,
+export default function CompanionScene({ companionName, activityScopeId, modelUrl, messages, subtitle, subtitleLanguage,
   subtitleUpdating, onBack, onEnd, notice, actions, transcriptNotice, settings, emotion, emotionIntensity, conversationState, exposeController, composer, avatarEnabled = true, onAvatarFailure, viewportOffset = 0, backLabel, speechSource, onAvatarReady, serverEvents, onExerciseRequest, onQueueClientEvent, exerciseControlsDisabled, onCrisisResolution, crisisIntervention, consumeUiEvent, isHandoffResolved, voiceControl, micControl, cameraControl, cameraOverlay }: CompanionSceneProps) {
   const [textOpen, setTextOpen] = useState(false);
   const environment = useEnvironment('call');
@@ -86,7 +87,7 @@ export default function CompanionScene({ companionName, modelUrl, messages, subt
     return () => environmentObservers?.dialog(false);
   }, [environmentObservers, dialogOpen]);
   useEffect(() => { if (serverEvents?.length === 0) setCrisisSelectionQueued(false); }, [serverEvents]);
-  return <main className={`${styles.scene} environment-background`} data-environment={environment.mood} style={{ backgroundColor: environment.backgroundColor, ...(viewportOffset ? { height: `calc(100dvh - ${viewportOffset}px)` } : {}) }} onKeyDown={(event) => {
+  return <main className={`${styles.scene} environment-background`} data-environment={environment.mood} style={{ backgroundColor: environment.backgroundColor, ...(viewportOffset ? { height: `calc(100dvh - var(--koi-nav-height, ${viewportOffset}px))` } : {}) }} onKeyDown={(event) => {
     if (event.key === 'Escape') { if (textOpen) closeText(); setSettingsOpen(false); }
   }}>
     {/* The avatar owns ~70% of the height; every other control lives in the scrollable panel below. */}
@@ -108,7 +109,7 @@ export default function CompanionScene({ companionName, modelUrl, messages, subt
       {composer}
       <ConversationControls textOpen={textOpen || !avatarEnabled} textLocked={!avatarEnabled} toggleRef={toggleRef} onToggleText={() => setTextOpen((open) => !open)} onEnd={onEnd} voiceControl={voiceControl}
         micControl={micControl} cameraControl={cameraControl} />
-      {serverEvents && onExerciseRequest && onQueueClientEvent && <ExerciseDirector consumeEvent={consumeUiEvent} events={serverEvents} disabled={exerciseControlsDisabled} interruptKey={handoffEventId ?? 0}
+      {serverEvents && onExerciseRequest && onQueueClientEvent && <ExerciseDirector activityScopeId={activityScopeId} consumeEvent={consumeUiEvent} events={serverEvents} disabled={exerciseControlsDisabled} interruptKey={handoffEventId ?? 0}
         onRequest={onExerciseRequest} onQueueClientEvent={onQueueClientEvent} onActivityChange={environmentObservers?.breathing} />}
       {notice && <div className={styles.notice}>{notice}</div>}
     </section>

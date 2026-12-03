@@ -12,6 +12,7 @@ import MicButton from '@/components/voice/MicButton';
 import CameraPip from '@/components/camera/CameraPip';
 import ConversationProductControls from '@/components/chat/ConversationProductControls';
 import { useEnvironment } from '@/contexts/EnvironmentContext';
+import TaskFlowBridge from '@/components/activities/TaskFlowBridge';
 import FlowHost from '@/components/flows/FlowHost';
 import ConsentScreen, { useSessionConsent } from '@/components/consent/ConsentScreen';
 import ChatEmotionPanel from '@/components/emotion/ChatEmotionPanel';
@@ -105,6 +106,7 @@ export default function ChatPage() {
         </div>
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
         <MessageList messages={messages} isTyping={isTyping} />
+        <TaskFlowBridge disabled={isTyping || blocked || crisis || !consent} />
         <FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />
         <InputBar onSend={emotion.wrapSend(send)} disabled={isTyping || blocked} inputRef={inputRef}
           extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onRecorded={(audio) => { void emotion.wrapSendVoice(sendVoice)(audio); }} /> : undefined} />

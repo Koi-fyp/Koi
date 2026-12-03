@@ -79,7 +79,13 @@ export interface ConversationRecord {
 export interface ConversationArchiveRecord extends ConversationRecord {
   archivedAt: Date;
 }
+export interface PrivateItemRecord {
+  id: string; uid: string; kind: 'task' | 'go_to' | 'plan'; ciphertext: string; createdAt: Date;
+}
+export interface KeyMigrationRecord { uid: string; id: string; phase: 'prepared' | 'applied'; recovery: string; }
 export class KoiDatabase extends Dexie {
+  privateItems!: Table<PrivateItemRecord, string>;
+  keyMigrations!: Table<KeyMigrationRecord, string>;
   activityEvents!: Table<ActivityEventRecord, string>;
   rewardReceipts!: Table<RewardReceiptRecord, string>;
   milestoneReceipts!: Table<MilestoneReceiptRecord, string>;
@@ -107,6 +113,8 @@ export class KoiDatabase extends Dexie {
     });
     // Additive only: no existing store changes and no upgrade callback; never queued for sync.
     this.version(4).stores({ conversationArchive: '&[uid+conversationId], uid, archivedAt' });
+    // Match the earlier v5 schema exactly so existing browser databases remain readable.
+    this.version(5).stores({ privateItems: '&id, uid, kind, createdAt', keyMigrations: 'uid' });
   }
 }
 export const db = new KoiDatabase();

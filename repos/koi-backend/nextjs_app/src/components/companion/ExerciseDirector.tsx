@@ -5,6 +5,9 @@ import type { ChatServerEvent, ExerciseClientEvent } from '@/lib/conversation/ch
 import { BreathingClock, getBreathingFrame, parseBreathingPattern, type BreathingPattern } from '@/lib/conversation/exerciseContract';
 import { useBreathingResultCallback } from '@/components/progress/BreathingActivityBridge';
 import type { BreathingResult } from '@/lib/activities/breathingActivity';
+import Link from 'next/link';
+import StructuredActivity, { parseStructuredAction, type StructuredAction } from './StructuredActivity';
+import { taskActionBlocked } from '@/lib/activities/taskActionBlocked';
 import styles from './CompanionScene.module.css';
 
 type SessionEvent = { id: number; event: ChatServerEvent };
@@ -101,8 +104,9 @@ function PacedBreathingPanel({ runId, pattern, command, onComplete, onStop, regi
   </section>;
 }
 
-export default function ExerciseDirector({ events, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
+export default function ExerciseDirector({ events, activityScopeId, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
   events: SessionEvent[];
+  activityScopeId?: string;
   onBreathingResult?: (result: BreathingResult) => void;
   /** Passive presentation observer; does not control exercise or client events. */
   onActivityChange?: (active: boolean) => void;
@@ -139,6 +143,11 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
   }, [onActivityChange]);
   const [command, setCommand] = useState<BreathingCommand | null>(null);
   const [notice, setNotice] = useState('');
+  const [structured, setStructured] = useState<StructuredAction | null>(null);
+  const taskBlocked = !!interruptKey || taskActionBlocked(events);
+  const taskAccess = useRef(!taskBlocked);
+  taskAccess.current = !taskBlocked;
+  useEffect(() => { if (taskBlocked) setStructured(null); }, [taskBlocked]);
   const queueRef = useRef(onQueueClientEvent);
   queueRef.current = onQueueClientEvent;
   const mountGeneration = useRef(0);
@@ -179,6 +188,7 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
       if (consumeEvent && !consumeEvent(item.id)) continue;
       const { name, args } = item.event.data;
       if (name === 'start_breathing') {
+        setStructured(null);
         const pattern = parseBreathingPattern(args);
         if (!pattern) {
           setActiveBreathing(false);
@@ -203,13 +213,14 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
         setCommand(null);
         setNotice('The activity was stopped by KOI.');
         if (wasActive) queueRef.current('playback_stopped');
-      } else if (name === 'start_grounding' || name === 'start_plan') {
+      } else if (['start_grounding', 'start_plan', 'save_task', 'save_go_to'].includes(name)) {
+        if (taskBlocked) continue;
         if (activeBreathing.current) report('navigation');
         setActiveBreathing(false);
         setBreathing(null);
-        setNotice('This activity is not available in the current Web view yet.');
-      } else if (name === 'save_task' || name === 'save_go_to') {
-        setNotice('This action is not available in the current Web view yet.');
+        const action = parseStructuredAction(name, args, activityScopeId ? `activity-${activityScopeId}-${item.id}` : undefined);
+        setStructured(action);
+        setNotice(action ? '' : 'This activity could not be opened.');
       }
     }
   }, [events]);
@@ -221,7 +232,7 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
     setNotice('Activity stopped.');
     onQueueClientEvent('playback_stopped');
   };
-  const requestButtonsDisabled = disabled || breathing !== null;
+  const requestButtonsDisabled = disabled || breathing !== null || structured !== null || taskBlocked;
   return <section className={styles.exerciseDirector} aria-label="KOI activity controls">
     <details>
       <summary>Request an activity</summary>
@@ -232,7 +243,14 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
       </div>
       <p>KOI decides whether an activity can start. Text-only chat remains available.</p>
     </details>
-    {notice && <p className={styles.exerciseNotice} role="status">{notice}</p>}
+    {notice && <p className={styles.exerciseNotice} role="status">{notice} {notice === "Activity saved privately on this device." && <Link href="/activities">View Activities</Link>}</p>}
+    {structured && !taskBlocked && <StructuredActivity key={structured.id} action={structured}
+      allowed={() => taskAccess.current}
+      onDone={() => {
+        setStructured(null);
+        setNotice(structured.kind === 'grounding' ? 'Grounding finished.' : 'Activity saved privately on this device.');
+      }}
+      onStop={() => { setStructured(null); setNotice('Activity stopped.'); }} />}
     {breathing && <PacedBreathingPanel key={breathing.runId} runId={breathing.runId} pattern={breathing.pattern} command={command} registerMeasurement={callback => { measure.current = callback; }}
       onComplete={() => { report('completed'); setActiveBreathing(false); onQueueClientEvent('playback_done'); }} onStop={stopBreathing} />}
   </section>;

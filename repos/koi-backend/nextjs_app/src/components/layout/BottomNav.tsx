@@ -77,7 +77,7 @@ function HomeIcon({ active }: IconProps) {
 
 // Home opens the landing page on purpose (/?home=1); a bare / sends signed-in users to chat.
 const TABS = [
-  { href: '/?home=1', label: 'Home',    Icon: HomeIcon     },
+  { href: '/activities', label: 'Activities', Icon: ProgressIcon },
   { href: '/chat',     label: 'Chat',     Icon: ChatIcon     },
   { href: '/progress', label: 'Progress', Icon: ProgressIcon },
   { href: '/emotion-lab', label: 'Emotion Lab', Icon: LabIcon },
@@ -90,7 +90,7 @@ export default function BottomNav() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 px-4 py-2 environment-background" style={{ backgroundColor: pathname === '/chat' ? environment.backgroundColor : '#FFE5D9' }}>
-      <div className="max-w-6xl mx-auto flex items-center justify-between sm:justify-start bg-white border-[3px] border-black rounded-full shadow-[5px_5px_0px_0px_#06b6d4] px-1 sm:px-6 py-1 sm:py-2 gap-0 sm:gap-4">
+      <div className="max-w-6xl mx-auto grid grid-cols-4 items-center justify-items-center lg:flex lg:justify-start bg-white border-[3px] border-black rounded-3xl lg:rounded-full shadow-[5px_5px_0px_0px_#06b6d4] px-1 lg:px-6 py-1 lg:py-2 gap-0 lg:gap-4">
         {/* Logo - Left (Now Interactive) */}
         <Link
           href="/?home=1" aria-label="KOI home" className="flex items-center gap-2 flex-shrink-0 hover:opacity-80 transition-opacity"
@@ -108,14 +108,15 @@ export default function BottomNav() {
             <Link
               key={href}
               href={href}
+              aria-label={label}
               aria-current={active ? 'page' : undefined}
-              className={`flex items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-4 py-2 min-h-[44px] rounded-full font-bold text-xs sm:text-sm transition-all ${
+              className={`flex items-center justify-center gap-1 sm:gap-2 px-1 lg:px-4 py-2 min-h-[44px] rounded-full font-bold text-xs sm:text-sm transition-all ${
                 active
                   ? 'bg-black text-white border-2 border-black'
                   : 'text-gray-600 hover:text-black'
               }`}
             >
-              <span className="hidden sm:inline-flex"><Icon active={active} /></span>
+              <span aria-hidden="true" className="hidden lg:inline-flex"><Icon active={active} /></span>
               {label}
             </Link>
           );
