@@ -56,6 +56,19 @@ function FlowInputControl({ input, onAnswer, disabled }: { input: FlowInput; onA
   </form>;
 }
 
+/** Bento-style app card inside the chat thread (batch 5): visible border, title row, ✕ cancels the flow / offer. */
+function FlowCard({ title, testId, closeLabel, onClose, region = false, children }: { title: string; testId: string; closeLabel: string; onClose: () => void; region?: boolean; children: React.ReactNode }) {
+  return <div role={region ? 'region' : undefined} aria-label={region ? title : undefined} data-testid={testId} className="flow-card mx-4 my-2"
+    style={{ background: '#fff', border: '2.5px solid #000', borderRadius: 16, boxShadow: '4px 4px 0 #000', overflow: 'hidden', animation: 'koi-fade-in 180ms ease' }}>
+    <div className="flex items-center justify-between px-4 py-2" style={{ borderBottom: '2px solid #000', background: '#FFE5D9' }}>
+      <strong className="text-sm">{title}</strong>
+      <button type="button" aria-label={closeLabel} title={closeLabel} onClick={onClose}
+        style={{ width: 32, height: 32, borderRadius: 999, border: '2px solid #000', background: '#fff', fontWeight: 800, lineHeight: 1 }}>✕</button>
+    </div>
+    <div className="py-2">{children}</div>
+  </div>;
+}
+
 const noSubscribe = () => () => {};
 const IDLE = { session: null, messages: [], serverEvents: [], policyPathPending: null, pending: false, hasUnresolvedHandoff: false } as const;
 const noSession = (): SessionSnapshot | null => null;
@@ -124,7 +137,7 @@ export default function FlowHost({ companion = null }: { companion?: string | nu
   const active = snap.active;
   const crisis = snap.crisis !== 'closed';
 
-  return <section aria-label="Guided exercises" data-testid="flow-host" className="w-full max-w-[56rem] mx-auto" style={{ maxHeight: '45%', overflowY: 'auto', flex: '0 1 auto' }}>
+  return <section aria-label="Guided exercises" data-testid="flow-host" className="w-full max-w-[56rem] mx-auto">
     <CrisisHandoffDialog open={snap.crisis === 'open'} content={risk?.event === 'risk' ? riskInterventionForDisplay(risk.data) : undefined} footer={<CrisisReferral />}
       onChoose={path => { session.queueCrisisPath(path, handoff); flowEngine.markCrisisPathQueued(); }} />
     {snap.crisis === 'path-queued' && <p role="status" className="px-4 py-1 text-sm font-bold">Your safety choice will be sent with your next message. Exercises stay closed until then.</p>}
@@ -134,25 +147,22 @@ export default function FlowHost({ companion = null }: { companion?: string | nu
       <div className="px-4 pb-1"><button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => flowEngine.dismissFinished()}>Close {snap.finished.title}</button></div>
     </div>}
 
-    {!crisis && !active && snap.offers.map(o => <div key={o.flowId} data-testid={`flow-offer-${o.flowId}`}>
+    {!crisis && !active && snap.offers.map(o => <FlowCard key={o.flowId} title={o.title} testId={`flow-offer-${o.flowId}`} closeLabel={`Not now: ${o.title}`} onClose={() => flowEngine.dismissOffer(o.flowId)}>
       <Bubble turn={{ from: 'koi', text: o.line }} speak={speak && (() => speak(o.line))} />
       <div className="koi-action-row px-4 pb-1">
         <button type="button" className="neo-btn-primary neo-btn-sm" onClick={() => start(o.flowId)}>Start {o.title}</button>
         <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => flowEngine.dismissOffer(o.flowId)}>Not now</button>
       </div>
-    </div>)}
+    </FlowCard>)}
 
-    {active && <div role="region" aria-label={active.title} data-testid={`flow-active-${active.run.flowId}`}>
+    {active && <FlowCard title={active.title} region testId={`flow-active-${active.run.flowId}`} closeLabel="Cancel exercise" onClose={() => flowEngine.cancelActive()}>
       {active.run.turns.map(t => <Bubble key={t.id} turn={t} speak={t.from === 'koi' && speak ? () => speak(t.text) : undefined} />)}
       <div className="px-4 py-2 grid gap-2">
         {active.error && <p role="alert" className="text-sm font-bold">{active.error}</p>}
         <FlowInputControl input={active.input} disabled={crisis} onAnswer={v => { flowEngine.answer(v); }} />
-        <div className="koi-action-row">
-          {active.resumable && <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => flowEngine.pauseActive()}>Save and stop</button>}
-          <button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => flowEngine.cancelActive()}>Cancel exercise</button>
-        </div>
+        {active.resumable && <div className="koi-action-row"><button type="button" className="neo-btn-secondary neo-btn-sm" onClick={() => flowEngine.pauseActive()}>Save and stop</button></div>}
       </div>
-    </div>}
+    </FlowCard>}
 
     {!active && menu.length > 0 && <div className="koi-action-row px-4 py-1" role="group" aria-label="Exercises">
       {menu.map(f => <button key={f.id} type="button" className="neo-btn-secondary neo-btn-sm" disabled={crisis || snap.persistence === 'none'} onClick={() => start(f.id)}>

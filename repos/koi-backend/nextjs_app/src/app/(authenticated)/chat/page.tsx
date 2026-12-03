@@ -107,8 +107,7 @@ export default function ChatPage() {
         </div>
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
         <ChatWakeNotice since={connectingSince ?? healthSince} style={{ padding: '0 16px' }} />
-        <MessageList messages={messages} isTyping={isTyping} />
-        <FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />
+        <MessageList messages={messages} isTyping={isTyping} footer={<FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />} />
         <InputBar onSend={(text) => send(text, emotion.affectForText(text))} disabled={isTyping || blocked} inputRef={inputRef}
           extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onStart={emotion.onMicStart} onDiscard={emotion.onMicDiscard}
             onRecorded={(audio) => { void sendVoice(audio, emotion.affectForVoice(audio)); }} /> : undefined} />

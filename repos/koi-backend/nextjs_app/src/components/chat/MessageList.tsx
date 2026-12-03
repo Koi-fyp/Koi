@@ -8,6 +8,8 @@ import HeroText from './HeroText';
 interface MessageListProps {
   readonly messages: ChatMessage[];
   readonly isTyping: boolean;
+  /** Rendered as the last item of the thread (batch 5: the guided-exercise card lives inside the chat). */
+  readonly footer?: React.ReactNode;
 }
 
 export default function MessageList(props: Readonly<MessageListProps>) {
@@ -57,6 +59,7 @@ export default function MessageList(props: Readonly<MessageListProps>) {
       })}
 
       {isTyping && <TypingIndicator />}
+      {props.footer}
 
       <div ref={bottomRef} />
     </div>
