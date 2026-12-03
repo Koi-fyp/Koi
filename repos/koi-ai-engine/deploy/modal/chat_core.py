@@ -135,8 +135,11 @@ def affect_line(affect: dict[str, Any] | None) -> str | None:
     if not labelled:
         return None
     labels = ", ".join(f"{s['modality']}: {s['label']}" for s in labelled)
-    agree = (not affect["stale"] and len(labelled) == len(affect["signals"])
-             and len({s["label"] for s in labelled}) == 1 and all(s["score"] >= AFFECT_ACK_MIN_SCORE for s in labelled))
+    # The web client compares the models' top labels by polarity (their label sets differ) and sends agree=true only
+    # when every present signal points the same way. Acknowledge only then, only when fresh, confident and not neutral.
+    agree = (affect["agree"] is True and not affect["stale"] and len(labelled) == len(affect["signals"])
+             and all(s["score"] >= AFFECT_ACK_MIN_SCORE for s in labelled)
+             and any(s["label"] != "neutral" for s in labelled))
     guidance = ("You may acknowledge this once, gently and in everyday words." if agree
                 else "Do not mention them; adjust silently.")
     return (AFFECT_PREFIX + labels + ". Use them to adjust tone, empathy and your companion_state expression. "

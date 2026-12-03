@@ -27,7 +27,10 @@ def test_golden_example_validates_and_renders_exactly_one_line():
 def test_disagreeing_or_weak_or_stale_signals_adjust_silently():
     base = GOLDEN["user_affect"]
     for change in ({"signals": [{"modality": "text", "label": "sadness", "score": 0.7},
-                                {"modality": "face", "label": "happiness", "score": 0.8}]},
+                                {"modality": "face", "label": "happiness", "score": 0.8}], "agree": False},
+                   {"agree": None},
+                   {"signals": [{"modality": "text", "label": "neutral", "score": 0.9},
+                                {"modality": "face", "label": "neutral", "score": 0.9}]},
                    {"signals": [{"modality": "text", "label": "sadness", "score": 0.55}]},
                    {"stale": True},
                    {"signals": [{"modality": "text", "label": "sadness", "score": 0.8},
