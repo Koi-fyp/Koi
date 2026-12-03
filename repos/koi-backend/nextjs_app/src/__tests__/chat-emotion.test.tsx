@@ -62,7 +62,7 @@ describe('useChatEmotion', () => {
     await waitFor(() => expect(analyze).toHaveBeenCalled());
     expect((analyze.mock.calls[0] as any)[2].text).toBe('hello');
     expect((analyze.mock.calls[0] as any)[2].video).toBeInstanceOf(Blob);
-    expect(analyze.mock.calls[0][1]).toBe('tok');
+    expect((analyze.mock.calls[0] as any)[1]).toBe('tok');
     expect(h.current.view.kind).toBe('pending');
     await act(async () => { release(); await flush(); });
     expect(h.current.view.kind).toBe('result');
