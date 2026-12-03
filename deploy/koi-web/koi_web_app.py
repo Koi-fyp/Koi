@@ -35,8 +35,8 @@ PORT = 3000
 # public-build.json (go_live.bat passes them as overrides); deploy refuses if they are missing or different.
 EXHIBIT_PUBLIC_POLL = {
     "NEXT_PUBLIC_KOI_PLATFORM_NAV_POLL_MS": "60000",
-    "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS": "20000",
-    "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS": "120000",
+    "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS": "4000",     # batch 5: count-only head poll (~2 reads), ~1,800 reads/h
+    "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS": "30000",
 }
 EXHIBIT_ACCESS_POLL_MS = "60000"                    # server-side access re-check (runtime, not inlined)
 
