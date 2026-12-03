@@ -160,9 +160,10 @@ class FfmpegMedia:
         seconds = self._duration(path)
         if seconds > max_seconds:
             return [], seconds
-        fps = max(n / seconds, 0.5) if seconds > 0 else 2
+        # ~1 frame per second across the whole clip, at most n (60) frames (batch 5; was 8 uniform frames).
+        fps = min(1.0, n / seconds) if seconds > 0 else 1.0
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-t", str(max_seconds),
-                        "-vf", f"fps={fps:.4f},scale='min(960,iw)':-2", "-frames:v", str(n * 4),
+                        "-vf", f"fps={fps:.4f},scale='min(960,iw)':-2", "-frames:v", str(n + 1),
                         os.path.join(workdir, "f_%04d.png")], capture_output=True, timeout=90)
         files = sorted(glob.glob(os.path.join(workdir, "f_*.png")))
         if len(files) > n:
@@ -177,7 +178,7 @@ class FfmpegMedia:
 
 # ---------------------------------------------------------------- Modal class
 @app.cls(image=image, gpu="T4", cpu=2, memory=6144, secrets=secrets, min_containers=MIN_CONTAINERS,
-         scaledown_window=300, timeout=180)
+         max_containers=2, scaledown_window=300, timeout=180)
 @modal.concurrent(max_inputs=4)
 class Emotion:
     @modal.enter()

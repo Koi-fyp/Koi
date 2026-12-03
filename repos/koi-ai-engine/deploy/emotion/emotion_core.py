@@ -9,6 +9,9 @@ Contract (POST /api/v1/analyze, multipart/form-data; fields text, audio, video):
   - No fusion: there is no combined score or label across modalities.
   - Video with no detectable face is status "no_face" with emotions null. It is NOT neutral.
   - Audio with no recognisable speech is status "no_speech" for the transcript part; the voice-tone part still runs.
+  - Optional form field `transcript` (only with audio, batch 5): the caller already has the transcript (the chat
+    server's ASR), so Whisper is skipped and the text models run on it; transcript.source is "client".
+  - Video: face frames are sampled across the WHOLE clip at about 1 frame per second, at most 60 frames.
 Privacy: uploads are written to a private temporary directory that is removed after every request (success or
 failure). Content (text, transcript, media) is never logged; logs carry only sizes, counts, timings and error codes.
 """
@@ -36,7 +39,7 @@ class Limits:
     max_audio_seconds: float = 60.0
     max_video_seconds: float = 60.0
     min_audio_seconds: float = 0.5
-    video_frames: int = 8                 # frames sampled uniformly across the clip
+    video_frames: int = 60                # max frames; sampled ~1/s across the whole clip (batch 5; was 8)
     top_k: int = 5                        # top go_emotions labels returned (all 28 are scored)
 
 
@@ -112,7 +115,7 @@ class Analyzer:
                 "emotions": {**_top(self.models.text_emotions(text), self.limits.top_k), "model_language": "en"},
                 "sentiment": _top(self.models.sentiment(text), 3)}
 
-    def audio_block(self, path: str) -> dict:
+    def audio_block(self, path: str, transcript: Optional[str] = None) -> dict:
         wav, seconds = self.media.decode_audio(path)
         if seconds > self.limits.max_audio_seconds:
             raise AnalyzeError(413, "audio_too_long", f"audio longer than {self.limits.max_audio_seconds:g} s")
@@ -120,13 +123,17 @@ class Analyzer:
             raise AnalyzeError(422, "audio_too_short", f"audio shorter than {self.limits.min_audio_seconds:g} s")
         block: dict = {"status": "ok", "duration_s": round(seconds, 2),
                        "voice_tone": _top(self.models.speech_emotion(wav), 4)}
-        transcript, language = self.models.transcribe(wav)
+        source = "client" if transcript else "asr"
+        if transcript:
+            language = None                       # the caller's transcript: Whisper is skipped entirely
+        else:
+            transcript, language = self.models.transcribe(wav)
         transcript = (transcript or "").strip()
         if not transcript:
             block["transcript"] = {"status": "no_speech"}
         else:
             t = transcript[: self.limits.max_text_chars]
-            block["transcript"] = {"text": t, "language": language, **self.text_block(t)}   # status "ok"
+            block["transcript"] = {"text": t, "language": language, "source": source, **self.text_block(t)}
         return block
 
     def video_block(self, path: str, workdir: str) -> dict:
@@ -153,9 +160,14 @@ class Analyzer:
         return block
 
     def analyze(self, text: Optional[str], audio: Optional[bytes], video: Optional[bytes],
-                audio_name: str = "audio", video_name: str = "video") -> dict:
+                audio_name: str = "audio", video_name: str = "video", transcript: Optional[str] = None) -> dict:
         t0 = time.time()
         text = text.strip() if isinstance(text, str) else None
+        transcript = transcript.strip() if isinstance(transcript, str) and transcript.strip() else None
+        if transcript and not audio:
+            raise AnalyzeError(422, "transcript_without_audio", "transcript is accepted only with audio")
+        if transcript and len(transcript) > self.limits.max_text_chars:
+            raise AnalyzeError(413, "transcript_too_long")
         present = {k for k, v in (("text", text), ("audio", audio), ("video", video)) if v}
         validate_combo(present)
         if text and len(text) > self.limits.max_text_chars:
@@ -173,7 +185,7 @@ class Analyzer:
             if audio:
                 path = os.path.join(workdir, "in_audio" + _safe_ext(audio_name))
                 _write(path, audio)
-                modalities["audio"] = self.audio_block(path)
+                modalities["audio"] = self.audio_block(path, transcript)
             if video:
                 path = os.path.join(workdir, "in_video" + _safe_ext(video_name))
                 _write(path, video)
@@ -229,7 +241,7 @@ def create_api(get_analyzer: Callable[[], Analyzer], verify: Callable[[Optional[
         return {"status": "ok", "api_version": API_VERSION, **health()}
 
     @api.post("/api/v1/analyze")
-    def _analyze(text: Opt[str] = Form(None), audio: Opt[UploadFile] = File(None),
+    def _analyze(text: Opt[str] = Form(None), transcript: Opt[str] = Form(None), audio: Opt[UploadFile] = File(None),
                  video: Opt[UploadFile] = File(None), authorization: Opt[str] = Header(None)):
         try:
             verify(authorization)
@@ -237,7 +249,7 @@ def create_api(get_analyzer: Callable[[], Analyzer], verify: Callable[[Optional[
             a = read(audio, analyzer.limits.max_audio_bytes, "audio")
             v = read(video, analyzer.limits.max_video_bytes, "video")
             return analyzer.analyze(text, a, v, audio_name=getattr(audio, "filename", "") or "",
-                                    video_name=getattr(video, "filename", "") or "")
+                                    video_name=getattr(video, "filename", "") or "", transcript=transcript)
         except AnalyzeError as e:
             log.info("analyze rejected code=%s status=%d", e.code, e.status)
             return err(e)

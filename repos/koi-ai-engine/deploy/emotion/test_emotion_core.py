@@ -232,3 +232,43 @@ def test_http_internal_error_does_not_echo_content(tmp_path, caplog):
     r = _client(tmp_path, boom=True).post("/api/v1/analyze", data={"text": SECRET_TEXT},
                                           headers={"Authorization": "Bearer good"})
     assert r.status_code == 500 and SECRET_TEXT not in r.text and SECRET_TEXT not in caplog.text
+
+
+# ---------------------------------------------------------------- batch 5: client transcript, whole-clip frames
+def test_client_transcript_skips_whisper_and_runs_text_models(mk):
+    models = StubModels()
+    a = mk(models=models).analyze(None, AUDIO, None, transcript="  I feel so tired today  ")["modalities"]["audio"]
+    assert not any(c[0] == "transcribe" for c in models.calls)
+    assert a["transcript"]["source"] == "client" and a["transcript"]["text"] == "I feel so tired today"
+    assert a["voice_tone"]["top"] and a["transcript"]["emotions"]["top"]
+
+
+def test_without_transcript_whisper_still_runs(mk):
+    models = StubModels()
+    a = mk(models=models).analyze(None, AUDIO, None)["modalities"]["audio"]
+    assert any(c[0] == "transcribe" for c in models.calls) and a["transcript"]["source"] == "asr"
+
+
+@pytest.mark.parametrize("kw,code", [(dict(text="hi"), "transcript_without_audio"),
+                                     (dict(audio=AUDIO, transcript="x" * 5001), "transcript_too_long")])
+def test_transcript_rules(mk, kw, code):
+    with pytest.raises(AnalyzeError) as e:
+        mk().analyze(kw.get("text"), kw.get("audio"), None, transcript=kw.get("transcript", "words"))
+    assert e.value.code == code
+
+
+def test_video_asks_for_up_to_60_frames_across_the_clip(mk):
+    media = StubMedia()
+    media.frames = 75
+    v = mk(media=media).analyze(None, AUDIO, VIDEO, transcript="hello")["modalities"]["video"]
+    assert Limits().video_frames == 60 and v["frames_sampled"] == 60
+
+
+def test_http_accepts_transcript_field(tmp_path):
+    from fastapi.testclient import TestClient
+    models = StubModels()
+    analyzer = Analyzer(models, StubMedia(), Limits(), tmp_root=str(tmp_path))
+    api = create_api(lambda: analyzer, lambda h: "uid", lambda: {})
+    r = TestClient(api).post("/api/v1/analyze", data={"transcript": "hello there"}, files={"audio": ("a.webm", AUDIO)})
+    assert r.status_code == 200 and r.json()["modalities"]["audio"]["transcript"]["source"] == "client"
+    assert not any(c[0] == "transcribe" for c in models.calls)
