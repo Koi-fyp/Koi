@@ -2,10 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import NeoButton from '@/components/ui/NeoButton';
 import NeoCard from '@/components/ui/NeoCard';
-import {
-  LAB_COMBOS, MAX_TEXT_CHARS, analyzeEmotion, comboOf, emotionLabBase, labErrorMessage, LabError,
-  type LabCombo, type LabResult, type LabTop,
-} from '@/lib/emotion-lab/client';
+import { LAB_COMBOS, MAX_TEXT_CHARS, analyzeEmotion, comboOf, emotionLabBase, type LabCombo } from '@/lib/emotion-lab/client';
+import EmotionResults from '@/components/emotion/EmotionResults';
+import { runAnalysis, type EmotionViewState } from '@/lib/emotion/turnAnalysis';
 import { currentConsent } from '@/lib/consent/sessionConsent';
 import { CLIP_SECONDS, CaptureError, startRecording, type ClipKind, type Recording } from '@/lib/emotion-lab/recorder';
 
@@ -27,7 +26,8 @@ export default function EmotionLab({ base = emotionLabBase(), getToken, analyze 
   const [consent, setConsent] = useState(() => { const c = currentConsent(); return !!c && (c.camera || c.voice); }), [combo, setCombo] = useState<LabCombo>('text');
   const [text, setText] = useState(''), [audio, setAudio] = useState<Blob | null>(null), [video, setVideo] = useState<Blob | null>(null);
   const [recording, setRecording] = useState<ClipKind | null>(null), [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<LabResult | null>(null), [error, setError] = useState('');
+  const [view, setView] = useState<EmotionViewState>({ kind: 'idle' }), [error, setError] = useState('');
+  const setResult = (_: null) => setView({ kind: 'idle' });
   const active = useRef<Recording | null>(null), preview = useRef<HTMLVideoElement | null>(null), alive = useRef(true);
   const wantsText = combo === 'text' || combo === 'text+video', wantsAudio = combo.startsWith('audio'), wantsVideo = combo.endsWith('video');
 
@@ -62,13 +62,10 @@ export default function EmotionLab({ base = emotionLabBase(), getToken, analyze 
   const ready = consent && !!base && !busy && !recording && comboOf(input) === combo;
   const submit = async () => {
     if (!ready || !base) return;
-    setBusy(true); setError(''); setResult(null);
+    setBusy(true); setError(''); setView({ kind: 'pending', startedAt: Date.now() });
     try {
-      const token = await getToken();
-      const out = await analyze(base, token, input);
-      if (alive.current) setResult(out);
-    } catch (e) {
-      if (alive.current) setError(labErrorMessage(e instanceof LabError ? e.code : 'service_error'));
+      const out = await runAnalysis(base, getToken, input, { analyze });
+      if (alive.current) setView(out);
     } finally {
       if (alive.current) { setBusy(false); setAudio(null); setVideo(null); }    // clips are discarded after sending
     }
@@ -122,48 +119,8 @@ export default function EmotionLab({ base = emotionLabBase(), getToken, analyze 
       </fieldset>
 
       <div role="status" aria-live="polite">{error && <p className="emotion-lab-error">{error}</p>}</div>
-      {result && <Results result={result} />}
+      <EmotionResults state={view} title="Emotion Lab results" />
       <p className="emotion-lab-footnote">Nothing on this page is saved. Leaving the page or unticking the box clears it.</p>
     </NeoCard>
-  );
-}
-
-function Scores({ top, label }: { top: LabTop; label: string }) {
-  return (
-    <div>
-      <h4>{label}: {top.top ?? 'no result'}</h4>
-      <ul>{top.scores.slice(0, 3).map(s => <li key={s.label}>{s.label} {Math.round(s.score * 100)}%</li>)}</ul>
-    </div>
-  );
-}
-
-function Results({ result }: { result: LabResult }) {
-  const { text, audio, video } = result.modalities;
-  return (
-    <section aria-label="Emotion Lab results" className="emotion-lab-results">
-      <h2>Results <span className="emotion-lab-badge">Experimental · not a diagnosis</span></h2>
-      <p>Each part below comes from a different model and is shown separately. They are not combined.</p>
-      {text && (
-        <section aria-label="Text result"><h3>Text <span className="emotion-lab-badge">Experimental</span></h3>
-          <Scores top={text.emotions} label="Emotion (English model)" /><Scores top={text.sentiment} label="Sentiment" />
-        </section>
-      )}
-      {audio && (
-        <section aria-label="Voice result"><h3>Voice <span className="emotion-lab-badge">Experimental</span></h3>
-          <Scores top={audio.voice_tone} label="Tone of voice" />
-          {audio.transcript.status === 'no_speech'
-            ? <p>No speech was recognised, so the words were not analysed.</p>
-            : <><p>Heard: <q dir="auto">{audio.transcript.text}</q></p>
-              <Scores top={audio.transcript.emotions} label="Emotion in the words" /><Scores top={audio.transcript.sentiment} label="Sentiment of the words" /></>}
-        </section>
-      )}
-      {video && (
-        <section aria-label="Camera result"><h3>Camera <span className="emotion-lab-badge">Experimental</span></h3>
-          {video.status === 'no_face' || !video.emotions
-            ? <p>No face was detected in the sampled frames, so no facial emotion is reported.</p>
-            : <><Scores top={video.emotions} label="Facial expression" /><p>Face found in {video.frames_with_face} of {video.frames_sampled} sampled frames.</p></>}
-        </section>
-      )}
-    </section>
   );
 }

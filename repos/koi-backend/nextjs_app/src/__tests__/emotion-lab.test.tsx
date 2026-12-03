@@ -102,7 +102,7 @@ describe('EmotionLab page component', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
     expect(await screen.findByRole('region', { name: 'Text result' })).toHaveTextContent('Experimental');
     expect(screen.getByRole('region', { name: 'Emotion Lab results' })).toHaveTextContent('not a diagnosis');
-    expect(analyze).toHaveBeenCalledWith(BASE, 'tok', { text: 'I feel low today', audio: null, video: null });
+    expect(analyze).toHaveBeenCalledWith(BASE, 'tok', { text: 'I feel low today', audio: null, video: null }, expect.any(Function));
     expect(record).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();                                   // nothing stored on the device
     fireEvent.click(screen.getByRole('checkbox', { name: LAB_CONSENT_TEXT }));   // withdrawing consent clears it
@@ -149,6 +149,6 @@ describe('EmotionLab page component', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: LAB_CONSENT_TEXT }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'hi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
-    expect(await screen.findByText('Sign in again to use the Emotion Lab.')).toBeInTheDocument();
+    expect(await screen.findByText('Sign in again to use emotion analysis.')).toBeInTheDocument();
   });
 });
