@@ -90,3 +90,30 @@ describe('C2 social ladder', () => {
     expect(e.answer('x'.repeat(141))).toBe(false);
   });
 });
+
+import { cbtFlow, CBT_ID } from '@/lib/flows/defs/cbt';
+import { FlowEngine as Engine2 } from '@/lib/flows/engine';
+describe('C3 CBT thought record', () => {
+  test('walks situation -> thought -> emotion + intensity -> evidence -> balanced -> re-rate and saves the record', async () => {
+    const e = await engineWith(cbtFlow);
+    e.startFlow(CBT_ID);
+    for (const v of ['At work', 'I will fail', 'anxious', 80, 'Missed a deadline', 'Finished others', 'One miss is not failing', 50]) expect(e.answer(v as any)).toBe(true);
+    expect(lastKoi(e)).toMatch(/80 before and 50 now/);
+    expect(e.getSnapshot().history[0].summary).toMatchObject({ situation: 'At work', emotion: 'anxious', before: 80, after: 50, balanced: 'One miss is not failing' });
+  });
+  test('the re-rate question names the user\'s own emotion', async () => {
+    const e = await engineWith(cbtFlow); e.startFlow(CBT_ID);
+    for (const v of ['s', 't', 'ashamed', 60, 'f', 'a', 'b']) e.answer(v as any);
+    expect(lastKoi(e)).toBe('Now, how strong is the feeling of "ashamed", from 0 to 100?');
+  });
+  test('offered at most once per 24 h', async () => {
+    let now = new Date('2026-12-07T10:00:00Z');
+    const e = new Engine2(memoryFlowStore(), () => now, () => `x-${++n}`); e.registerFlow(cbtFlow); await e.attach('u1');
+    expect(e.offerForText("I'm useless at everything")).toBe(CBT_ID);
+    e.dismissOffer(CBT_ID);
+    now = new Date('2026-12-08T09:59:00Z');
+    expect(e.offerForText("I'm useless")).toBeNull();
+    now = new Date('2026-12-08T10:00:00Z');
+    expect(e.offerForText("I'm useless")).toBe(CBT_ID);
+  });
+});
