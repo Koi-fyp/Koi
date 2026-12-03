@@ -12,7 +12,7 @@ const relationships = [{ relationship_id: 'rel1', psychologist_uid: 'psy1' }];
 type Handler = (path: string, method?: string, body?: unknown) => unknown;
 const makeApi = (handler: Handler) => ({ request: jest.fn(async (path: string, method?: string, body?: unknown) => handler(path, method, body)) as never, dispose: jest.fn() }) as unknown as Parameters<typeof MessagesScreen>[0]['api'] & { request: jest.Mock };
 const baseThread: HumanMessage[] = [msg('message_zz', today, 'newer from patient', 'pat1'), msg('message_aa', yesterday, 'older from psychologist', 'psy1')];
-const threadHandler = (list: () => HumanMessage[] = () => baseThread): Handler => path => { if (path.includes('/messages?limit=')) return { items: list(), next_cursor: null }; throw new Error(`unexpected ${path}`); };
+const threadHandler = (list: () => HumanMessage[] = () => baseThread): Handler => path => { if (path.includes('/messages?limit=')) return { items: list(), next_cursor: null }; if (path.endsWith('/messages/head')) return { relationship_id: 'rel1', message_count: list().length }; throw new Error(`unexpected ${path}`); };
 const open = async (api: ReturnType<typeof makeApi>, onError = jest.fn()) => {
   render(<MessagesScreen api={api} role="patient" patientRelationships={relationships} onError={onError} />);
   fireEvent.click(await screen.findByRole('button', { name: /Your psychologist/ }));
@@ -182,5 +182,29 @@ describe('idempotency key reuse in the real client', () => {
     await expect(api.request('/api/v1/messages', 'POST', body)).rejects.toMatchObject({ status: 503 });
     await api.request('/api/v1/messages', 'POST', body);
     expect(seen).toHaveLength(2); expect(seen[1]).toBe(seen[0]); expect(seen[0]).toBeTruthy();
+  });
+});
+
+describe('open-thread polling (batch 5)', () => {
+  afterEach(() => { jest.useRealTimers(); });
+  it('polls only the message count every 4 s and re-reads the thread only when it changes', async () => {
+    let list = baseThread;
+    const api = makeApi(threadHandler(() => list));
+    jest.useFakeTimers({ advanceTimers: true });
+    await open(api);
+    const reads = () => api.request.mock.calls.filter(([p]) => String(p).includes('/messages?limit=')).length;
+    const heads = () => api.request.mock.calls.filter(([p]) => String(p).endsWith('/messages/head')).length;
+    const before = reads();
+    await act(async () => { await jest.advanceTimersByTimeAsync(4100); });
+    await act(async () => { await jest.advanceTimersByTimeAsync(4100); });
+    await act(async () => { await jest.advanceTimersByTimeAsync(4100); });
+    expect(heads()).toBeGreaterThanOrEqual(2);
+    expect(reads() - before).toBeLessThanOrEqual(1);          // at most the first check (count not known yet)
+    const stable = reads();
+    list = [...baseThread, msg('message_new', today, 'brand new reply', 'psy1')];
+    await act(async () => { await jest.advanceTimersByTimeAsync(4100); });
+    expect(reads()).toBe(stable + 1);
+    jest.useRealTimers();
+    expect(await inLog().findByText('brand new reply')).toBeInTheDocument();
   });
 });

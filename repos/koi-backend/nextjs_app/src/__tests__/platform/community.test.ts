@@ -111,3 +111,14 @@ it('counts authoritative submissions and isolates assignment and professional su
   expect((await service.patientHistory(pro, relationship)).items).toHaveLength(1);
   expect((await service.analytics(pro, org)).series[0].submitted).toBe(1);
 });
+it('message head: count only, participants only, closed relationship denied (batch 5 cheap open-thread poll)', async () => {
+  expect(await service.messageHead(patient, relationship)).toEqual({ relationship_id: relationship, message_count: 0 });
+  await service.sendMessage(patient, { relationship_id: relationship, body: 'Hello' }, 'send');
+  await service.sendMessage(pro, { relationship_id: relationship, body: 'Hi' }, 'reply');
+  const head: any = await service.messageHead(pro, relationship);
+  expect(head).toEqual({ relationship_id: relationship, message_count: 2 });
+  expect(JSON.stringify(head)).not.toContain('Hello');
+  for (const a of [stranger, actor('clinician_b')]) await expect(service.messageHead(a, relationship)).rejects.toMatchObject({ status: 404 });
+  await service.closeRelationship(pro, relationship, { expected_revision: 1 }, 'close');
+  await expect(service.messageHead(patient, relationship)).rejects.toMatchObject({ status: 403 });
+});

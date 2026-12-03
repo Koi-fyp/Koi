@@ -20,6 +20,12 @@ export function firestoreStore(db: Firestore): PlatformStore {
         if (after) query = query.startAfter(after);
         return (await transaction.get(query)).docs.map(doc => doc.data() as T);
       },
+      count: async (collection: string, filters: Record<string, string>) => {
+        if (!Object.keys(filters).length) throw new Error('A bounded scope is required');
+        let query: FirebaseFirestore.Query = db.collection(collection);
+        for (const [field, value] of Object.entries(filters)) query = query.where(field, '==', value);
+        return (await transaction.get(query.count())).data().count;
+      },
       drafts: async (organization, owner, after, limit) => {
         let query = db.collection('questionnaires').where('organization_id', '==', organization)
           .where('psychologist_uid', '==', owner).orderBy(FieldPath.documentId()).limit(limit);

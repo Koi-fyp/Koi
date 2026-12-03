@@ -24,6 +24,11 @@ export class MemoryPlatformStore implements PlatformStore {
             .filter(row => (!after || row.key > after) && Object.entries(filters).every(([field, value]) => field.split('.').reduce((v, k) => v?.[k], row.value) === value))
             .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0).slice(0, limit).map(row => row.value as R);
         },
+        count: async (collection: string, filters: Record<string, string>) => {
+          readGuard(); if (!Object.keys(filters).length) throw new Error('Scope required');
+          return [...snapshot.entries()].filter(([key]) => key.startsWith(collection + '/'))
+            .filter(([, value]) => Object.entries(filters).every(([field, v]) => (value as any)?.[field] === v)).length;
+        },
         drafts: async (org, owner, after, limit) => { readGuard(); return [...snapshot.entries()].filter(([key]) => key.startsWith('questionnaires/')).map(([, value]) => clone(value) as DraftDTO)
           .filter(value => value.organization_id === org && value.psychologist_uid === owner && (!after || value.id > after)).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).slice(0, limit); },
       };

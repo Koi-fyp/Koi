@@ -190,6 +190,21 @@ export class CommunityService extends LifecycleService {
       return this.output(kind === 'messages' ? 'HumanMessageListDTO' : 'AppointmentListDTO', { items: page.map(row => kind === 'messages' ? messageDTO(row) : appointmentDTO(row)), next_cursor: rows.length > limit ? this.cursor(actor, scope, String(r.revision), page[page.length - 1].id) : null });
     });
   }
+  /**
+   * Cheap change check for an open conversation (polled every few seconds): the relationship document (participant and
+   * active) plus one count aggregation. No message content is returned; content is loaded through conversation(), which
+   * runs the full access check. About 2 reads per poll instead of every message in the thread.
+   */
+  async messageHead(actor: Actor, id: string) {
+    checkSchema('Id', id);
+    return this.store.transaction(async tx => {
+      const r = await tx.get<Relationship>('patient_relationships', id);
+      if (!r || r.id !== id || ![r.patient_uid, r.psychologist_uid].includes(actor.uid)) throw notFound();
+      if (r.state !== 'active') throw denied();
+      const count = await tx.count('messages', { relationship_id: id, organization_id: r.organization_id });
+      return { relationship_id: id, message_count: count };
+    });
+  }
   async notifications(actor: Actor, limit = 25, cursor?: string, id?: string) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw invalid();
     if (!id && !cursor) await this.deliverAssignmentNotices(actor);

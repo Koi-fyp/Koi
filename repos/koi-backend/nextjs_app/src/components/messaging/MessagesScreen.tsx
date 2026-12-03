@@ -103,6 +103,16 @@ export default function MessagesScreen({ api, role, patientRelationships, organi
     }
   }, [api, fail]);
 
+  // Open-thread change check: message count only; the thread is re-read only when the count moved (or not loaded yet).
+  const counts = useRef<Record<string, number>>({});
+  const check = useCallback(async (id: string) => {
+    let head: { message_count?: number } | null;
+    try { head = await api.request<{ message_count: number }>(`/api/v1/relationships/${encodeURIComponent(id)}/messages/head`); }
+    catch (e) { if (stops(e)) { fail(e); } throw e; }
+    const n = typeof head?.message_count === 'number' ? head.message_count : -1;
+    if (n < 0 || !threadsRef.current[id]?.loaded || counts.current[id] !== n) { await refresh(id); counts.current[id] = n; }
+  }, [api, fail, refresh]);
+
   // Previews: each conversation is read once when the list opens (one at a time), not polled.
   useEffect(() => {
     if (!conversations || !active) return;
@@ -116,10 +126,10 @@ export default function MessagesScreen({ api, role, patientRelationships, organi
     if (!openId || !active) return;
     const id = openId;
     unreadStore.activeChat = { hasMessage: m => !!threadsRef.current[id]?.messages.some(x => x.id === m), refresh: () => refresh(id).catch(() => undefined) };
-    const poller = createPoller({ intervalMs: messagePollMs(), run: () => refresh(id), isFatal: stops });
+    const poller = createPoller({ intervalMs: messagePollMs(), run: () => check(id), isFatal: stops });
     poller.start();
     return () => { poller.stop(); unreadStore.activeChat = null; };
-  }, [openId, refresh, active]);
+  }, [openId, refresh, check, active]);
 
   // Mark the open conversation's notices read once its messages are loaded (sequential, capped in the store).
   const open = conversations?.find(c => c.id === openId), openThread = openId ? threads[openId] : undefined;
@@ -167,7 +177,7 @@ export default function MessagesScreen({ api, role, patientRelationships, organi
       {paneIds.map(id => {
         const conversation = conversations.find(c => c.id === id), thread = threads[id];
         return conversation ? <div key={id} hidden={openId !== id}><ChatPane api={api} conversation={conversation} messages={thread?.messages ?? []} capped={!!thread?.capped} loaded={!!thread?.loaded} error={thread?.error}
-          onSent={m => setThreads(old => ({ ...old, [id]: { messages: mergeMessages(old[id]?.messages ?? [], [m]), capped: old[id]?.capped ?? false, loaded: true } }))}
+          onSent={m => { setThreads(old => ({ ...old, [id]: { messages: mergeMessages(old[id]?.messages ?? [], [m]), capped: old[id]?.capped ?? false, loaded: true } })); void refresh(id).catch(() => undefined); }}
           onBack={() => select(null)} onError={fail} /></div> : null;
       })}
     </div>

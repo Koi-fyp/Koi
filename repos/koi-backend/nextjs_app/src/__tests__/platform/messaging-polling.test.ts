@@ -2,9 +2,9 @@ import { messagePollMs, unreadPollMs } from '@/lib/platform/messaging/poll-confi
 import { createPoller } from '@/lib/platform/messaging/poller';
 
 describe('messaging poll config', () => {
-  it('uses documented defaults', () => { expect(messagePollMs(undefined)).toBe(8000); expect(unreadPollMs(undefined)).toBe(30000); });
+  it('uses documented defaults', () => { expect(messagePollMs(undefined)).toBe(4000); expect(unreadPollMs(undefined)).toBe(30000); });
   it('accepts valid integers', () => { expect(messagePollMs('5000')).toBe(5000); expect(unreadPollMs(' 45000 ')).toBe(45000); });
-  it('falls back to the default for invalid input', () => { for (const bad of ['', 'abc', '1.5', '-5', '8e3', '12px']) { expect(messagePollMs(bad)).toBe(8000); expect(unreadPollMs(bad)).toBe(30000); } });
+  it('falls back to the default for invalid input', () => { for (const bad of ['', 'abc', '1.5', '-5', '8e3', '12px']) { expect(messagePollMs(bad)).toBe(4000); expect(unreadPollMs(bad)).toBe(30000); } });
   it('clamps below the minimum', () => { expect(messagePollMs('100')).toBe(3000); expect(unreadPollMs('0')).toBe(10000); });
   it('clamps above the maximum', () => { expect(messagePollMs('999999')).toBe(60000); expect(unreadPollMs('9999999')).toBe(300000); });
 });
