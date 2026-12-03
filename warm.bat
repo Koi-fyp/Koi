@@ -10,8 +10,8 @@ rem container answers ANY request, so a cold /health waits for the full load (30
 rem   chat     YES: vLLM engine + weights load at start; the first real reply is still slower (CUDA warm-up).
 rem   crisis   YES: models load AND it runs a warm-up inference at start, so the first real request is fast.
 rem   speech   YES: Piper voices load at start (CPU).
-rem   emotion  YES: text, sentiment, voice and Whisper models load at start; no warm-up inference, so the
-rem            first real analysis still pays the first-CUDA-call cost.
+rem   emotion  YES: text, sentiment, voice, Whisper and face models load at start, then one synthetic warm-up
+rem            inference per model runs (timings on /health "warmup"), so the first real analysis is not cold.
 rem   A ping does NOT keep a container alive past its scale-down window (chat 5 min, crisis 15, speech 5,
 rem   emotion 5): use "loop" during the exhibit, or deploy with KOI_MIN_CONTAINERS=1.
 rem URLs: derived like go_live.bat from the NEXT_PUBLIC_KOI_API_BASE host in KOI_ENV_FILE

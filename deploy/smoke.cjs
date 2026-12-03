@@ -33,6 +33,9 @@ async function web() {
 async function ai() {
   let r = await req('/health', {}, { tries: 18 }); const h = await json(r);
   check('ai /health', r.status === 200 && h?.status === 'ok', `HTTP ${r.status}`);
+  check('ai daily provider-call cap is set', Number.isInteger(h?.daily_call_cap) && h.daily_call_cap > 0,
+    `cap ${h?.daily_call_cap}, used today ${h?.daily_calls_used}`);
+  check('ai per-job attempt limit is set', Number.isInteger(h?.job_max_attempts) && h.job_max_attempts > 0, `attempts ${h?.job_max_attempts}`);
   let running = false, w = null;
   for (let i = 0; i < 12 && !running; i++) { r = await req('/health/worker'); w = await json(r); running = w?.worker_running === true; if (!running) await sleep(5000); }
   check('ai worker loop running', running);
@@ -46,6 +49,10 @@ async function ai() {
 async function emotion() {
   let r = await req('/health', {}, { tries: 40, wait: 15000, timeout: 600000 });   // cold start loads models
   check('emotion /health', r.status === 200, `HTTP ${r.status}`);
+  const eh = await json(r);
+  const failedWarm = Object.entries(eh?.warmup || {}).filter(([, v]) => String(v).startsWith('failed')).map(([k]) => k);
+  check('emotion warm-up inference ran for every model', !!eh?.warmup && failedWarm.length === 0,
+    eh?.warmup ? `total ${eh.warmup.total_seconds}s${failedWarm.length ? `, failed: ${failedWarm.join(', ')}` : ''}` : 'no warmup field');
   const form = new FormData(); form.append('text', 'smoke test');
   r = await req('/api/v1/analyze', { method: 'POST', body: form }); check('emotion rejects a call without a token', r.status === 401, `HTTP ${r.status}`);
   if (webOrigin) {
