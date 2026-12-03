@@ -11,6 +11,8 @@ Contract (POST /api/v1/analyze, multipart/form-data; fields text, audio, video):
   - Audio with no recognisable speech is status "no_speech" for the transcript part; the voice-tone part still runs.
   - Optional form field `transcript` (only with audio, batch 5): the caller already has the transcript (the chat
     server's ASR), so Whisper is skipped and the text models run on it; transcript.source is "client".
+  - Optional upload `av` (batch 5): ONE audio+video recording (e.g. webm with both tracks). It counts as audio+video,
+    is written once and read by both the voice and the face analysis; it cannot be combined with audio or video.
   - Video: face frames are sampled across the WHOLE clip at about 1 frame per second, at most 60 frames.
 Privacy: uploads are written to a private temporary directory that is removed after every request (success or
 failure). Content (text, transcript, media) is never logged; logs carry only sizes, counts, timings and error codes.
@@ -160,15 +162,21 @@ class Analyzer:
         return block
 
     def analyze(self, text: Optional[str], audio: Optional[bytes], video: Optional[bytes],
-                audio_name: str = "audio", video_name: str = "video", transcript: Optional[str] = None) -> dict:
+                audio_name: str = "audio", video_name: str = "video", transcript: Optional[str] = None,
+                av: Optional[bytes] = None, av_name: str = "av") -> dict:
         t0 = time.time()
+        if av:
+            if audio or video:
+                raise AnalyzeError(422, "unsupported_combination", "send av alone, or audio/video separately")
+            if len(av) > self.limits.max_video_bytes:
+                raise AnalyzeError(413, "video_too_large")
         text = text.strip() if isinstance(text, str) else None
         transcript = transcript.strip() if isinstance(transcript, str) and transcript.strip() else None
-        if transcript and not audio:
+        if transcript and not (audio or av):
             raise AnalyzeError(422, "transcript_without_audio", "transcript is accepted only with audio")
         if transcript and len(transcript) > self.limits.max_text_chars:
             raise AnalyzeError(413, "transcript_too_long")
-        present = {k for k, v in (("text", text), ("audio", audio), ("video", video)) if v}
+        present = {k for k, v in (("text", text), ("audio", audio or av), ("video", video or av)) if v}
         validate_combo(present)
         if text and len(text) > self.limits.max_text_chars:
             raise AnalyzeError(413, "text_too_long", f"text longer than {self.limits.max_text_chars} characters")
@@ -182,6 +190,13 @@ class Analyzer:
         try:
             if text:
                 modalities["text"] = self.text_block(text)
+            if av:
+                path = os.path.join(workdir, "in_av" + _safe_ext(av_name))
+                _write(path, av)
+                modalities["audio"] = self.audio_block(path, transcript)
+                frames_dir = os.path.join(workdir, "frames")
+                os.mkdir(frames_dir)
+                modalities["video"] = self.video_block(path, frames_dir)
             if audio:
                 path = os.path.join(workdir, "in_audio" + _safe_ext(audio_name))
                 _write(path, audio)
@@ -242,14 +257,17 @@ def create_api(get_analyzer: Callable[[], Analyzer], verify: Callable[[Optional[
 
     @api.post("/api/v1/analyze")
     def _analyze(text: Opt[str] = Form(None), transcript: Opt[str] = Form(None), audio: Opt[UploadFile] = File(None),
+                 av: Opt[UploadFile] = File(None),
                  video: Opt[UploadFile] = File(None), authorization: Opt[str] = Header(None)):
         try:
             verify(authorization)
             analyzer = get_analyzer()
             a = read(audio, analyzer.limits.max_audio_bytes, "audio")
             v = read(video, analyzer.limits.max_video_bytes, "video")
+            b = read(av, analyzer.limits.max_video_bytes, "video")
             return analyzer.analyze(text, a, v, audio_name=getattr(audio, "filename", "") or "",
-                                    video_name=getattr(video, "filename", "") or "", transcript=transcript)
+                                    video_name=getattr(video, "filename", "") or "", transcript=transcript,
+                                    av=b, av_name=getattr(av, "filename", "") or "")
         except AnalyzeError as e:
             log.info("analyze rejected code=%s status=%d", e.code, e.status)
             return err(e)
@@ -257,7 +275,7 @@ def create_api(get_analyzer: Callable[[], Analyzer], verify: Callable[[Optional[
             log.error("analyze failed type=%s", type(e).__name__)
             return err(AnalyzeError(500, "internal_error"))
         finally:
-            for u in (audio, video):
+            for u in (audio, video, av):
                 if u is not None:
                     try:
                         u.file.close()              # Starlette spools large uploads to disk; close removes them

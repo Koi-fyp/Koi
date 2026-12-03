@@ -272,3 +272,24 @@ def test_http_accepts_transcript_field(tmp_path):
     r = TestClient(api).post("/api/v1/analyze", data={"transcript": "hello there"}, files={"audio": ("a.webm", AUDIO)})
     assert r.status_code == 200 and r.json()["modalities"]["audio"]["transcript"]["source"] == "client"
     assert not any(c[0] == "transcribe" for c in models.calls)
+
+
+def test_one_av_recording_feeds_voice_and_face(mk):
+    media = StubMedia()
+    out = mk(media=media).analyze(None, None, None, transcript="hello there", av=b"webm-with-both-tracks")
+    assert set(out["modalities"]) == {"audio", "video"}
+    assert len(set(media.paths)) == 1                        # written once, read by both analyses
+
+
+def test_av_cannot_be_mixed_with_audio(mk):
+    with pytest.raises(AnalyzeError) as e:
+        mk().analyze(None, AUDIO, None, av=b"x")
+    assert e.value.code == "unsupported_combination"
+
+
+def test_http_av_upload(tmp_path):
+    from fastapi.testclient import TestClient
+    analyzer = Analyzer(StubModels(), StubMedia(), Limits(), tmp_root=str(tmp_path))
+    r = TestClient(create_api(lambda: analyzer, lambda h: "uid", lambda: {})).post(
+        "/api/v1/analyze", data={"transcript": "hi there"}, files={"av": ("turn.webm", b"both-tracks")})
+    assert r.status_code == 200 and set(r.json()["modalities"]) == {"audio", "video"}
