@@ -6,6 +6,7 @@ import {
   LAB_COMBOS, MAX_TEXT_CHARS, analyzeEmotion, comboOf, emotionLabBase, labErrorMessage, LabError,
   type LabCombo, type LabResult, type LabTop,
 } from '@/lib/emotion-lab/client';
+import { currentConsent } from '@/lib/consent/sessionConsent';
 import { CLIP_SECONDS, CaptureError, startRecording, type ClipKind, type Recording } from '@/lib/emotion-lab/recorder';
 
 export const LAB_CONSENT_TEXT = 'I understand this is an experimental demo. What I type, say or show is sent once to the KOI emotion service for analysis and is not stored by KOI. The result is not a diagnosis and is not added to any patient or psychologist record.';
@@ -23,7 +24,7 @@ export interface EmotionLabDeps {
 }
 
 export default function EmotionLab({ base = emotionLabBase(), getToken, analyze = analyzeEmotion, record = kind => startRecording(kind) }: EmotionLabDeps) {
-  const [consent, setConsent] = useState(false), [combo, setCombo] = useState<LabCombo>('text');
+  const [consent, setConsent] = useState(() => { const c = currentConsent(); return !!c && (c.camera || c.voice); }), [combo, setCombo] = useState<LabCombo>('text');
   const [text, setText] = useState(''), [audio, setAudio] = useState<Blob | null>(null), [video, setVideo] = useState<Blob | null>(null);
   const [recording, setRecording] = useState<ClipKind | null>(null), [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LabResult | null>(null), [error, setError] = useState('');

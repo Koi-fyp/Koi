@@ -13,6 +13,7 @@ import CameraPip from '@/components/camera/CameraPip';
 import ConversationProductControls from '@/components/chat/ConversationProductControls';
 import { useEnvironment } from '@/contexts/EnvironmentContext';
 import FlowHost from '@/components/flows/FlowHost';
+import ConsentScreen from '@/components/consent/ConsentScreen';
 
 function OfflineBanner() {
   const [offline, setOffline] = useState(false);
@@ -85,6 +86,7 @@ export default function ChatPage() {
         style={{ flex: 1 }}
       >
         <OfflineBanner />
+        <ConsentScreen />
         <div className="chatControls">
         <ConversationProductControls style={{ padding: '12px 16px 4px' }} preferenceState={avatarPreference} pending={isTyping}>
           <Link href="/companion-scene" className="neo-btn-secondary neo-btn-sm">
