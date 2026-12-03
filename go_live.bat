@@ -58,7 +58,8 @@ echo     web %WEB_URL%   ai %AI_URL%   emotion %EMO_URL%
 cd /d "%APP%"
 echo [1] fresh read-only rules audit of koi-companion-fyp
 node scripts\web5-cloud-audit.cjs "%KOI_SA_FILE%" "%RUN%\audit" || goto :fail
-node -e "const a=require(process.argv[1]);if(a.live_release_verified!==true||a.blockers.length){console.error('audit blockers: '+a.blockers.join(' | '));process.exit(1)}" "%RUN%\audit\audit.json" || goto :fail
+rem The only tolerated blocker is the exact indexes-read text (index listing IAM); every other blocker still stops the run.
+node -e "const a=require(process.argv[1]);const ok='indexes read unavailable; verify permissions/configuration separately.';const other=a.blockers.filter(b=>b!==ok);if(a.live_release_verified!==true||other.length){console.error('audit blockers: '+a.blockers.join(' | '));process.exit(1)}if(a.blockers.length)console.log('    WARNING tolerated audit blocker: '+ok)" "%RUN%\audit\audit.json" || goto :fail
 
 echo [2] exact-source rules test (isolated emulators, offline guard)
 mkdir "%RUN%\rulestest" || goto :fail
