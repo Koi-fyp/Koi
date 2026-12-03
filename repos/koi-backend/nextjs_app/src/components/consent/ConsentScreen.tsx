@@ -12,8 +12,9 @@ export const CONSENT_LINES = {
   intro: 'Please read what KOI sends where. You decide about the camera and voice; this choice lasts until you close this browser tab.',
   aiReplies: 'KOI’s replies are written by hosted AI services (Google Gemini or Groq). Your chat messages are sent to them to write a reply.',
   questionnaire: 'If a psychologist assigns you a questionnaire, your answers are sent to AgentRouter, a hosted AI service, to prepare a summary for that psychologist.',
-  camera: 'Camera emotion analysis: in chat camera modes, one short camera clip (up to 8 seconds) per message is sent to KOI’s emotion service.',
+  camera: 'Camera emotion analysis: in camera modes, your camera is recorded only while the microphone is on and that one clip is sent to KOI’s emotion service.',
   voice: 'Voice emotion analysis: in voice modes, your voice message is also sent to KOI’s emotion service.',
+  signals: 'Your messages are also read by KOI’s experimental emotion service, and detected emotion signals are sent with your message to the hosted reply service.',
   clips: 'Clips are analysed and then discarded. KOI does not store them. Results are experimental and not a diagnosis.',
   cont: 'Continue',
 } as const;
@@ -35,6 +36,7 @@ export default function ConsentScreen() {
       <ul style={{ listStyle: 'disc', paddingLeft: 20, marginBottom: 12 }}>
         <li>{CONSENT_LINES.aiReplies}</li>
         <li>{CONSENT_LINES.questionnaire}</li>
+        <li>{CONSENT_LINES.signals}</li>
       </ul>
       <label style={{ display: 'block', marginBottom: 8 }}><input type="checkbox" checked={camera} onChange={e => setCamera(e.target.checked)} /> {CONSENT_LINES.camera}</label>
       <label style={{ display: 'block', marginBottom: 8 }}><input type="checkbox" checked={voice} onChange={e => setVoice(e.target.checked)} /> {CONSENT_LINES.voice}</label>

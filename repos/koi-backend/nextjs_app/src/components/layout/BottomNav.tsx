@@ -52,14 +52,6 @@ function SettingsIcon({ active }: IconProps) {
   );
 }
 
-function LabIcon({ active }: IconProps) {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-      <path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3" stroke="currentColor"
-        strokeWidth={active ? 2.5 : 2} strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function HomeIcon({ active }: IconProps) {
   return (
@@ -80,7 +72,6 @@ const TABS = [
   { href: '/?home=1', label: 'Home',    Icon: HomeIcon     },
   { href: '/chat',     label: 'Chat',     Icon: ChatIcon     },
   { href: '/progress', label: 'Progress', Icon: ProgressIcon },
-  { href: '/emotion-lab', label: 'Emotion Lab', Icon: LabIcon },
   { href: '/settings', label: 'Settings', Icon: SettingsIcon },
 ];
 

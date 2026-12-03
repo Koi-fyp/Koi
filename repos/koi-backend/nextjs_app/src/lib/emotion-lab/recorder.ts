@@ -1,10 +1,12 @@
 /**
- * Emotion Lab capture: records ONE short clip after an explicit user action and returns it as an in-memory Blob.
+ * The ONE emotion recorder (batch 5: also replaces the chat's 8 s rolling camera clips). 'av' is a single
+ * audio+video recording spanning exactly the mic-on period of a voice turn (max 60 s).
+ * Records ONE clip after an explicit user action and returns it as an in-memory Blob.
  * Separate from the companion camera (lib/camera), which stays local-only and is not changed. Nothing here writes to
  * storage; tracks are stopped as soon as the clip ends or the recording is cancelled.
  */
-export type ClipKind = 'audio' | 'video';
-export const CLIP_SECONDS: Record<ClipKind, number> = { audio: 15, video: 8 };
+export type ClipKind = 'audio' | 'video' | 'av';
+export const CLIP_SECONDS: Record<ClipKind, number> = { audio: 60, video: 60, av: 60 };
 
 export interface Recording {
   readonly stream: MediaStream;          // for a muted local preview while recording
@@ -22,10 +24,12 @@ export interface RecorderEnv {
 const TYPES: Record<ClipKind, string[]> = {
   audio: ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'],
   video: ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'],
+  av: ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'],
 };
-export const constraintsFor = (kind: ClipKind): MediaStreamConstraints => kind === 'audio'
-  ? { audio: { echoCancellation: true, noiseSuppression: true }, video: false }
-  : { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false };
+const VIDEO: MediaTrackConstraints = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } };
+const AUDIO: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true };
+export const constraintsFor = (kind: ClipKind): MediaStreamConstraints =>
+  kind === 'audio' ? { audio: AUDIO, video: false } : kind === 'video' ? { video: VIDEO, audio: false } : { audio: AUDIO, video: VIDEO };
 
 export class CaptureError extends Error {
   constructor(public readonly code: 'unsupported' | 'denied' | 'no-device' | 'error') { super(code); this.name = 'CaptureError'; }

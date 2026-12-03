@@ -14,8 +14,8 @@ import ConversationProductControls from '@/components/chat/ConversationProductCo
 import { useEnvironment } from '@/contexts/EnvironmentContext';
 import FlowHost from '@/components/flows/FlowHost';
 import ConsentScreen, { useSessionConsent } from '@/components/consent/ConsentScreen';
-import ChatEmotionPanel from '@/components/emotion/ChatEmotionPanel';
-import { useChatEmotion } from '@/components/emotion/useChatEmotion';
+import EmotionChip from '@/components/emotion/EmotionChip';
+import { CAMERA_DISCLOSURE, useTurnAffect } from '@/components/emotion/useTurnAffect';
 
 function OfflineBanner() {
   const [offline, setOffline] = useState(false);
@@ -65,7 +65,7 @@ export default function ChatPage() {
     || (event.event === 'risk' && event.data.status === 'ok' && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
   const consent = useSessionConsent();
   const getToken = useCallback(() => user!.getIdToken(), [user]);
-  const emotion = useChatEmotion({ mode, consent, crisis, getToken: user ? getToken : null });
+  const emotion = useTurnAffect({ cameraOn: cameraMode && cameraVisible, consent, crisis, getToken: user ? getToken : null });
   const avatarPreference = useAvatarPreference(user?.uid, authLoading);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const hasMessages = messages.length > 0;
@@ -106,8 +106,9 @@ export default function ChatPage() {
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
         <MessageList messages={messages} isTyping={isTyping} />
         <FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />
-        <InputBar onSend={emotion.wrapSend(send)} disabled={isTyping || blocked} inputRef={inputRef}
-          extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onRecorded={(audio) => { void emotion.wrapSendVoice(sendVoice)(audio); }} /> : undefined} />
+        <InputBar onSend={(text) => send(text, emotion.affectForText(text))} disabled={isTyping || blocked} inputRef={inputRef}
+          extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onStart={emotion.onMicStart} onDiscard={emotion.onMicDiscard}
+            onRecorded={(audio) => { void sendVoice(audio, emotion.affectForVoice(audio)); }} /> : undefined} />
       </div>
 
       {/* ── Avatar panel (right on desktop, top on mobile) ── */}
@@ -131,7 +132,10 @@ export default function ChatPage() {
                 <CameraPip enabled ownerUid={user?.uid ?? null} suspended={crisis} onClose={() => setCameraVisible(false)} />
               </div>
             )}
-            {cameraMode && <ChatEmotionPanel status={emotion.status} view={emotion.view} mode={mode} voiceAllowed={emotion.voiceAllowed} />}
+            <div style={{ position: 'absolute', left: 8, bottom: 8, zIndex: 5, display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+              {emotion.cameraAnalysis && micOn && <p className="emotion-disclosure" style={{ fontSize: '0.7rem', background: 'rgba(255,255,255,.85)', borderRadius: 6, padding: '1px 6px', margin: 0 }}>{CAMERA_DISCLOSURE}</p>}
+              <EmotionChip view={emotion.view} signals={emotion.signals} />
+            </div>
             {/* Thinking bubbles - show when typing */}
             {isTyping && (
               <>

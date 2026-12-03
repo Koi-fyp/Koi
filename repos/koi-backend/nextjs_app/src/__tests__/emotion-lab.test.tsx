@@ -1,7 +1,8 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import EmotionLab, { LAB_CONSENT_TEXT } from '@/components/emotion-lab/EmotionLab';
-import { analyzeEmotion, comboOf, emotionLabBase, LabError, type LabResult } from '@/lib/emotion-lab/client';
+import EmotionLab from '@/components/emotion-lab/EmotionLab';
+import { clearSessionConsent, saveSessionConsent } from '@/lib/consent/sessionConsent';
+import { analyzeEmotion, comboOf, emotionLabBase, LabError, type LabInput, type LabResult } from '@/lib/emotion-lab/client';
 import { CaptureError, constraintsFor, startRecording, type Recording } from '@/lib/emotion-lab/recorder';
 
 const BASE = 'https://ws--koi-emotion.modal.run';
@@ -22,7 +23,8 @@ describe('emotion lab client', () => {
     expect(comboOf({ audio: b })).toBe('audio');
     expect(comboOf({ text: 'hi', video: b })).toBe('text+video');
     expect(comboOf({ audio: b, video: b })).toBe('audio+video');
-    for (const bad of [{}, { video: b }, { text: 'hi', audio: b }, { text: 'hi', audio: b, video: b }, { text: '   ' }]) expect(comboOf(bad)).toBeNull();
+    expect(comboOf({ av: b })).toBe('audio+video');                       // one audio+video recording
+    for (const bad of [{}, { video: b }, { text: 'hi', audio: b }, { text: 'hi', audio: b, video: b }, { text: '   ' }, { av: b, audio: b }]) expect(comboOf(bad)).toBeNull();
   });
 
   it('posts multipart with the bearer token and no cookies', async () => {
@@ -62,6 +64,7 @@ describe('emotion lab recorder', () => {
   it('asks for audio-only or video-only and stops the tracks after the clip', async () => {
     expect(constraintsFor('audio').video).toBe(false);
     expect(constraintsFor('video').audio).toBe(false);
+    expect(constraintsFor('av').audio).toBeTruthy(); expect(constraintsFor('av').video).toBeTruthy();
     const track = new FakeTrack();
     const getUserMedia = jest.fn(async () => ({ getTracks: () => [track] }) as any);
     const rec = await startRecording('audio', { mediaDevices: { getUserMedia }, MediaRecorder: FakeRecorder as any, setTimeout: (() => 0) as any, clearTimeout: (() => undefined) as any });
@@ -89,64 +92,57 @@ function fakeRecording(blob = new Blob(['clip'], { type: 'audio/webm' })): Recor
 
 describe('EmotionLab page component', () => {
   const result = (modalities: LabResult['modalities']): LabResult => ({ api_version: 'emotion-0.1', timing_ms: 5, model_versions: {}, modalities });
+  beforeEach(() => clearSessionConsent());
 
-  it('keeps everything disabled until consent, then analyses text and labels the result experimental', async () => {
+  it('uses the session consent (no second checkbox), offers text / voice / voice+camera, and analyses text', async () => {
     const analyze = jest.fn(async () => result({ text: textBlock }));
     const record = jest.fn();
-    const setItem = jest.spyOn(Storage.prototype, 'setItem');
     render(<EmotionLab base={BASE} getToken={async () => 'tok'} analyze={analyze} record={record} />);
-    expect(screen.getByRole('textbox')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Analyse' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('checkbox', { name: LAB_CONSENT_TEXT }));
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Analyse' })).toBeDisabled();             // no session consent yet
+    act(() => { saveSessionConsent({ camera: false, voice: false }); });
+    expect(screen.getAllByRole('radio').map(r => (r as HTMLInputElement).value)).toEqual(['text', 'voice', 'voice+camera']);
+    expect(screen.getByRole('radio', { name: /Voice \+ camera/ })).toBeDisabled();        // opt-ins decide the modes
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'I feel low today' } });
     fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
     expect(await screen.findByRole('region', { name: 'Text result' })).toHaveTextContent('Experimental');
     expect(screen.getByRole('region', { name: 'Emotion Lab results' })).toHaveTextContent('not a diagnosis');
-    expect(analyze).toHaveBeenCalledWith(BASE, 'tok', { text: 'I feel low today', audio: null, video: null }, expect.any(Function));
+    expect(analyze).toHaveBeenCalledWith(BASE, 'tok', { text: 'I feel low today' }, expect.any(Function));
     expect(record).not.toHaveBeenCalled();
-    expect(setItem).not.toHaveBeenCalled();                                   // nothing stored on the device
-    fireEvent.click(screen.getByRole('checkbox', { name: LAB_CONSENT_TEXT }));   // withdrawing consent clears it
-    expect(screen.queryByRole('region', { name: 'Emotion Lab results' })).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toHaveValue('');
-    setItem.mockRestore();
   });
 
-  it('records voice + camera clips, shows no-face honestly, and discards the clips after sending', async () => {
+  it('voice + camera is ONE recording sent as av; no-face is reported honestly; the clip is discarded', async () => {
+    saveSessionConsent({ camera: true, voice: true });
     const recs: Recording[] = [];
-    const record = jest.fn(async () => { const r = fakeRecording(); recs.push(r); return r; });
+    const record = jest.fn(async () => { const r = fakeRecording(new Blob(['both'], { type: 'video/webm' })); recs.push(r); return r; });
     const analyze = jest.fn(async () => result({
       audio: { status: 'ok', duration_s: 3, voice_tone: top('sad'), transcript: { status: 'no_speech' } },
-      video: { status: 'no_face', frames_sampled: 8, frames_with_face: 0, duration_s: 4, emotions: null },
+      video: { status: 'no_face', frames_sampled: 3, frames_with_face: 0, duration_s: 3, emotions: null },
     }));
     render(<EmotionLab base={BASE} getToken={async () => 'tok'} analyze={analyze} record={record} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: LAB_CONSENT_TEXT }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Voice + camera' }));
-    fireEvent.click(screen.getByRole('button', { name: /Record voice/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Voice \+ camera/ }));
+    expect(screen.getByText('Your camera is analysed only while you speak; clips are not stored.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Start recording/ }));
     await waitFor(() => expect(recs).toHaveLength(1));
+    expect(record).toHaveBeenCalledWith('av');
     await act(async () => { recs[0].stop(); });
-    expect(await screen.findByText('Voice clip ready.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Record camera clip/ }));
-    await waitFor(() => expect(recs).toHaveLength(2));
-    await act(async () => { recs[1].stop(); });
-    expect(await screen.findByText('Camera clip ready.')).toBeInTheDocument();
+    expect(await screen.findByText('Recording ready.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
     const camera = await screen.findByRole('region', { name: 'Camera result' });
     expect(camera).toHaveTextContent('No face was detected');
     expect(camera).not.toHaveTextContent(/neutral/i);
-    expect(screen.getByRole('region', { name: 'Voice result' })).toHaveTextContent('No speech was recognised');
-    const sent = (analyze.mock.calls[0] as unknown as [string, string, { audio: Blob | null; video: Blob | null }])[2];
-    expect(sent.audio).toBeInstanceOf(Blob); expect(sent.video).toBeInstanceOf(Blob);
-    expect(screen.queryByText('Voice clip ready.')).not.toBeInTheDocument();     // clips discarded after sending
-    expect(screen.getByRole('button', { name: 'Analyse' })).toBeDisabled();
+    const sent = (analyze.mock.calls[0] as unknown as [string, string, LabInput])[2];
+    expect(Object.keys(sent)).toEqual(['av']);
+    expect(screen.queryByText('Recording ready.')).not.toBeInTheDocument();
   });
 
   it('reports a missing service configuration and service errors without stack details', async () => {
+    saveSessionConsent({ camera: false, voice: false });
     const { unmount } = render(<EmotionLab base={null} getToken={async () => 'tok'} />);
     expect(screen.getByRole('alert')).toHaveTextContent('not configured');
     unmount();
     const analyze = jest.fn(async () => { throw new LabError('invalid_token', 401); });
     render(<EmotionLab base={BASE} getToken={async () => 'tok'} analyze={analyze} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: LAB_CONSENT_TEXT }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'hi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Analyse' }));
     expect(await screen.findByText('Sign in again to use emotion analysis.')).toBeInTheDocument();

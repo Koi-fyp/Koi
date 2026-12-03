@@ -148,7 +148,7 @@ describe('createCameraSession', () => {
 
 describe('cameraPrivacyGuard', () => {
   it('exports the disclosure verbatim', () => {
-    expect(CAMERA_DISCLOSURE).toBe('Your live camera view stays on this device and is never stored. Only if you turned on camera emotion analysis, a clip of up to 8 seconds per chat message is sent for analysis and then discarded.');
+    expect(CAMERA_DISCLOSURE).toBe('Your camera is analysed only while you speak; clips are not stored.');
   });
 
   it('accepts no calls and plain JSON text calls', () => {

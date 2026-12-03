@@ -7,7 +7,8 @@ export type LabCombo = 'text' | 'audio' | 'text+video' | 'audio+video';
 export const LAB_COMBOS: readonly LabCombo[] = ['text', 'audio', 'text+video', 'audio+video'];
 export const MAX_TEXT_CHARS = 5000;
 
-export interface LabInput { text?: string; audio?: Blob | null; video?: Blob | null }
+/** `av`: ONE audio+video recording (counts as audio+video). `transcript`: known words of a voice clip (skips ASR). */
+export interface LabInput { text?: string; audio?: Blob | null; video?: Blob | null; av?: Blob | null; transcript?: string }
 export interface LabScore { label: string; score: number }
 export interface LabTop { top: string | null; scores: LabScore[] }
 export interface LabTextBlock { status: 'ok'; emotions: LabTop & { model_language?: string }; sentiment: LabTop }
@@ -41,7 +42,8 @@ export function emotionLabBase(raw = process.env.NEXT_PUBLIC_KOI_EMOTION_BASE): 
 }
 
 export function comboOf(input: LabInput): LabCombo | null {
-  const parts = [input.text?.trim() ? 'text' : '', input.audio ? 'audio' : '', input.video ? 'video' : ''].filter(Boolean);
+  if (input.av && (input.audio || input.video)) return null;
+  const parts = [input.text?.trim() ? 'text' : '', input.audio || input.av ? 'audio' : '', input.video || input.av ? 'video' : ''].filter(Boolean);
   const combo = parts.join('+') as LabCombo;
   return (LAB_COMBOS as readonly string[]).includes(combo) ? combo : null;
 }
@@ -54,6 +56,9 @@ export async function analyzeEmotion(base: string, token: string, input: LabInpu
   if (text) form.append('text', text);
   if (input.audio) form.append('audio', input.audio, `clip.${extension(input.audio.type, 'webm')}`);
   if (input.video) form.append('video', input.video, `clip.${extension(input.video.type, 'webm')}`);
+  if (input.av) form.append('av', input.av, `turn.${extension(input.av.type, 'webm')}`);
+  const transcript = input.transcript?.trim();
+  if (transcript && (input.audio || input.av)) form.append('transcript', transcript.slice(0, MAX_TEXT_CHARS));
   let response: Response;
   try {
     response = await fetchImpl(`${base}/api/v1/analyze`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form, cache: 'no-store', credentials: 'omit' });

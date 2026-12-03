@@ -13,7 +13,9 @@ export interface VoiceRecorder {
 }
 
 /** One microphone per mounted control. Recording only ever starts from start(); the clip is passed on and not kept. */
-export function useVoiceRecorder(onRecorded: (audio: Blob) => void, createCapture: () => MicrophoneCapture = () => new MicrophoneCapture()): VoiceRecorder {
+export function useVoiceRecorder(onRecorded: (audio: Blob) => void, createCapture: () => MicrophoneCapture = () => new MicrophoneCapture(),
+  hooks: { onStart?: () => void; onDiscard?: () => void } = {}): VoiceRecorder {
+  const hooksRef = useRef(hooks); hooksRef.current = hooks;
   const captureRef = useRef<MicrophoneCapture | null>(null);
   const [snapshot, setSnapshot] = useState<CaptureSnapshot | null>(null);
   const sendWhenReady = useRef(false);
@@ -33,9 +35,9 @@ export function useVoiceRecorder(onRecorded: (audio: Blob) => void, createCaptur
     capture.cancel(); // Drop our reference to the clip; only the send keeps it, for the one request.
     onRecordedRef.current(audio);
   }, [snapshot]);
-  const start = useCallback(() => { sendWhenReady.current = true; void captureRef.current?.start(); }, []);
+  const start = useCallback(() => { sendWhenReady.current = true; hooksRef.current.onStart?.(); void captureRef.current?.start(); }, []);
   const finish = useCallback(() => { captureRef.current?.stop(); }, []);
-  const discard = useCallback(() => { sendWhenReady.current = false; captureRef.current?.cancel(); }, []);
+  const discard = useCallback(() => { sendWhenReady.current = false; hooksRef.current.onDiscard?.(); captureRef.current?.cancel(); }, []);
   const state = snapshot?.state;
   return { snapshot, recording: state === 'recording', busy: state === 'requesting' || state === 'stopping', start, finish, discard };
 }
@@ -58,11 +60,14 @@ export interface MicButtonProps {
   className?: string;
   activeClassName?: string;
   createCapture?: () => MicrophoneCapture;
+  /** Mic on / discarded: lets the emotion recorder span exactly the mic-on period (batch 5). */
+  onStart?: () => void;
+  onDiscard?: () => void;
 }
 
 /** Tap to talk, tap again to send. The clip goes to the KOI chat API for transcription and is not stored. */
-export default function MicButton({ onRecorded, disabled = false, variant = 'call', className, activeClassName, createCapture }: MicButtonProps) {
-  const recorder = useVoiceRecorder(onRecorded, createCapture);
+export default function MicButton({ onRecorded, disabled = false, variant = 'call', className, activeClassName, createCapture, onStart, onDiscard }: MicButtonProps) {
+  const recorder = useVoiceRecorder(onRecorded, createCapture, { onStart, onDiscard });
   const { snapshot, recording, busy } = recorder;
   const error = snapshot?.state === 'error' ? snapshot.error : null;
   const label = recording ? 'Stop and send voice message' : busy ? 'Preparing microphone' : 'Start voice message';

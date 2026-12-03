@@ -28,7 +28,7 @@ async function saveMessage(record: MessageRecord, secret: string, saltB64: strin
     data: messageSyncPayload(encrypted) as unknown as Record<string, unknown>, priority: 3 });
 }
 export async function sendMessage(uid: string, conversationId: string, text: string, context: ChatTurn[], authState: AuthState, options: ChatSendOptions,
-  requestFields: Pick<ChatRequest, 'exercise_state' | 'client_event' | 'policy_event' | 'crisis_path' | 'audio'> = {}): Promise<ChatResponse> {
+  requestFields: Pick<ChatRequest, 'exercise_state' | 'client_event' | 'policy_event' | 'crisis_path' | 'audio' | 'user_affect'> = {}): Promise<ChatResponse> {
   options.signal.throwIfAborted();
   const user = auth?.currentUser as User | undefined;
   if (!user || user.uid !== uid) throw new ChatError('authentication', 'An authenticated KOI session is required.');

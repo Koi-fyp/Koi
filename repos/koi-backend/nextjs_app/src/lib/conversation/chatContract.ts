@@ -1,4 +1,5 @@
 import type { KoiEmotion } from '../../components/avatar/VRMAvatarController';
+import { isValidAffect, type UserAffect } from '../emotion/userAffect';
 export interface ChatTurn { role: 'user' | 'assistant'; content: string; }
 export type ExerciseClientEvent = 'playback_done' | 'playback_stopped' | 'start_breathing' | 'start_grounding' | 'start_plan';
 export type CrisisPath = 'reached_out' | 'said_but_did_not' | 'misunderstanding';
@@ -11,6 +12,8 @@ export interface ChatRequest {
   crisis_path?: CrisisPath;
   /** A recorded voice clip sent instead of `message` (the server transcribes it). Never serialized into the JSON payload. */
   audio?: Blob;
+  /** Experimental emotion signals for this turn (batch 5). Optional; an invalid value is dropped, never blocks the turn. */
+  user_affect?: UserAffect;
 }
 export interface CompanionState { emotion: KoiEmotion; intensity: number; }
 export type RiskCategory = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
@@ -66,7 +69,7 @@ export function normalizeHistory(history: ReadonlyArray<{ role: string; content:
 export function createChatRequest(
   message: string,
   history: ReadonlyArray<{ role: string; content: string }>,
-  additions: Pick<ChatRequest, 'exercise_state' | 'client_event' | 'policy_event' | 'crisis_path'> = {},
+  additions: Pick<ChatRequest, 'exercise_state' | 'client_event' | 'policy_event' | 'crisis_path' | 'user_affect'> = {},
   { voice = false }: { voice?: boolean } = {},
 ): ChatRequest {
   // The server accepts text or audio, never both: a voice turn carries an empty message.
@@ -83,7 +86,8 @@ export function createChatRequest(
     || (additions.crisis_path !== undefined && !['reached_out', 'said_but_did_not', 'misunderstanding'].includes(additions.crisis_path))) {
     throw new ChatError('invalid-response', 'The safety-flow selection is invalid.');
   }
-  return { message: message.trim(), session_history: normalizeHistory(history), ...additions };
+  const { user_affect, ...rest } = additions;
+  return { message: message.trim(), session_history: normalizeHistory(history), ...rest, ...(isValidAffect(user_affect) ? { user_affect } : {}) };
 }
 export function parseChatResponse(raw: unknown): ChatResponse {
   if (!raw || typeof raw !== 'object') throw new ChatError('invalid-response', 'The companion returned an invalid response.');

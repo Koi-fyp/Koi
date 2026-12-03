@@ -1,5 +1,6 @@
 import { createChatRequest, parseChatResponse, chatErrorMessage, type ChatAdapter, type ChatServerEvent, type CompanionState, type ExerciseClientEvent, type CrisisPath } from './chatContract';
 import type { ConversationState } from '../../components/avatar/VRMAvatarController';
+import type { UserAffect } from '../emotion/userAffect';
 export interface SessionMessage {
   id: string; conversationId: string; sender: 'user' | 'ai'; content: string; timestamp: Date;
   status: 'completed' | 'pending' | 'failed' | 'cancelled'; companion_state?: CompanionState;
@@ -85,10 +86,12 @@ export class ConversationSession {
     }
     return this.send(messages[event], event);
   }
-  send(text: string, explicitClientEvent?: ExerciseClientEvent): Promise<void> { return this.sendTurn(text, explicitClientEvent); }
+  /** `affect`: optional emotion signals, already bounded by the caller (1 s text / 1.5 s voice). The user's message
+   *  shows at once; the request waits only for that bounded promise (batch 5). */
+  send(text: string, explicitClientEvent?: ExerciseClientEvent, affect?: Promise<UserAffect | undefined>): Promise<void> { return this.sendTurn(text, explicitClientEvent, undefined, affect); }
   /** Sends a recorded clip; the server transcribes it and the transcript becomes the user message. */
-  sendVoice(audio: Blob): Promise<void> { return audio.size ? this.sendTurn('', undefined, audio) : Promise.resolve(); }
-  private async sendTurn(text: string, explicitClientEvent?: ExerciseClientEvent, audio?: Blob): Promise<void> {
+  sendVoice(audio: Blob, affect?: Promise<UserAffect | undefined>): Promise<void> { return audio.size ? this.sendTurn('', undefined, audio, affect) : Promise.resolve(); }
+  private async sendTurn(text: string, explicitClientEvent?: ExerciseClientEvent, audio?: Blob, affect?: Promise<UserAffect | undefined>): Promise<void> {
     if (this.disposed || !this.active || !this.ready || (!audio && !text.trim())) return;
     this.cancel();
     const clientEvent = explicitClientEvent ?? this.snapshot.clientEventPending ?? undefined;
@@ -107,6 +110,11 @@ export class ConversationSession {
     const assistant: SessionMessage = { id: assistantMessageId, conversationId: this.conversationId, sender: 'ai', content: '', timestamp: new Date(), status: 'pending' };
     this.patch({ messages: [...this.snapshot.messages, user, assistant], pending: true, error: null, subtitle: 'Connecting to KOI…', conversationState: 'thinking' });
     try {
+      if (affect) {
+        const userAffect = await affect.catch(() => undefined);
+        if (abort.signal.aborted || version !== this.version || !this.active || this.disposed) return;
+        if (userAffect) Object.assign(request, { user_affect: userAffect });
+      }
       const result = parseChatResponse(await this.adapter.send(request, {
         signal: abort.signal, userMessageId, assistantMessageId,
         onEvent: (event) => {

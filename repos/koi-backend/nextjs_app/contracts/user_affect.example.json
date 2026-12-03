@@ -1,0 +1,14 @@
+{
+  "_status": "PROPOSED (batch 5, item 2c). Optional ChatRequest.user_affect: experimental emotion signals from koi-emotion. Bounded: <= 1024 bytes JSON, 1-3 signals, one per modality.",
+  "user_affect": {
+    "signals": [
+      { "modality": "text", "label": "sadness", "score": 0.71 },
+      { "modality": "voice", "label": "sadness", "score": 0.64 },
+      { "modality": "face", "label": "sadness", "score": 0.62 }
+    ],
+    "agree": true,
+    "turn_id": "turn-0001",
+    "stale": false
+  },
+  "expected_system_line": "Experimental signals about the user's current state (may be wrong): text: sadness, voice: sadness, face: sadness. Use them to adjust tone, empathy and your companion_state expression. You may acknowledge this once, gently and in everyday words. Never mention cameras, recordings, models, scores, detection or diagnoses."
+}

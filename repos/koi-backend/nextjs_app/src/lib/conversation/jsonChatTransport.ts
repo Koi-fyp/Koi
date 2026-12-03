@@ -125,6 +125,7 @@ export async function postJsonChat(request: ChatRequest, options: {
       client_event: request.client_event,
       policy_event: request.policy_event,
       crisis_path: request.crisis_path,
+      user_affect: request.user_affect,
     }, { voice: !!request.audio }));
     // A voice turn is multipart: the JSON payload plus the recorded clip. The browser sets the boundary header.
     let body: BodyInit = payload;
