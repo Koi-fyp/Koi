@@ -90,6 +90,64 @@ SYSTEM_PROMPT = (
     "companion_state.emotion is the emotion YOUR face shows while you speak, not the user's emotion: neutral for everyday chat, sorrow when they share something sad, joy when they share good news, fun when playful, angry almost never. "
     "intensity is how strongly you show it, between 0.2 and 0.7."
 )
+# Batch 5 (2c): optional experimental emotion signals from the web client (koi-emotion). Bounded and validated here;
+# they only add ONE system line to the reply prompt. Never used for risk, crisis handoff, the exercise director or any
+# reviewed line. Golden example: docs/contracts/user_affect.example.json (proposed).
+AFFECT_MODALITIES = ("text", "voice", "face")
+AFFECT_MAX_BYTES = 1024
+AFFECT_ACK_MIN_SCORE = 0.6
+AFFECT_UNCERTAIN = "uncertain"
+AFFECT_PREFIX = "Experimental signals about the user's current state (may be wrong): "
+
+
+def _normalize_affect(value: Any) -> dict[str, Any] | None:
+    """Validate user_affect; None when absent. Any shape error or oversize payload is a 422."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > AFFECT_MAX_BYTES:
+        raise HTTPException(422, "invalid user_affect")
+    allowed = {"signals", "agree", "turn_id", "stale"}
+    signals = value.get("signals")
+    if set(value) - allowed or not isinstance(signals, list) or not 1 <= len(signals) <= len(AFFECT_MODALITIES):
+        raise HTTPException(422, "invalid user_affect")
+    seen, out = set(), []
+    for item in signals:
+        if not isinstance(item, dict) or set(item) != {"modality", "label", "score"}:
+            raise HTTPException(422, "invalid user_affect")
+        modality, label, score = item["modality"], item["label"], item["score"]
+        if (modality not in AFFECT_MODALITIES or modality in seen or not isinstance(label, str)
+                or not 1 <= len(label) <= 24 or not all(c.isalpha() or c in "_ -" for c in label)
+                or isinstance(score, bool) or not isinstance(score, (int, float)) or not 0.0 <= float(score) <= 1.0):
+            raise HTTPException(422, "invalid user_affect")
+        seen.add(modality)
+        out.append({"modality": modality, "label": label.lower(), "score": float(score)})
+    agree, stale, turn_id = value.get("agree"), value.get("stale", False), value.get("turn_id")
+    if (agree is not None and not isinstance(agree, bool)) or not isinstance(stale, bool)             or (turn_id is not None and (not isinstance(turn_id, str) or len(turn_id) > 128)):
+        raise HTTPException(422, "invalid user_affect")
+    return {"signals": out, "agree": agree, "turn_id": turn_id, "stale": stale}
+
+
+def affect_line(affect: dict[str, Any] | None) -> str | None:
+    """The single system line for a validated user_affect, or None (absent, or every signal uncertain)."""
+    if not affect:
+        return None
+    labelled = [s for s in affect["signals"] if s["label"] != AFFECT_UNCERTAIN and s["score"] >= 0.5]
+    if not labelled:
+        return None
+    labels = ", ".join(f"{s['modality']}: {s['label']}" for s in labelled)
+    agree = (not affect["stale"] and len(labelled) == len(affect["signals"])
+             and len({s["label"] for s in labelled}) == 1 and all(s["score"] >= AFFECT_ACK_MIN_SCORE for s in labelled))
+    guidance = ("You may acknowledge this once, gently and in everyday words." if agree
+                else "Do not mention them; adjust silently.")
+    return (AFFECT_PREFIX + labels + ". Use them to adjust tone, empathy and your companion_state expression. "
+            + guidance + " Never mention cameras, recordings, models, scores, detection or diagnoses.")
+
+
+def system_prompt(affect: dict[str, Any] | None = None) -> str:
+    line = affect_line(affect)
+    return SYSTEM_PROMPT if line is None else SYSTEM_PROMPT + "\n" + line
+
+
 CHAT_JSON_SCHEMA = {
     "type": "object",
     "properties": {
@@ -133,6 +191,7 @@ class ChatRequest(BaseModel):
     crisis_path: str | None = None
     language: str | None = None
     turn_id: str | None = None
+    user_affect: Any = None
 
 
 class ParsedChat:
@@ -151,6 +210,7 @@ def _model_validate(data: dict[str, Any]) -> ChatRequest:
         raise HTTPException(422, "unknown client_event")
     if req.crisis_path and req.crisis_path not in CRISIS_PATHS:
         raise HTTPException(422, "invalid crisis_path")
+    req.user_affect = _normalize_affect(req.user_affect)
     return req
 
 
@@ -249,9 +309,11 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
             if role not in ("user", "assistant"):
                 raise HTTPException(422, "invalid message role")
             history.append({"role": role, "content": item.content})
+        system = system_prompt(req.user_affect)
+
         def render(h: list[dict[str, str]]) -> str:
             return tokenizer.apply_chat_template(
-                [{"role": "system", "content": SYSTEM_PROMPT}, *h,
+                [{"role": "system", "content": system}, *h,
                  {"role": "user", "content": message if message is not None else req.message}],
                 tokenize=False, add_generation_prompt=True)
         trimmed = 0
@@ -265,7 +327,7 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                 break
             history.pop(0)
             trimmed += 1
-        return [{"role": "system", "content": SYSTEM_PROMPT}, *history,
+        return [{"role": "system", "content": system}, *history,
                 {"role": "user", "content": message if message is not None else req.message}], trimmed
 
     async def normal_events(req: ChatRequest, uid: str, t0: float, message: str | None = None, use_api: bool = False):
@@ -318,7 +380,7 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                 reason = None
                 try:
                     api_state, api_reply = await asyncio.wait_for(asyncio.to_thread(
-                        reply_api.generate, cfg, SYSTEM_PROMPT, msg[1:-1], msg[-1]["content"],
+                        reply_api.generate, cfg, msg[0]["content"], msg[1:-1], msg[-1]["content"],
                         CHAT_JSON_SCHEMA, _clamp_state, reply_fetch), timeout=limit)
                     if looks_like_json(api_reply):
                         reason = "invalid_json"
