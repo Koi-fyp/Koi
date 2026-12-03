@@ -26,7 +26,8 @@ APP_NAME = "koi-web"
 LABEL = "koi-web"                                   # -> https://<workspace>--koi-web.modal.run
 LIVE_PROJECT = "koi-companion-fyp"
 HERE = pathlib.Path(__file__).resolve().parent
-NEXT_DIR = HERE.parents[1] / "repos" / "koi-backend" / "nextjs_app"
+# Inside the container this module is /root/koi_web_app.py (no parents[1]); the local source path is only needed locally.
+NEXT_DIR = HERE.parents[1] / "repos" / "koi-backend" / "nextjs_app" if modal.is_local() else pathlib.Path("/srv/app")
 EVIDENCE_REMOTE = "/srv/evidence/verified-rules.json"
 PORT = 3000
 
@@ -72,7 +73,9 @@ image = (
     modal.Image.from_registry("node:22-bookworm-slim", add_python="3.11")
     .env({"NEXT_TELEMETRY_DISABLED": "1", "NODE_ENV": "production", **PUBLIC})
     .add_local_dir(str(NEXT_DIR), "/srv/app", copy=True, ignore=_IGNORE)
-    .run_commands("cd /srv/app && npm ci --no-audit --no-fund && npm run build")
+    # NODE_ENV=production makes npm ci skip devDependencies; next build needs typescript (tsconfig "@/*" paths),
+    # tailwindcss, postcss and autoprefixer, so install them for the build.
+    .run_commands("cd /srv/app && npm ci --include=dev --no-audit --no-fund && npm run build")
 )
 if EVIDENCE_LOCAL:
     image = image.add_local_file(EVIDENCE_LOCAL, EVIDENCE_REMOTE)        # run-time mount, refreshed each deploy

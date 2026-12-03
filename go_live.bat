@@ -22,6 +22,9 @@ rem   firebase-service-account (SERVICE_ACCOUNT_JSON), koi-web (KOI_PLATFORM_CUR
 rem   koi-agentrouter (AGENTROUTER_API_KEY)
 rem ===========================================================================================================
 setlocal EnableExtensions
+rem modal output is redirected to a log; without UTF-8 the Python CLI crashes on build output such as Next's "\u25b2" (cp1252).
+set "PYTHONIOENCODING=utf-8"
+set "PYTHONUTF8=1"
 set "REL=E:\Koi\release"
 set "APP=%REL%\repos\koi-backend\nextjs_app"
 set "AIREPO=E:\Koi\release-ai"
@@ -70,6 +73,13 @@ set "GOOGLE_APPLICATION_CREDENTIALS="
 set "KOI_PLATFORM_FIREBASE_PROJECT_ID=demo-koi-web5-local"
 set "FIRESTORE_EMULATOR_HOST=127.0.0.1:5480"
 set "FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:5499"
+rem The offline guard below also applies to the firebase CLI, so it cannot download the Firestore emulator jar here.
+rem Use a jar already in the firebase CLI cache (FIRESTORE_EMULATOR_BINARY_PATH is a firebase-tools override).
+set "KOI_FBEMU=%USERPROFILE%\.cache\firebase\emulators"
+if defined FIREBASE_EMULATORS_PATH set "KOI_FBEMU=%FIREBASE_EMULATORS_PATH%"
+if not defined FIRESTORE_EMULATOR_BINARY_PATH for %%J in ("%KOI_FBEMU%\cloud-firestore-emulator-v*.jar") do set "FIRESTORE_EMULATOR_BINARY_PATH=%%~fJ"
+if not defined FIRESTORE_EMULATOR_BINARY_PATH (echo No cached Firestore emulator jar in %KOI_FBEMU%. Run once in a normal window: firebase setup:emulators:firestore & endlocal & goto :fail)
+echo     Firestore emulator jar: %FIRESTORE_EMULATOR_BINARY_PATH%
 set "NODE_OPTIONS=--require=%APP:\=/%/scripts/web5-network-guard.cjs"
 set "NEXT_TELEMETRY_DISABLED=1"
 call firebase emulators:exec --only auth,firestore --project demo-koi-web5-local --config "%RUN%\rulestest\firebase.json" "node scripts/web5-rules-security-live.cjs %RUN:\=/%/audit/published.rules %RUN:\=/%/rules-test.json"
