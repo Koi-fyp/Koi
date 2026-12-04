@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useState } from 'react';
 import NeoButton from '@/components/ui/NeoButton';
 import NeoCard from '@/components/ui/NeoCard';
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export default function NotificationStep({ onComplete, saving = false, disabled = false, initialEnabled = true, initialTime = '20:00' }: Props) {
+  const { t } = useI18n();
   const [enabled, setEnabled] = useState(initialEnabled);
   const [time, setTime]       = useState(initialTime);
 
@@ -28,11 +31,9 @@ export default function NotificationStep({ onComplete, saving = false, disabled 
             marginBottom: '0.375rem',
           }}
         >
-          Daily Check-ins
-        </h2>
+          {t("Daily Check-ins ")}</h2>
         <p style={{ fontFamily: 'var(--font-body)', color: '#777', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-          Save a preferred check-in time on this device. Web notifications and scheduled messages are not enabled.
-        </p>
+          {t("Save a preferred check-in time on this device. Web notifications and scheduled messages are not enabled. ")}</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 lg:gap-x-8 items-start [&>*]:min-w-0">
         {/* Toggle */}
@@ -40,11 +41,9 @@ export default function NotificationStep({ onComplete, saving = false, disabled 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
             <div>
               <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.9rem', color: '#000' }}>
-                Save daily check-in preference
-              </p>
+                {t("Save daily check-in preference ")}</p>
               <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.78rem', color: '#999', marginTop: '2px' }}>
-                Preference only; no notification is scheduled
-              </p>
+                {t("Preference only; no notification is scheduled ")}</p>
             </div>
             <button
               role="switch"
@@ -93,8 +92,7 @@ export default function NotificationStep({ onComplete, saving = false, disabled 
                 marginBottom: '0.625rem',
               }}
             >
-              Reminder time
-            </label>
+              {t("Reminder time ")}</label>
             <input
               id="notif-time"
               type="time"
@@ -112,8 +110,7 @@ export default function NotificationStep({ onComplete, saving = false, disabled 
               }}
             />
             <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.72rem', color: '#aaa', marginTop: '0.5rem' }}>
-              Available 6:00 AM – 11:00 PM
-            </p>
+              {t("Available 6:00 AM – 11:00 PM ")}</p>
           </NeoCard>
         )}
         </div>
@@ -127,7 +124,7 @@ export default function NotificationStep({ onComplete, saving = false, disabled 
         fullWidth
         style={{ marginTop: '1.5rem' }}
       >
-        {saving ? 'Saving companion...' : <>Let&apos;s Go ✦</>}
+        {t(saving ? 'Saving companion...' : <>{t("Let's Go ✦")}</>)}
       </NeoButton>
       </div>
     </div>

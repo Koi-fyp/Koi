@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useCallback } from 'react';
 
 interface Props {
@@ -6,6 +8,7 @@ interface Props {
 }
 
 export default function WelcomeStep({ onNext }: Props) {
+  const { t } = useI18n();
   const stableOnNext = useCallback(onNext, []);
 
   useEffect(() => {
@@ -24,7 +27,7 @@ export default function WelcomeStep({ onNext }: Props) {
           onNext();
         }
       }}
-      aria-label="Continue"
+      aria-label={t("Continue")}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -63,8 +66,7 @@ export default function WelcomeStep({ onNext }: Props) {
             lineHeight: 1,
           }}
         >
-          K
-        </span>
+          {t("K ")}</span>
       </div>
 
       <h1
@@ -78,8 +80,7 @@ export default function WelcomeStep({ onNext }: Props) {
           lineHeight: 1,
         }}
       >
-        KOI
-      </h1>
+        {t("KOI ")}</h1>
 
       <p
         style={{
@@ -92,8 +93,7 @@ export default function WelcomeStep({ onNext }: Props) {
           marginBottom: '3rem',
         }}
       >
-        Your companion in moments of loneliness
-      </p>
+        {t("Your companion in moments of loneliness ")}</p>
 
       <span
         style={{
@@ -105,8 +105,7 @@ export default function WelcomeStep({ onNext }: Props) {
           textTransform: 'uppercase',
         }}
       >
-        Tap to continue
-      </span>
+        {t("Tap to continue ")}</span>
     </div>
   );
 }

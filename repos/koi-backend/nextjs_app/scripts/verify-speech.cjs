@@ -5,6 +5,25 @@ const { chromium } = require('playwright'), attachAudit = require('./avatar-brow
   const browser = await chromium.launch({ headless: true, executablePath: process.env.KOI_AVATAR_BROWSER, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }), audit = await attachAudit(page, origin);
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      return url.origin === origin || ['data:', 'blob:', 'about:'].includes(url.protocol) ? route.continue() : route.abort();
+    });
+    if (process.env.KOI_SYNTHETIC_SPEECH === 'true') {
+      // Generated tone plus authored mouth cues: media-clock evidence only,
+      // never speech synthesis, phonetic alignment or a backend voice claim.
+      const rate = 16000, duration = 8, bytes = rate * duration * 2;
+      const wav = Buffer.alloc(44 + bytes);
+      wav.write('RIFF'); wav.writeUInt32LE(36 + bytes, 4); wav.write('WAVEfmt ', 8);
+      wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+      wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+      wav.write('data', 36); wav.writeUInt32LE(bytes, 40);
+      for (let i = 0; i < rate * duration; i++) wav.writeInt16LE(Math.round(Math.sin(i * 2 * Math.PI * 220 / rate) * 1200), 44 + i * 2);
+      const cues = [{ start: 0.1, end: 0.9, value: 'D' }, { start: 1, end: 1.8, value: 'F' }, { start: 2, end: 3, value: 'B' }, { start: 3, end: 4, value: 'C' }, { start: 4, end: 5, value: 'E' }, { start: 5, end: 6, value: 'G' }, { start: 6, end: 7, value: 'H' }, { start: 7, end: 8, value: 'X' }];
+      await page.route('**/speech-fixture/speech-sample.*', route => route.request().url().includes('.wav')
+        ? route.fulfill({ contentType: 'audio/wav', body: wav })
+        : route.fulfill({ contentType: 'application/json', body: JSON.stringify({ transcript: 'Synthetic tone; authored cues, no generated speech.', cueSource: 'Manually authored test', durationSeconds: duration, sha256: require('node:crypto').createHash('sha256').update(wav).digest('hex'), mouthCues: cues }) }));
+    }
     await page.addInitScript(() => { const Original = window.Audio; window.__testAudio = []; window.Audio = class extends Original { constructor(...args) { super(...args); window.__testAudio.push(this); } }; });
     await page.goto(origin + '/speech-lab');
     const ready = () => page.waitForFunction(() => window.AvatarController?.ready && window.__koiSpeechLab?.getFrame().cues.length > 0, null, { timeout: 120000 }); await ready();
@@ -70,7 +89,7 @@ const { chromium } = require('playwright'), attachAudit = require('./avatar-brow
     assert(sync.maxObservedMediaClockDifferenceSeconds < .5, 'unexpected frame/media lag');
     assert.deepEqual(audit.errors, []); // Deliberate 404 can produce a browser resource console error; report it separately.
     const unexpected = audit.consoleErrors.filter(message => !message.includes('404') && !message.includes('Failed to load resource')); assert.deepEqual(unexpected, []); assert.deepEqual(audit.external, []);
-    const result = { passed:true, scope:'Real local media playback + authored fixture cues, NOT Rhubarb/Piper/backend speech', sync, cleanup, ...audit };
+    const result = { passed:true, scope: process.env.KOI_SYNTHETIC_SPEECH === 'true' ? 'Synthetic PCM tone played by real browser audio + authored cues. NOT synthesized speech, phonetic accuracy or backend verification.' : 'Real local media playback + authored fixture cues, NOT Rhubarb/Piper/backend speech', sync, cleanup, ...audit };
     await fs.writeFile(path.join(output, 'samples.json'), JSON.stringify(samples, null, 2)); await fs.writeFile(path.join(output,'results.json'), JSON.stringify(result,null,2)); console.log(JSON.stringify(result,null,2));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

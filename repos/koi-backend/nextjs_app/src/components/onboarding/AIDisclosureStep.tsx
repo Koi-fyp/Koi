@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useState } from 'react';
 import NeoButton from '@/components/ui/NeoButton';
 import NeoCard from '@/components/ui/NeoCard';
@@ -15,6 +17,7 @@ interface CheckItem {
 }
 
 export default function AIDisclosureStep({ onNext }: Props) {
+  const { t } = useI18n();
   const [checkedAI, setCheckedAI]           = useState(false);
   const [checkedPrivacy, setCheckedPrivacy] = useState(false);
 
@@ -46,8 +49,7 @@ export default function AIDisclosureStep({ onNext }: Props) {
             marginBottom: '1.25rem',
           }}
         >
-          Important Notice
-        </h2>
+          {t("Important Notice ")}</h2>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 lg:gap-x-8 items-start [&>*]:min-w-0">
         {/* Warning card */}
@@ -64,12 +66,9 @@ export default function AIDisclosureStep({ onNext }: Props) {
                   marginBottom: '0.375rem',
                 }}
               >
-                KOI is an AI, not a therapist
-              </p>
+                {t("KOI is an AI, not a therapist ")}</p>
               <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.85rem', color: '#333', lineHeight: 1.55 }}>
-                KOI cannot diagnose mental health conditions and is not a substitute for professional care.
-                In an emergency, contact emergency services immediately.
-              </p>
+                {t("KOI cannot diagnose mental health conditions and is not a substitute for professional care. In an emergency, contact emergency services immediately. ")}</p>
             </div>
           </div>
         </NeoCard>
@@ -106,8 +105,7 @@ export default function AIDisclosureStep({ onNext }: Props) {
             >
               !
             </span>
-            Crisis Helplines (Pakistan)
-          </h3>
+            {t("Crisis Helplines (Pakistan) ")}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
             {[
               { name: 'Umang (Mental Health)', tel: '0311-7786264', href: 'tel:03117786264' },
@@ -135,7 +133,7 @@ export default function AIDisclosureStep({ onNext }: Props) {
 
         </div>
 
-        <section className="max-w-3xl" aria-label="Required acknowledgments">
+        <section className="max-w-3xl" aria-label={t("Required acknowledgments")}>
         {/* Checkboxes */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
           {checks.map(({ id, label, checked, onChange }) => (
@@ -172,7 +170,7 @@ export default function AIDisclosureStep({ onNext }: Props) {
                 )}
               </button>
               <span style={{ fontFamily: 'var(--font-body)', fontSize: '0.9rem', color: '#333', lineHeight: 1.5 }}>
-                {label}
+                {t(label)}
               </span>
             </label>
           ))}
@@ -184,8 +182,7 @@ export default function AIDisclosureStep({ onNext }: Props) {
         fullWidth
         style={{ marginTop: '1rem' }}
       >
-        I Agree →
-      </NeoButton>
+        {t("I Agree → ")}</NeoButton>
         </section>
       </div>
     </div>

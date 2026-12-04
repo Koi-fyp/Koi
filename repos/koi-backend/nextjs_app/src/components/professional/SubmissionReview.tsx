@@ -96,8 +96,8 @@ export default function SubmissionReview({ id, api, onError }: { id: string; api
     </section>
 
     <section id={sectionId('answers')} tabIndex={-1} className="care-review-section" aria-labelledby={sectionId('answers-heading')}>
-      <div className="professional-row professional-between"><h3 id={sectionId('answers-heading')}>Patient's original submitted answers</h3><span className="professional-badge">Read-only</span></div>
-      <p>{value.questionnaire.content.questions.length} questions in the pinned published version. Responses and picture selections below are the patient's original submission.</p>
+      <div className="professional-row professional-between"><h3 id={sectionId('answers-heading')}>Patient&apos;s original submitted answers</h3><span className="professional-badge">Read-only</span></div>
+      <p>{value.questionnaire.content.questions.length} questions in the pinned published version. Responses and picture selections below are the patient&apos;s original submission.</p>
       <label className="professional-label">Answer language<select className="neo-input" value={locale} onChange={event => setLocale(event.target.value as Locale)}>{value.questionnaire.content.locales.map(language => <option value={language} key={language}>{localeNames[language]}</option>)}</select></label>
       <QuestionFields questions={value.questionnaire.content.questions} answers={value.submission.answers} locale={locale} disabled />
       <CareLink href={`#${sectionId('review')}`}>Continue to psychologist review</CareLink>
@@ -119,7 +119,7 @@ export default function SubmissionReview({ id, api, onError }: { id: string; api
         const answer = answerText(question, value.submission.answers.find(a => a.question_id === reference.question_id), locale);
         return <li key={index} className="care-evidence-card"><strong>{position >= 0 ? `Question ${position + 1}` : 'Question reference'}</strong>{question && <p dir={locale === 'ur' ? 'rtl' : 'auto'}>{question.prompt[locale]}</p>}
           <blockquote className="care-evidence-quote" dir="auto">{answer ?? <em>No answer was submitted for this question.</em>}</blockquote>
-          <p className="professional-muted">Patient's submitted answer. Question ID: <code>{reference.question_id}</code>; answer reference {reference.answer_index + 1}</p></li>;
+          <p className="professional-muted">Patient&apos;s submitted answer. Question ID: <code>{reference.question_id}</code>; answer reference {reference.answer_index + 1}</p></li>;
       })}</ul> : <p>No evidence references are available for this evaluation.</p>}</section>
       {value.evaluation.interpretation && <AiFeedbackPanel key={value.evaluation.id} api={api} evaluationId={value.evaluation.id} onError={onError} />}
       {value.evaluation.validated_scores.length ? <details><summary>Available validated scores</summary><ul>{value.evaluation.validated_scores.map(score => <li key={score.scale_id}>{score.scale_id}: {score.value}; scoring {score.scoring_version}; implementation {score.implementation_version}</li>)}</ul></details> : <p className="professional-muted">No validated scores are available for this submission.</p>}

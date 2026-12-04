@@ -1,9 +1,12 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 import { useState, useEffect } from 'react';
 import BackButton from '../components/BackButton';
 
 export default function PrivacyPage() {
+  const { t } = useI18n();
   const [scrollY, setScrollY] = useState(0);
 
   useEffect(() => {
@@ -43,11 +46,9 @@ export default function PrivacyPage() {
               lineHeight: 1.2,
             }}
           >
-            Privacy Center
-          </h1>
+            {t("Privacy Center ")}</h1>
           <p className="max-w-3xl" style={{ fontSize: '0.95rem', color: '#666', lineHeight: 1.6 }}>
-            Your data, your control. Here's everything we do to keep your conversations private.
-          </p>
+            {t("Your data, your control. Here's everything we do to keep your conversations private. ")}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 items-start [&>*]:min-w-0">
@@ -91,11 +92,9 @@ export default function PrivacyPage() {
             </div>
             <div>
               <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.25rem' }}>
-                Conversation Encryption
-              </h3>
+                {t("Conversation Encryption ")}</h3>
               <p style={{ fontSize: '0.85rem', color: '#666' }}>
-                AES-256-GCM • Client-side storage
-              </p>
+                {t("AES-256-GCM • Client-side storage ")}</p>
             </div>
           </div>
 
@@ -108,8 +107,7 @@ export default function PrivacyPage() {
             }}
           >
             <p style={{ fontSize: '0.85rem', color: '#333', lineHeight: 1.6, margin: 0 }}>
-              Conversation content is encrypted before storage and sync attempts. Inference receives readable prompts and recent history. This is CSE at rest, not end-to-end encryption.
-            </p>
+              {t("Conversation content is encrypted before storage and sync attempts. Inference receives readable prompts and recent history. This is CSE at rest, not end-to-end encryption. ")}</p>
           </div>
         </div>
 
@@ -126,8 +124,7 @@ export default function PrivacyPage() {
           }}
         >
           <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1.25rem' }}>
-            📊 What We Store
-          </h3>
+            {t("📊 What We Store ")}</h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {/* Local Storage */}
@@ -143,7 +140,7 @@ export default function PrivacyPage() {
               onMouseLeave={(e) => e.currentTarget.style.transform = 'translateX(0)'}
             >
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>📱 On Your Device</span>
+                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{t("📱 On Your Device")}</span>
                 <span
                   style={{
                     background: '#2D63EB',
@@ -155,13 +152,12 @@ export default function PrivacyPage() {
                     border: '1.5px solid #000',
                   }}
                 >
-                  Content encrypted
-                </span>
+                  {t("Content encrypted ")}</span>
               </div>
               <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.8rem', color: '#333', lineHeight: 1.6 }}>
-                <li>Conversation content encrypted at rest</li>
-                <li>Preferences and settings stored separately in plaintext</li>
-                <li>Avatar choice</li>
+                <li>{t("Conversation content encrypted at rest")}</li>
+                <li>{t("Preferences and settings stored separately in plaintext")}</li>
+                <li>{t("Avatar choice")}</li>
               </ul>
             </div>
 
@@ -178,7 +174,7 @@ export default function PrivacyPage() {
               onMouseLeave={(e) => e.currentTarget.style.transform = 'translateX(0)'}
             >
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>☁️ Cloud Sync</span>
+                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{t("☁️ Cloud Sync")}</span>
                 <span
                   style={{
                     background: '#FFD100',
@@ -190,13 +186,12 @@ export default function PrivacyPage() {
                     border: '1.5px solid #000',
                   }}
                 >
-                  Status unverified
-                </span>
+                  {t("Status unverified ")}</span>
               </div>
               <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.8rem', color: '#333', lineHeight: 1.6 }}>
-                <li>Encrypted content when sync succeeds</li>
-                <li>Public salt and profile preferences</li>
-                <li>Sync may be pending or unavailable</li>
+                <li>{t("Encrypted content when sync succeeds")}</li>
+                <li>{t("Public salt and profile preferences")}</li>
+                <li>{t("Sync may be pending or unavailable")}</li>
               </ul>
             </div>
 
@@ -213,7 +208,7 @@ export default function PrivacyPage() {
               onMouseLeave={(e) => e.currentTarget.style.transform = 'translateX(0)'}
             >
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>🔎 Trust Boundary</span>
+                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{t("🔎 Trust Boundary")}</span>
                 <span
                   style={{
                     background: '#FF4A60',
@@ -225,14 +220,13 @@ export default function PrivacyPage() {
                     border: '1.5px solid #000',
                   }}
                 >
-                  Protected
-                </span>
+                  {t("Protected ")}</span>
               </div>
               <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.8rem', color: '#333', lineHeight: 1.6 }}>
-                <li>Firebase stores identity; linked email requires account linking</li>
-                <li>Inference processes readable text</li>
-                <li>Local preferences are not encrypted conversation content</li>
-                <li>Downloaded reports contain readable information</li>
+                <li>{t("Firebase stores identity; linked email requires account linking")}</li>
+                <li>{t("Inference processes readable text")}</li>
+                <li>{t("Local preferences are not encrypted conversation content")}</li>
+                <li>{t("Downloaded reports contain readable information")}</li>
               </ul>
             </div>
           </div>
@@ -251,8 +245,7 @@ export default function PrivacyPage() {
           }}
         >
           <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1.25rem' }}>
-            📝 Recent Activity
-          </h3>
+            {t("📝 Recent Activity ")}</h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {[
@@ -312,14 +305,12 @@ export default function PrivacyPage() {
             <span style={{ fontSize: '2rem', flexShrink: 0 }}>⚠️</span>
             <div>
               <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.5rem', color: '#FF4136' }}>
-                Danger Zone
-              </h3>
+                {t("Danger Zone ")}</h3>
               <p style={{ fontSize: '0.85rem', color: '#666', lineHeight: 1.6 }}>
-                Account deletion is unavailable. Local, queued and cloud deletion scope needs approval before this control can be enabled.
-              </p>
+                {t("Account deletion is unavailable. Local, queued and cloud deletion scope needs approval before this control can be enabled. ")}</p>
             </div>
           </div>
-          <button disabled title="Account deletion requires an approved deletion policy"
+          <button disabled title={t("Account deletion requires an approved deletion policy")}
             className="neo-btn-ghost lg:max-w-md"
             style={{
               width: '100%',
@@ -336,8 +327,7 @@ export default function PrivacyPage() {
               e.currentTarget.style.color = '#FF4136';
             }}
           >
-            Delete My Account (Unavailable)
-          </button>
+            {t("Delete My Account (Unavailable) ")}</button>
         </div>
       </div>
     </div>

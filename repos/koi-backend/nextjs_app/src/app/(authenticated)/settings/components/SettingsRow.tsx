@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 interface RowProps {
   icon: string;
@@ -21,6 +23,7 @@ export default function SettingsRow({
   on = false,
   onClick 
 }: RowProps) {
+  const { t } = useI18n();
   return (
     <button
       disabled={disabled}
@@ -69,7 +72,7 @@ export default function SettingsRow({
           color: danger ? '#FF4136' : '#000',
           transition: 'color 0.2s ease'
         }}>
-          {label}
+          {t(label)}
         </p>
         <p style={{ 
           fontSize: '0.78rem', 
@@ -77,10 +80,10 @@ export default function SettingsRow({
           marginTop: '1px',
           transition: 'color 0.2s ease'
         }}>
-          {desc}
+          {t(desc)}
         </p>
       </div>
-      {toggle ? (
+      {t(toggle ? (
         <div
           className="transition-all duration-200"
           style={{
@@ -123,7 +126,7 @@ export default function SettingsRow({
             strokeLinejoin="round" 
           />
         </svg>
-      )}
+      ))}
     </button>
   );
 }

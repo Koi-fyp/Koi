@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useState } from 'react';
 import NeoButton from '@/components/ui/NeoButton';
 
@@ -23,6 +25,7 @@ interface Props {
 }
 
 export default function AvatarStep(props: Readonly<Props>) {
+  const { t } = useI18n();
   const { onNext } = props;
   const [selected, setSelected] = useState<AvatarId | null>(null);
 
@@ -49,11 +52,9 @@ export default function AvatarStep(props: Readonly<Props>) {
             marginBottom: '0.375rem',
           }}
         >
-          Choose Your Avatar
-        </h2>
+          {t("Choose Your Avatar ")}</h2>
         <p style={{ fontFamily: 'var(--font-body)', color: '#777', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-          Pick the look that feels most like you
-        </p>
+          {t("Pick the look that feels most like you ")}</p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
           {AVATARS.map((avatar) => {
@@ -99,7 +100,7 @@ export default function AvatarStep(props: Readonly<Props>) {
                     textAlign: 'center',
                   }}
                 >
-                  {avatar.description}
+                  {t(avatar.description)}
                 </span>
               </button>
             );
@@ -113,8 +114,7 @@ export default function AvatarStep(props: Readonly<Props>) {
         fullWidth
         style={{ marginTop: '1.5rem' }}
       >
-        Continue →
-      </NeoButton>
+        {t("Continue → ")}</NeoButton>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,10 +14,12 @@ import AvatarPicker from './components/AvatarPicker';
 import AccountPreferenceStatus from '@/components/chat/AccountPreferenceStatus';
 import Toast from './components/Toast';
 import AccountUpgrade from '@/components/account/AccountUpgrade';
+import { LocaleSwitch } from '@/lib/i18n/I18n';
 
 const DIVIDER = <div style={{ height: '1px', background: '#f0f0f0' }} />;
 
 export default function SettingsPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const storage = useStorageEstimate();
   const { user, loading } = useAuth();
@@ -92,12 +96,12 @@ export default function SettingsPage() {
             marginBottom: '1.5rem',
           }}
         >
-          Settings
-        </h1>
+          {t("Settings ")}</h1>
 
         <AccountPreferenceStatus uid={user?.uid} />
+        <LocaleSwitch />
         <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2 lg:gap-x-8 items-start">
-        <section className="min-w-0" aria-label="Account settings">
+        <section className="min-w-0" aria-label={t("Account settings")}>
         {/* Account */}
         <p style={{
           fontWeight: 800,
@@ -108,8 +112,7 @@ export default function SettingsPage() {
           marginBottom: '0.5rem',
           paddingLeft: '2px'
         }}>
-          Account
-        </p>
+          {t("Account ")}</p>
         <div
           className="settings-card"
           style={{
@@ -131,29 +134,29 @@ export default function SettingsPage() {
           <AccountUpgrade />
           <SettingsRow
             icon="👤"
-            label="Avatar & Name"
+            label={t("Avatar & Name")}
             desc={getAvatarDisplay()}
             onClick={() => setAvatarPickerOpen(true)}
           />
           {DIVIDER}
           <SettingsRow
             icon="🌐"
-            label="Language"
-            desc={language === 'en' ? 'English (preference)' : language === 'ur' ? 'Urdu (preference)' : 'No language preference saved'} disabled={preferenceDisabled}
+            label={t("Language")}
+            desc={t(language === 'en' ? 'English (preference)' : language === 'ur' ? 'Urdu (preference)' : 'No language preference saved')} disabled={preferenceDisabled}
             onClick={handleLanguageToggle}
           />
           {DIVIDER}
           <SettingsRow
             icon="🔁"
-            label="Redo setup"
-            desc="Review your setup choices; saved history and progress are kept"
+            label={t("Redo setup")}
+            desc={t("Review your setup choices; saved history and progress are kept")}
             onClick={() => router.push('/onboarding?redo=1')}
           />
           {DIVIDER}
           <SettingsRow
             icon="🗑"
-            label="Clear History"
-            desc="Unavailable until deletion scope is approved"
+            label={t("Clear History")}
+            desc={t("Unavailable until deletion scope is approved")}
             disabled
             danger
             onClick={handleClearHistory}
@@ -161,7 +164,7 @@ export default function SettingsPage() {
         </div>
 
         </section>
-        <section className="min-w-0" aria-label="Notification settings">
+        <section className="min-w-0" aria-label={t("Notification settings")}>
         {/* Notifications — yellow card */}
         <p style={{
           fontWeight: 800,
@@ -172,8 +175,7 @@ export default function SettingsPage() {
           marginBottom: '0.5rem',
           paddingLeft: '2px'
         }}>
-          Notifications
-        </p>
+          {t("Notifications ")}</p>
         <div
           className="settings-card"
           style={{
@@ -194,8 +196,8 @@ export default function SettingsPage() {
         >
           <SettingsRow
             icon="🔔"
-            label="Daily Check-in"
-            desc={notificationsEnabled ? `Preferred time: ${validTime(profile?.notificationTime) ? profile.notificationTime : 'not set'}` : profile?.notificationsEnabled === false ? 'Preference off' : 'No preference saved'} disabled={preferenceDisabled}
+            label={t("Daily Check-in")}
+            desc={t(notificationsEnabled ? `Preferred time: ${validTime(profile?.notificationTime) ? profile.notificationTime : 'not set'}` : profile?.notificationsEnabled === false ? 'Preference off' : 'No preference saved')} disabled={preferenceDisabled}
             toggle
             on={notificationsEnabled}
             onClick={handleNotificationToggle}
@@ -203,20 +205,19 @@ export default function SettingsPage() {
           {DIVIDER}
           <SettingsRow
             icon="⏰"
-            label="Reminder Time"
-            desc={validTime(profile?.notificationTime) ? profile.notificationTime : 'Choose a local preferred time'} disabled={preferenceDisabled}
+            label={t("Reminder Time")}
+            desc={t(validTime(profile?.notificationTime) ? profile.notificationTime : 'Choose a local preferred time')} disabled={preferenceDisabled}
             onClick={() => setTimeOpen(value => !value)}
           />
         </div>
 
-        {timeOpen && <label className="block text-sm mb-4">Preferred time (device timezone)
-          <input aria-label="Preferred check-in time" type="time" defaultValue={validTime(profile?.notificationTime) ? profile.notificationTime : ''} disabled={preferenceDisabled}
+        {timeOpen && <label className="block text-sm mb-4">{t("Preferred time (device timezone) ")}<input aria-label={t("Preferred check-in time")} type="time" defaultValue={validTime(profile?.notificationTime) ? profile.notificationTime : ''} disabled={preferenceDisabled}
             onBlur={event => { if (event.target.value) void updatePreference({ notificationTime: event.target.value }); }} />
         </label>}
-        <p role="status" className="text-xs mb-4">{now ? reminderStatus(profile, now) : 'Loading device time...'} Language is a saved preference; replies and interface translation are not guaranteed.</p>
+        <p role="status" className="text-xs mb-4">{t(now ? reminderStatus(profile, now) : 'Loading device time...')} {t("Interface follows your language preference; backend content keeps its original language.")}</p>
 
         </section>
-        <section className="min-w-0" aria-label="Privacy settings">
+        <section className="min-w-0" aria-label={t("Privacy settings")}>
         {/* Privacy */}
         <p style={{
           fontWeight: 800,
@@ -227,8 +228,7 @@ export default function SettingsPage() {
           marginBottom: '0.5rem',
           paddingLeft: '2px'
         }}>
-          Privacy
-        </p>
+          {t("Privacy ")}</p>
         <div
           className="settings-card"
           style={{
@@ -249,35 +249,35 @@ export default function SettingsPage() {
         >
           <SettingsRow
             icon="🔐"
-            label="Encryption"
-            desc="AES-256, on-device"
+            label={t("Encryption")}
+            desc={t("AES-256, on-device")}
             onClick={() => router.push('/settings/privacy')}
           />
           {DIVIDER}
           <SettingsRow
             icon="👁"
-            label="Data Collection"
-            desc="Storage and inference privacy"
+            label={t("Data Collection")}
+            desc={t("Storage and inference privacy")}
             onClick={() => router.push('/settings/privacy')}
           />
           {DIVIDER}
           <SettingsRow
             icon="📤"
-            label="Export My Data"
-            desc="Encrypted data copy and printable wellness report"
+            label={t("Export My Data")}
+            desc={t("Encrypted data copy and printable wellness report")}
             onClick={() => router.push('/settings/export')}
           />
           {DIVIDER}
           <SettingsRow
             icon="📥"
-            label="Import Data"
-            desc="Check a backup file (restoring is not available)"
+            label={t("Import Data")}
+            desc={t("Restore authenticated version 2 backups")}
             onClick={() => router.push('/settings/import')}
           />
         </div>
 
         </section>
-        <section className="min-w-0" aria-label="Storage information">
+        <section className="min-w-0" aria-label={t("Storage information")}>
         {/* Storage */}
         <p style={{
           fontWeight: 800,
@@ -288,8 +288,7 @@ export default function SettingsPage() {
           marginBottom: '0.5rem',
           paddingLeft: '2px'
         }}>
-          Storage
-        </p>
+          {t("Storage ")}</p>
         <div
           className="settings-card"
           style={{
@@ -346,14 +345,13 @@ export default function SettingsPage() {
                   color: '#000'
                 }}
               >
-                {storage.percent === null ? "—" : `${storage.percent}%`}
+                {t(storage.percent === null ? "—" : `${storage.percent}%`)}
               </div>
             </div>
 
             <div style={{ flex: 1 }}>
               <p style={{ fontWeight: 700, fontSize: '0.95rem', color: '#000', marginBottom: '0.25rem' }}>
-                Browser Storage Estimate
-              </p>
+                {t("Browser Storage Estimate ")}</p>
               <p style={{ fontSize: '0.8rem', color: '#666' }}>
                 {storage.label}
               </p>
@@ -381,7 +379,7 @@ export default function SettingsPage() {
         </div>
 
         </section>
-        <section className="min-w-0" aria-label="About and help">
+        <section className="min-w-0" aria-label={t("About and help")}>
         {/* About & Help */}
         <p style={{
           fontWeight: 800,
@@ -392,8 +390,7 @@ export default function SettingsPage() {
           marginBottom: '0.5rem',
           paddingLeft: '2px'
         }}>
-          About & Help
-        </p>
+          {t("About & Help ")}</p>
         <div
           className="settings-card"
           style={{
@@ -444,11 +441,9 @@ export default function SettingsPage() {
             </span>
             <div style={{ flex: 1 }}>
               <p style={{ fontWeight: 700, fontSize: '0.9rem', color: '#000' }}>
-                Version Info
-              </p>
+                {t("Version Info ")}</p>
               <p style={{ fontSize: '0.78rem', color: '#999', marginTop: '1px' }}>
-                KOI Web preview
-              </p>
+                {t("KOI Web preview ")}</p>
             </div>
             <svg
               style={{
@@ -478,14 +473,12 @@ export default function SettingsPage() {
               lineHeight: '1.6'
             }}>
               <p style={{ marginBottom: '0.5rem' }}>
-                <strong>Release Date:</strong> Not published
-              </p>
+                <strong>{t("Release Date:")}</strong> {t("Not published ")}</p>
               <p style={{ marginBottom: '0.5rem' }}>
-                <strong>Runtime:</strong> {process.env.NODE_ENV === 'production' ? 'Production mode' : 'Development mode'}
+                <strong>{t("Runtime:")}</strong> {t(process.env.NODE_ENV === 'production' ? 'Production mode' : 'Development mode')}
               </p>
               <p>
-                <strong>Platform:</strong> Web App
-              </p>
+                <strong>{t("Platform:")}</strong> {t("Web App ")}</p>
             </div>
           </div>
 
@@ -523,11 +516,9 @@ export default function SettingsPage() {
             </span>
             <div style={{ flex: 1 }}>
               <p style={{ fontWeight: 700, fontSize: '0.9rem', color: '#000' }}>
-                What's New
-              </p>
+                {t("What's New ")}</p>
               <p style={{ fontSize: '0.78rem', color: '#999', marginTop: '1px' }}>
-                Latest updates & features
-              </p>
+                {t("Latest updates & features ")}</p>
             </div>
             <svg
               style={{
@@ -557,13 +548,12 @@ export default function SettingsPage() {
               lineHeight: '1.6'
             }}>
               <p style={{ marginBottom: '0.75rem', fontWeight: 600, color: '#000' }}>
-                Current implemented features
-              </p>
+                {t("Current implemented features ")}</p>
               <ul style={{ paddingLeft: '1.25rem', margin: 0 }}>
-                <li style={{ marginBottom: '0.5rem' }}>Enhanced avatar animations</li>
-                <li style={{ marginBottom: '0.5rem' }}>Encrypted local history recovery</li>
-                <li style={{ marginBottom: '0.5rem' }}>Local companion and reminder preferences</li>
-                <li>Audio and camera remain unavailable</li>
+                <li style={{ marginBottom: '0.5rem' }}>{t("Enhanced avatar animations")}</li>
+                <li style={{ marginBottom: '0.5rem' }}>{t("Encrypted local history recovery")}</li>
+                <li style={{ marginBottom: '0.5rem' }}>{t("Local companion and reminder preferences")}</li>
+                <li>{t("Optional voice and camera controls")}</li>
               </ul>
             </div>
           </div>
@@ -603,11 +593,9 @@ export default function SettingsPage() {
             </span>
             <div style={{ flex: 1 }}>
               <p style={{ fontWeight: 700, fontSize: '0.9rem', color: '#000' }}>
-                Crisis Resources
-              </p>
+                {t("Crisis Resources ")}</p>
               <p style={{ fontSize: '0.78rem', color: '#999', marginTop: '1px' }}>
-                Support contacts (hours not verified)
-              </p>
+                {t("Support contacts (hours not verified) ")}</p>
             </div>
             <svg
               style={{
@@ -638,24 +626,21 @@ export default function SettingsPage() {
             }}>
               <div style={{ marginBottom: '0.75rem' }}>
                 <p style={{ fontWeight: 600, color: '#000', marginBottom: '0.25rem' }}>
-                  Umang (Mental Health)
-                </p>
+                  {t("Umang (Mental Health) ")}</p>
                 <a href="tel:03117786264" style={{ color: '#FF4A60', fontWeight: 700, textDecoration: 'none' }}>
                   0311-7786264
                 </a>
               </div>
               <div style={{ marginBottom: '0.75rem' }}>
                 <p style={{ fontWeight: 600, color: '#000', marginBottom: '0.25rem' }}>
-                  Rozan Counselling
-                </p>
+                  {t("Rozan Counselling ")}</p>
                 <a href="tel:080022444" style={{ color: '#FF4A60', fontWeight: 700, textDecoration: 'none' }}>
                   0800-22444
                 </a>
               </div>
               <div>
                 <p style={{ fontWeight: 600, color: '#000', marginBottom: '0.25rem' }}>
-                  Emergency Services
-                </p>
+                  {t("Emergency Services ")}</p>
                 <a href="tel:15" style={{ color: '#FF4A60', fontWeight: 700, textDecoration: 'none' }}>
                   15 / 1122
                 </a>
@@ -692,14 +677,13 @@ export default function SettingsPage() {
                 justifyContent: 'center',
               }}
             >
-              <span style={{ fontWeight: 800, fontSize: '0.75rem', color: '#fff' }}>K</span>
+              <span style={{ fontWeight: 800, fontSize: '0.75rem', color: '#fff' }}>{t("K")}</span>
             </div>
-            <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#000' }}>KOI</span>
-            <span style={{ fontSize: '0.78rem', color: '#bbb' }}>Web preview</span>
+            <span style={{ fontWeight: 700, fontSize: '0.8rem', color: '#000' }}>{t("KOI")}</span>
+            <span style={{ fontSize: '0.78rem', color: '#bbb' }}>{t("Web preview")}</span>
           </div>
           <p style={{ fontSize: '0.75rem', color: '#ccc' }}>
-            Made with care · Private by design
-          </p>
+            {t("Made with care · Private by design ")}</p>
         </div>
       </div>
 

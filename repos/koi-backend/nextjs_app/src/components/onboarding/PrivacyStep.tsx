@@ -1,3 +1,5 @@
+'use client';
+import { useI18n } from '@/lib/i18n/I18n';
 import NeoButton from '@/components/ui/NeoButton';
 import NeoCard from '@/components/ui/NeoCard';
 
@@ -20,6 +22,7 @@ const NOT_STORED = [
 ];
 
 export default function PrivacyStep({ onNext }: Props) {
+  const { t } = useI18n();
   return (
     <div
       style={{
@@ -43,8 +46,7 @@ export default function PrivacyStep({ onNext }: Props) {
             marginBottom: '0.375rem',
           }}
         >
-          Privacy Matters
-        </h2>
+          {t("Privacy Matters ")}</h2>
         <p
           style={{
             fontFamily: 'var(--font-body)',
@@ -53,8 +55,7 @@ export default function PrivacyStep({ onNext }: Props) {
             marginBottom: '1.5rem',
           }}
         >
-          Here&apos;s what you should know about your data.
-        </p>
+          {t("Here's what you should know about your data. ")}</p>
 
         <NeoCard className="p-4 mb-4">
           <h3
@@ -80,8 +81,7 @@ export default function PrivacyStep({ onNext }: Props) {
                 display: 'inline-block',
               }}
             />
-            What we store
-          </h3>
+            {t("What we store ")}</h3>
           <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', listStyle: 'none', padding: 0, margin: 0 }}>
             {STORED.map((item) => (
               <li
@@ -96,7 +96,7 @@ export default function PrivacyStep({ onNext }: Props) {
                 }}
               >
                 <span style={{ color: 'var(--neo-mint)', fontWeight: 700, flexShrink: 0, marginTop: '1px' }}>✓</span>
-                {item}
+                {t(item)}
               </li>
             ))}
           </ul>
@@ -126,8 +126,7 @@ export default function PrivacyStep({ onNext }: Props) {
                 display: 'inline-block',
               }}
             />
-            Before you share
-          </h3>
+            {t("Before you share ")}</h3>
           <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', listStyle: 'none', padding: 0, margin: 0 }}>
             {NOT_STORED.map((item) => (
               <li
@@ -142,7 +141,7 @@ export default function PrivacyStep({ onNext }: Props) {
                 }}
               >
                 <span style={{ color: 'var(--neo-coral)', fontWeight: 700, flexShrink: 0, marginTop: '1px' }}>✗</span>
-                {item}
+                {t(item)}
               </li>
             ))}
           </ul>
@@ -150,8 +149,7 @@ export default function PrivacyStep({ onNext }: Props) {
       </div>
 
       <NeoButton onClick={onNext} fullWidth style={{ marginTop: '1rem' }}>
-        I Understand →
-      </NeoButton>
+        {t("I Understand → ")}</NeoButton>
     </div>
   );
 }

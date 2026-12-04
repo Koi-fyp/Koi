@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 import { useEffect } from 'react';
 
@@ -10,6 +12,7 @@ interface ToastProps {
 }
 
 export default function Toast({ message, type = 'info', onClose, duration = 3000 }: ToastProps) {
+  const { t } = useI18n();
   useEffect(() => {
     const timer = setTimeout(onClose, duration);
     return () => clearTimeout(timer);
@@ -71,7 +74,7 @@ export default function Toast({ message, type = 'info', onClose, duration = 3000
         >
           {icons[type]}
         </span>
-        {message}
+        {t(message)}
       </div>
       <style jsx>{`
         @keyframes slideUp {

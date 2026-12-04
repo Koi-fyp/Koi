@@ -219,8 +219,9 @@ const chatJson = JSON.stringify({ done, chat });
     for (const file of fs.readdirSync(path.join(__dirname, '../src/lib/speech')).filter(name => name.endsWith('.ts'))) {
       const source = strip(fs.readFileSync(path.join(__dirname, '../src/lib/speech', file), 'utf8'));
       assert.doesNotMatch(source, /requestAnimationFrame|setInterval|createElement\(['"]canvas|WebGLRenderer/, file);
-      // Mouth timing comes from the media clock; MicrophoneCapture's recording cap is the only timer.
-      if (file !== 'MicrophoneCapture.ts') assert.doesNotMatch(source, /setTimeout/, file);
+      // Mouth timing comes from the media clock. Recording caps and network /
+      // playback deadlines may use timers; none may drive mouth animation.
+      if (!['MicrophoneCapture.ts', 'speechReplyController.ts', 'speechClient.ts', 'SpeechTurnController.ts'].includes(file)) assert.doesNotMatch(source, /setTimeout/, file);
     }
     const sites = [];
     for (const file of fs.readdirSync(path.join(__dirname, '../src/components/avatar')).filter(name => /\.tsx?$/.test(name))) {

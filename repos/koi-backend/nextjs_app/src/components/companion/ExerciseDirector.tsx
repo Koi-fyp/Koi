@@ -1,4 +1,8 @@
 'use client';
+import Link from 'next/link';
+import PrivateActivityPicker from './PrivateActivityPicker';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 import { useEffect, useRef, useState } from 'react';
 import type { ChatServerEvent, ExerciseClientEvent } from '@/lib/conversation/chatContract';
@@ -6,6 +10,7 @@ import { BreathingClock, getBreathingFrame, parseBreathingPattern, type Breathin
 import { useBreathingResultCallback } from '@/components/progress/BreathingActivityBridge';
 import type { BreathingResult } from '@/lib/activities/breathingActivity';
 import styles from './CompanionScene.module.css';
+import StructuredActivity, { parseStructuredAction, type StructuredAction } from './StructuredActivity';
 
 type SessionEvent = { id: number; event: ChatServerEvent };
 type BreathingCommand = { id: number; action: 'pause' };
@@ -18,6 +23,7 @@ function PacedBreathingPanel({ runId, pattern, command, onComplete, onStop, regi
   onStop: () => void;
   registerMeasurement: (measure: () => { durationMs: number; cyclesCompleted: number }) => void;
 }) {
+  const { t } = useI18n();
   const clock = useRef(new BreathingClock());
   const lastCommand = useRef(0);
   const completionSent = useRef(false);
@@ -81,28 +87,30 @@ function PacedBreathingPanel({ runId, pattern, command, onComplete, onStop, regi
   };
   const resume = () => { clock.current.resume(performance.now()); setPaused(false); };
 
-  return <section className={styles.exerciseCard} aria-label="Paced breathing activity">
-    <h3>Paced breathing</h3>
-    <p className={styles.exerciseCue} aria-live="polite">{complete ? 'Activity complete' : paused ? 'Paused' : phaseLabel}</p>
-    <p className={styles.exerciseProgressText}>Cycle {Math.min(frame.cycle, pattern.cycles)} of {pattern.cycles}</p>
+  return <section className={styles.exerciseCard} aria-label={t("Paced breathing activity")}>
+    <h3>{t("Paced breathing")}</h3>
+    <p className={styles.exerciseCue} aria-live="polite">{t(complete ? 'Activity complete' : paused ? 'Paused' : phaseLabel)}</p>
+    <p className={styles.exerciseProgressText}>{t("Cycle ")}{Math.min(frame.cycle, pattern.cycles)} {t("of ")}{pattern.cycles}</p>
     <div className={styles.breathOrbWrap} aria-hidden="true">
       <div className={styles.breathOrb} data-phase={frame.phase} style={{ transform: `scale(${scale})` }} />
     </div>
-    <div className={styles.exerciseProgress} role="progressbar" aria-label="Activity progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frame.overallProgress * 100)}>
+    <div className={styles.exerciseProgress} role="progressbar" aria-label={t("Activity progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frame.overallProgress * 100)}>
       <span style={{ width: `${frame.overallProgress * 100}%` }} />
     </div>
-    <p className={styles.exerciseNotice}>On-screen cues only. No audio is played.</p>
+    <p className={styles.exerciseNotice}>{t("On-screen cues only. No audio is played.")}</p>
     <div className={styles.exerciseButtons}>
       {!complete && (paused
-        ? <button type="button" onClick={resume}>Resume</button>
-        : <button type="button" onClick={pauseNow}>Pause</button>)}
-      {!complete && <button type="button" onClick={callbacks.current.onStop}>Stop</button>}
+        ? <button type="button" onClick={resume}>{t("Resume")}</button>
+        : <button type="button" onClick={pauseNow}>{t("Pause")}</button>)}
+      {!complete && <button type="button" onClick={callbacks.current.onStop}>{t("Stop")}</button>}
     </div>
   </section>;
 }
 
-export default function ExerciseDirector({ events, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
+export default function ExerciseDirector({ events, activityScopeId, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
   events: SessionEvent[];
+  /** Existing durable conversation ID; never adds private activity data to snapshots or transport. */
+  activityScopeId?: string;
   onBreathingResult?: (result: BreathingResult) => void;
   /** Passive presentation observer; does not control exercise or client events. */
   onActivityChange?: (active: boolean) => void;
@@ -112,6 +120,7 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
   onRequest: (event: ExerciseClientEvent) => void;
   onQueueClientEvent: (event: ExerciseClientEvent) => void;
 }) {
+  const { t } = useI18n();
   const bridgeCallback = useBreathingResultCallback();
   const resultCallback = useRef(onBreathingResult ?? bridgeCallback);
   resultCallback.current = onBreathingResult ?? bridgeCallback;
@@ -125,7 +134,12 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
     try { resultCallback.current?.({ ...current, ...measured, endedAt: new Date().toISOString(), endReason }); } catch { /* No reward confirmed; keep normal exercise cleanup. */ }
   };
   const lastEventId = useRef(0);
+  // Safety wins over every action in the same turn, including actions delivered
+  // after the handoff in one React batch. Reset only for a new event stream.
+  const safetyInterrupted = useRef(false);
   const [breathing, setBreathing] = useState<{ runId: number; pattern: BreathingPattern } | null>(null);
+  const [structured, setStructured] = useState<StructuredAction | null>(null);
+  const structuredActive = useRef(false);
   const activeBreathing = useRef(false);
   const activityObserver = useRef(onActivityChange);
   activityObserver.current = onActivityChange;
@@ -139,15 +153,17 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
   }, [onActivityChange]);
   const [command, setCommand] = useState<BreathingCommand | null>(null);
   const [notice, setNotice] = useState('');
+  const [showActivities, setShowActivities] = useState(false);
   const queueRef = useRef(onQueueClientEvent);
   queueRef.current = onQueueClientEvent;
   const mountGeneration = useRef(0);
   useEffect(() => {
     const generation = ++mountGeneration.current;
     return () => { queueMicrotask(() => {
-      if (mountGeneration.current === generation && activeBreathing.current) {
+      if (mountGeneration.current === generation && (activeBreathing.current || structuredActive.current)) {
         report('navigation');
         setActiveBreathing(false);
+        structuredActive.current = false;
         queueRef.current('playback_stopped');
       }
     }); };
@@ -156,10 +172,12 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
 
   useEffect(() => {
     if (!interruptKey) return;
-    const wasActive = activeBreathing.current;
+    safetyInterrupted.current = true;
+    const wasActive = activeBreathing.current || structuredActive.current;
     if (wasActive) report('handoff');
     setActiveBreathing(false);
     setBreathing(null);
+    structuredActive.current = false; setStructured(null);
     setCommand(null);
     if (wasActive) {
       setNotice('The activity paused for a safety check.');
@@ -168,6 +186,19 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
   }, [interruptKey]);
 
   useEffect(() => {
+    if (!events.length && !interruptKey) safetyInterrupted.current = false;
+    const safetyEvent = events.some(({ event }) => event.event === 'handoff'
+      || (event.event === 'risk' && event.data.status === 'ok'
+        && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
+    if (safetyEvent) {
+      safetyInterrupted.current = true;
+      if (activeBreathing.current || structuredActive.current) {
+        report('handoff'); setActiveBreathing(false); setBreathing(null); setCommand(null);
+        structuredActive.current = false; setStructured(null);
+        setNotice('The activity paused for a safety check.');
+        queueRef.current('playback_stopped');
+      }
+    }
     for (const item of events) {
       if (item.id <= lastEventId.current) continue;
       lastEventId.current = item.id;
@@ -177,10 +208,13 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
       }
       if (item.event.event !== 'ui_action') continue;
       if (consumeEvent && !consumeEvent(item.id)) continue;
+      if (safetyInterrupted.current) continue;
       const { name, args } = item.event.data;
       if (name === 'start_breathing') {
+        structuredActive.current = false; setStructured(null);
         const pattern = parseBreathingPattern(args);
         if (!pattern) {
+          if (activeBreathing.current) report('user_stop');
           setActiveBreathing(false);
           setBreathing(null);
           setNotice('Breathing guidance is unavailable because its timing or cues were incomplete.');
@@ -203,13 +237,13 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
         setCommand(null);
         setNotice('The activity was stopped by KOI.');
         if (wasActive) queueRef.current('playback_stopped');
-      } else if (name === 'start_grounding' || name === 'start_plan') {
+      } else if (['start_grounding', 'start_plan', 'save_task', 'save_go_to'].includes(name)) {
         if (activeBreathing.current) report('navigation');
         setActiveBreathing(false);
         setBreathing(null);
-        setNotice('This activity is not available in the current Web view yet.');
-      } else if (name === 'save_task' || name === 'save_go_to') {
-        setNotice('This action is not available in the current Web view yet.');
+        const action = parseStructuredAction(name, args, activityScopeId ? `activity-${activityScopeId}-${item.id}` : undefined);
+        structuredActive.current = !!action; setStructured(action);
+        setNotice(action ? '' : 'The activity could not start because its instructions were missing or invalid.');
       }
     }
   }, [events]);
@@ -221,18 +255,27 @@ export default function ExerciseDirector({ events, disabled = false, interruptKe
     setNotice('Activity stopped.');
     onQueueClientEvent('playback_stopped');
   };
-  const requestButtonsDisabled = disabled || breathing !== null;
-  return <section className={styles.exerciseDirector} aria-label="KOI activity controls">
+  const requestButtonsDisabled = disabled || breathing !== null || structured !== null || safetyInterrupted.current || !!interruptKey
+    || events.some(({ event }) => event.event === 'handoff' || (event.event === 'risk' && event.data.status === 'ok'
+      && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
+  return <section className={styles.exerciseDirector} aria-label={t("KOI activity controls")}>
+    <button type="button" className="neo-btn-secondary" disabled={requestButtonsDisabled} onClick={() => setShowActivities(value => !value)}>{t("My activities")}</button>
+    {showActivities && !requestButtonsDisabled && <PrivateActivityPicker />}
     <details>
-      <summary>Request an activity</summary>
+      <summary>{t("Request an activity")}</summary>
       <div className={styles.exerciseButtons}>
-        <button type="button" disabled={requestButtonsDisabled} onClick={() => onRequest('start_breathing')}>Breathing</button>
-        <button type="button" disabled={requestButtonsDisabled} onClick={() => onRequest('start_grounding')}>Grounding</button>
-        <button type="button" disabled={requestButtonsDisabled} onClick={() => onRequest('start_plan')}>Make a plan</button>
+        <button type="button" disabled={requestButtonsDisabled} onClick={() => onRequest('start_breathing')}>{t("Breathing")}</button>
+        <button type="button" disabled={requestButtonsDisabled} onClick={() => onRequest('start_grounding')}>{t("Grounding")}</button>
+        <button type="button" disabled={requestButtonsDisabled} onClick={() => onRequest('start_plan')}>{t("Make a plan")}</button>
       </div>
-      <p>KOI decides whether an activity can start. Text-only chat remains available.</p>
+      <p>{t("KOI decides whether an activity can start. Text-only chat remains available.")}</p>
     </details>
-    {notice && <p className={styles.exerciseNotice} role="status">{notice}</p>}
+    {notice && <p className={styles.exerciseNotice} role="status">{t(notice)} {notice === "Activity saved privately on this device." && <Link href="/activities" className="underline">{t("View Activities")}</Link>}</p>}
+    {structured && <StructuredActivity key={structured.id} action={structured} onDone={() => {
+      structuredActive.current = false; setStructured(null);
+      setNotice(structured.kind === 'grounding' ? 'Grounding activity finished.' : 'Activity saved privately on this device.');
+      if (structured.kind === 'grounding' || structured.kind === 'plan') onQueueClientEvent('playback_done');
+    }} onStop={() => { structuredActive.current = false; setStructured(null); setNotice('Activity stopped.'); onQueueClientEvent('playback_stopped'); }} />}
     {breathing && <PacedBreathingPanel key={breathing.runId} runId={breathing.runId} pattern={breathing.pattern} command={command} registerMeasurement={callback => { measure.current = callback; }}
       onComplete={() => { report('completed'); setActiveBreathing(false); onQueueClientEvent('playback_done'); }} onStop={stopBreathing} />}
   </section>;

@@ -1,9 +1,13 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useId, useRef, useState } from 'react';
+import { taskSource, type StoredActivitySource } from '@/lib/activities/rewardPreview';
 import { useModalFocus } from '@/hooks/useModalFocus';
-export interface RecordedPiece { ownerUid: string; slot: number; completionId: string; source: 'conversation'|'check_in'|'breathing'; unlockedAt: string; provenance?: string; }
+export interface RecordedPiece { ownerUid: string; slot: number; completionId: string; source: StoredActivitySource; unlockedAt: string; provenance?: string; }
 /** Presentation of supplied recorded pieces only. Never calculates or issues a reward. */
 export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestones = [] }: { ownerUid: string; pieces: readonly RecordedPiece[] | null; legacyTotal?: number; milestones?: readonly number[] }) {
+  const { t } = useI18n();
   const [selection, select] = useState<{owner:string;slot:number}|null>(null);
   const [milestone, selectMilestone] = useState<{owner:string;threshold:number}|null>(null);
   const dialog = useRef<HTMLDivElement>(null), title = useId();
@@ -14,7 +18,7 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
   const valid=pieces!==null&&pieces.length<=25&&pieces.every(p=> {
     const event=JSON.stringify([p.source,p.completionId]);
     if(p.ownerUid!==ownerUid||!Number.isInteger(p.slot)||p.slot<0||p.slot>=25||!p.completionId
-      ||!['conversation','check_in','breathing'].includes(p.source)||!Number.isFinite(Date.parse(p.unlockedAt))||seenSlots.has(p.slot)||seenEvents.has(event))return false;
+      ||!['conversation','check_in','breathing','tasks','private_activity'].includes(p.source)||!Number.isFinite(Date.parse(p.unlockedAt))||seenSlots.has(p.slot)||seenEvents.has(event))return false;
     seenSlots.add(p.slot);seenEvents.add(event);return true;
   });
   const current=selection?.owner===ownerUid?selection.slot:null;
@@ -27,19 +31,20 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
     reward: 'Unlocked',
   }));
   const detail=saved.find(p=>p.slot===current);
-  return <section className="neo-card p-5 mb-5" aria-label="Recorded 25-piece board">
-    <h2 className="font-extrabold text-[1.1rem] tracking-[-0.02em] text-black mb-2">Recorded puzzle board</h2>
-    {Number.isSafeInteger(legacyTotal)&&legacyTotal!>=0&&<p>Legacy recorded total: {legacyTotal}. Not converted into board unlocks.</p>}
-    {!valid?<p role="status">Recorded piece events are unavailable or unverified. No unlocks are inferred.</p>
-      :<p role="status">{saved.length} of 25 recorded slots. Pieces are not a measure of mental-health improvement.</p>}
-    <div className="grid grid-cols-5 gap-2 my-4" aria-label="Puzzle slots">{Array.from({length:25},(_,slot)=>{
+  return <section id="jigsaw" className="neo-card p-5 mb-5" aria-label={t("Recorded 25-piece board")}>
+    <h2 className="font-extrabold text-[1.1rem] tracking-[-0.02em] text-black mb-2">{t("Recorded puzzle board")}</h2>
+    {valid && <><progress aria-label={t("Jigsaw pieces earned")} className="w-full" max={25} value={saved.length} /><p>{25 - saved.length} {t("pieces remaining")}</p>{saved.length === 25 && <p role="status" className="font-bold">{t("Your board is complete. Your earned pieces stay with you.")}</p>}</>}
+    {Number.isSafeInteger(legacyTotal)&&legacyTotal!>=0&&<p>{t("Legacy recorded total: ")}{legacyTotal}{t(". Not converted into board unlocks.")}</p>}
+    {t(!valid?<p role="status">{t("Recorded piece events are unavailable or unverified. No unlocks are inferred.")}</p>
+      :<p role="status">{saved.length} {t("of 25 recorded slots. Pieces are not a measure of mental-health improvement.")}</p>)}
+    <div className="grid grid-cols-5 gap-2 my-4" aria-label={t("Puzzle slots")}>{Array.from({length:25},(_,slot)=>{
       const piece=saved.find(p=>p.slot===slot);
       return <button key={slot} type="button" className={`border-2 border-black rounded-xl py-3 font-bold shadow-[2px_2px_0_0_#000] ${piece?'bg-[var(--neo-yellow)]':'bg-white'}`}
         aria-label={`Slot ${slot+1}: ${piece?'recorded unlock':valid?'not unlocked':'status unavailable'}`}
         aria-pressed={current===slot} onClick={()=>select({owner:ownerUid,slot})}>{slot+1}</button>;
     })}</div>
-    <div className="koi-action-row my-3" aria-label="Milestone thresholds">{[5,10,15,20,25].map(n => <button type="button" className="neo-btn-secondary neo-btn-sm" key={n}
-      onClick={() => { select(null); selectMilestone({owner:ownerUid,threshold:n}); }} aria-label={`Milestone ${n}: ${!valid?'status unavailable':unlockedMilestones.includes(n)?'recorded milestone unlocked':'not unlocked'}`}>{n} pieces</button>)}</div>
+    <div className="koi-action-row my-3" aria-label={t("Milestone thresholds")}>{[5,10,15,20,25].map(n => <button type="button" className="neo-btn-secondary neo-btn-sm" key={n}
+      onClick={() => { select(null); selectMilestone({owner:ownerUid,threshold:n}); }} aria-label={`Milestone ${n}: ${!valid?'status unavailable':unlockedMilestones.includes(n)?'recorded milestone unlocked':'not unlocked'}`}>{n} {t("pieces")}</button>)}</div>
       {/* Existing timeline, now driven only by saved milestone receipts. */}
       <div
         style={{
@@ -61,8 +66,7 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
               letterSpacing: '-0.02em',
             }}
           >
-            Milestones
-          </h2>
+            {t("Milestones ")}</h2>
           <div
             style={{
               background: '#FFD100',
@@ -74,7 +78,7 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
               boxShadow: '2px 2px 0 #000',
             }}
           >
-            {valid ? `${unlockedMilestones.length} of 5 unlocked` : 'Unavailable'}
+            {t(valid ? `${unlockedMilestones.length} of 5 unlocked` : 'Unavailable')}
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
@@ -124,11 +128,11 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
                     boxShadow: m.done ? '2px 2px 0 #000' : 'none',
                   }}
                 >
-                  {m.done ? (
+                  {t(m.done ? (
                     <span aria-hidden="true">&#10003;</span>
                   ) : (
                     <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#bbb' }} />
-                  )}
+                  ))}
                 </div>
                 {i < milestoneItems.length - 1 && (
                   <div
@@ -173,11 +177,11 @@ export default function RecordedBoard({ ownerUid, pieces, legacyTotal, milestone
 
     {(current!==null || threshold!==null)&&<div className="fixed inset-0 z-50 bg-black/60 p-4 flex items-center justify-center" onClick={e=>{if(e.target===e.currentTarget)close();}}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={title} tabIndex={-1} className="neo-card bg-white p-5 max-w-md w-full">
-        <h3 id={title} className="font-bold">{threshold!==null?`Milestone: ${threshold} pieces`:`Slot ${current!+1}`}</h3>
-        {threshold!==null?<p>{!valid?'No verified piece event source is connected.':unlockedMilestones.includes(threshold)?`Milestone ${threshold} is permanently unlocked by a saved milestone receipt.`:'No saved milestone receipt for this threshold.'}</p>
-          :<p>{detail?`Recorded ${detail.source} completion · ${new Date(detail.unlockedAt).toLocaleString()} | ${detail.provenance ?? 'recorded activity'}`:valid?'No recorded unlock for this slot.':'No verified piece event source is connected.'}</p>}
-        <button type="button" className="neo-btn-primary neo-btn-sm mt-3" onClick={close}>Close details</button>
+        <h3 id={title} className="font-bold">{t(threshold!==null?`Milestone: ${threshold} pieces`:`Slot ${current!+1}`)}</h3>
+        {t(threshold!==null?<p>{t(!valid?'No verified piece event source is connected.':unlockedMilestones.includes(threshold)?`Milestone ${threshold} is permanently unlocked by a saved milestone receipt.`:'No saved milestone receipt for this threshold.')}</p>
+          :<p>{t(detail?`Recorded ${taskSource(detail.source) ? 'Saved activity' : detail.source} completion · ${new Date(detail.unlockedAt).toLocaleString()} | ${detail.provenance ?? 'recorded activity'}`:valid?'No recorded unlock for this slot.':'No verified piece event source is connected.')}</p>)}
+        <button type="button" className="neo-btn-primary neo-btn-sm mt-3" onClick={close}>{t("Close details")}</button>
       </div></div>}
-    <p className="text-sm">One 25-slot board; milestones at 5, 10, 15, 20, 25. Only saved reward receipts unlock pieces. Daily caps use the device clock in Asia/Karachi.</p>
+    <p className="text-sm">{t("One 25-slot board; milestones at 5, 10, 15, 20, 25. Only saved reward receipts unlock pieces. Daily caps use the device clock in Asia/Karachi.")}</p>
   </section>;
 }

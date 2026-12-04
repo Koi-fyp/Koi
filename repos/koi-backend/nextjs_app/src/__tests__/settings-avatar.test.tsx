@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+jest.mock('@/components/auth/LinkAccount', () => ({ __esModule: true, default: () => null }));
 jest.mock('dexie', () => jest.requireActual('../../node_modules/dexie/dist/dexie.js'));
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'owner' }, loading: false }) }));
 jest.mock('@/app/(authenticated)/settings/components/Toast', () => ({ __esModule: true, default: ({ message }: { message: string }) => <p role="status">{message}</p> }));

@@ -14,6 +14,9 @@ export interface SessionSnapshot {
   clientEventPending: ExerciseClientEvent | null;
   policyPathPending: CrisisPath | null;
   serverEvents: Array<{ id: number; event: ChatServerEvent }>;
+  /** Local state only (never a request field): a safety event arrived and no later crisis_resolved turn closed it. Read by activities and history; it does not change handoff behaviour. */
+  safetyOpen?: boolean;
+  safetyEvents?: Array<{ id: number; event: ChatServerEvent }>;
   /** Epoch ms when the current turn started waiting for its first server event (null otherwise): drives "waking up". */
   connectingSince?: number | null;
 }
@@ -158,7 +161,11 @@ export class ConversationSession {
               this.patch({ subtitle: next.data.full_text,
                 messages: this.snapshot.messages.map((message) => message.id === assistantMessageId ? { ...message, content: next.data.full_text } : message) });
             }
-            this.patch({ serverEvents: [...this.snapshot.serverEvents, { id: ++this.eventSequence, event: next }] });
+            const entry = { id: ++this.eventSequence, event: next };
+            const safety = next.event === 'handoff' || (next.event === 'risk' && next.data.status === 'ok'
+              && (next.data.risk_category === 'HIGH' || next.data.risk_category === 'CRITICAL'));
+            this.patch({ serverEvents: [...this.snapshot.serverEvents, entry],
+              ...(safety ? { safetyOpen: true, safetyEvents: [...(this.snapshot.safetyEvents ?? []).filter(item => item.event.event !== next.event), entry] } : {}) });
           };
           if (event.event === 'done') {
             // The server repeats action/handoff summaries in `done`; use them only
@@ -179,6 +186,10 @@ export class ConversationSession {
       }
       const result = parseChatResponse(raw);
       if (abort.signal.aborted || version !== this.version || !this.active || this.disposed) return;
+      const turnSafety = this.snapshot.serverEvents.some(({ event }) => event.event === 'handoff'
+        || (event.event === 'done' && event.data.handoff != null)
+        || (event.event === 'risk' && event.data.status === 'ok' && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
+      if (policyPath && !turnSafety) this.patch({ safetyOpen: false, safetyEvents: [] });
       const finalized = this.snapshot.messages.map((message) => message.id === userMessageId
         ? { ...message, status: 'completed' as const }
         : message.id === assistantMessageId
@@ -201,5 +212,5 @@ export class ConversationSession {
     this.version++; this.abort?.abort(); this.abort = null;
     if (this.snapshot.pending) this.patch({ pending: false, connectingSince: null, subtitle: '', conversationState: 'idle', companion: { emotion: 'neutral', intensity: 0 }, messages: this.snapshot.messages.filter((message) => !(message.sender === 'ai' && message.status === 'pending')).map((message) => message.status === 'pending' ? { ...message, status: 'cancelled' as const } : message) });
   }
-  dispose() { if (this.disposed) return; this.deactivate(); this.snapshot = { ...this.snapshot, messages: [], subtitle: '', serverEvents: [], exerciseState: null, clientEventPending: null, policyPathPending: null, error: null, companion: { emotion: 'neutral', intensity: 0 } }; this.consumedUiEvents.clear(); this.resolvedHandoffKeys.clear(); this.disposed = true; this.listeners.clear(); }
+  dispose() { if (this.disposed) return; this.deactivate(); this.snapshot = { ...this.snapshot, messages: [], subtitle: '', serverEvents: [], safetyOpen: false, safetyEvents: [], exerciseState: null, clientEventPending: null, policyPathPending: null, error: null, companion: { emotion: 'neutral', intensity: 0 } }; this.consumedUiEvents.clear(); this.resolvedHandoffKeys.clear(); this.disposed = true; this.listeners.clear(); }
 }

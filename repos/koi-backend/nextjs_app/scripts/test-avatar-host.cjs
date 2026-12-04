@@ -54,7 +54,7 @@ test('only avatar-host skips Firebase; ordinary authenticated routes retain the 
   assert.match(boundary, /isPresentationOnlyHost\s*\?\s*<>\{children\}<\/ >|isPresentationOnlyHost\s*\?\s*<>\{children\}<\/>/);
   assert.match(boundary, /: <AuthenticatedApplication>\{children\}<\/AuthenticatedApplication>/);
   assert.match(authApplication, /import \{ AuthProvider \} from '@\/contexts\/AuthContext'/);
-  assert.match(authApplication, /<AuthProvider>\{children\}<\/AuthProvider>/);
+  assert.match(authApplication, /<AuthProvider><AccountLocale>\{children\}<\/AccountLocale><\/AuthProvider>/);
   assert.match(authenticatedLayout, /const \{ user, loading \} = useAuth\(\)/);
   assert.match(authenticatedLayout, /if \(!loading && !user\)/);
 });

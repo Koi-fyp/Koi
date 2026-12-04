@@ -1,11 +1,14 @@
 "use client";
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { auth, firebaseConfigurationError, isCompanionDemoEmulator } from '@/lib/firebase';
 import { isLocalTestAnonymousSignInEnabled } from '@/lib/auth/anonymousSignInMode';
+import { clearLinkedSession } from '@/lib/auth/linkedSession';
 import {
   onAuthStateChanged,
   signInAnonymously as firebaseSignInAnonymously,
   signInWithCustomToken,
+  EmailAuthProvider,
+  linkWithCredential,
   signOut as firebaseSignOut,
   User,
 } from 'firebase/auth';
@@ -76,6 +79,7 @@ export const useAuth = () => {
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const lastOwner = useRef<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
@@ -95,6 +99,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const unsubscribe = onAuthStateChanged(
         auth,
         (firebaseUser) => {
+          if (lastOwner.current !== (firebaseUser?.uid ?? null)) clearLinkedSession();
+          lastOwner.current = firebaseUser?.uid ?? null;
           setUser(firebaseUser);
           setLoading(false);
           setError(null);
@@ -104,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setLoading(false);
         },
       );
-      return () => unsubscribe();
+      return () => { unsubscribe(); clearLinkedSession(); };
     } catch {
       setError(firebaseConfigurationError ?? new Error('Firebase authentication could not be initialized.'));
       setLoading(false);
@@ -168,21 +174,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      const idToken = await auth.currentUser?.getIdToken();
-      const res = await fetch('/api/auth/link-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) throw new Error('Failed to link email');
-      const payload = await res.json();
-      // Caller is responsible for triggering reencryptOnLinking() (see
-      // crypto.ts) using this same `password` value before it goes out of
-      // scope — this function does not do that itself, unchanged from
-      // before this patch.
-      return payload;
+      const owner = auth.currentUser;
+      if (!owner) throw new Error('Sign in before linking an account.');
+      const { migrateAndLinkAccount } = await import('@/lib/auth/accountMigration');
+      await migrateAndLinkAccount(owner.uid, password, async () => {
+        await owner.reload();
+        if (auth?.currentUser?.uid !== owner.uid) throw new Error('Account changed before linking.');
+        if (!owner.providerData.some(provider => provider.providerId === 'password')) {
+          await linkWithCredential(owner, EmailAuthProvider.credential(email.trim(), password));
+        }
+      }, { currentUid: () => auth?.currentUser?.uid ?? null });
+      setUser(auth.currentUser);
     } catch (e: any) {
-      setError(e);
+      setError(new Error('Account linking did not finish. Your encrypted data and recovery information have been kept. Retry with the same account password.'));
       throw e;
     } finally {
       setLoading(false);
@@ -190,6 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    clearLinkedSession();
     if (!auth) {
       setError(firebaseConfigurationError ?? new Error('Firebase authentication is unavailable in this environment.'));
       setLoading(false);

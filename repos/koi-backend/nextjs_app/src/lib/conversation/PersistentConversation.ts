@@ -7,6 +7,9 @@ import { ConversationSession, type SessionMessage } from './ConversationSession'
 import { CompletionLeaseError, readPersistedTurnEvidence } from './persistedEvidence';
 import type { ChatAdapter } from './chatContract';
 import type { ConversationCompletionEvidence } from '../activities/conversationCompletion';
+import { syncQueue } from '../firestore/sync';
+import { snapshotCollection, snapshotPayload } from '../firestore/conversationSnapshots';
+import { cloudHistoryEnabled } from '../history/cloudHistoryFlag';
 
 export type ConversationSwitchReason = 'busy' | 'owner-changed' | 'conflict' | 'storage-unavailable' | 'not-found' | 'locked' | 'crisis-open';
 export class ConversationSwitchError extends Error {
@@ -24,6 +27,8 @@ export class PersistentConversation {
   private unsubscribe?: () => void;
   private listeners = new Set<() => void>();
   private state = { loading: true, error: null as string | null, completing: false, switching: false,
+    viewRevision: 0,
+    importReceipt: null as { inserted: number; duplicates: number } | null,
     /** Read from saved rows, never from session memory: see persistedEvidence. */
     hasQualifyingPair: false, hasUnresolvedHandoff: false };
   constructor(readonly uid: string, private adapter: ChatAdapter, private authState: AuthState) {}
@@ -98,6 +103,7 @@ export class PersistentConversation {
       if (!snapshot.pending || (last && ['risk', 'handoff', 'ui_action', 'state', 'done'].includes(last))) {
         void this.checkpoint().catch(() => {});
       }
+      if (!snapshot.pending) void this.refreshEvidence(session);
     });
   }
   /** New Chat: archive the current conversation (an empty one is not archived) and start an empty one. */
@@ -224,6 +230,7 @@ export class PersistentConversation {
     const serialized = JSON.stringify({ ownerUid: this.uid, ...session.recoveryState() });
     const write = this.writes.then(async () => {
       this.assertActive();
+      if (typeof localStorage !== 'undefined' && localStorage.getItem(`koi_key_migration_${this.uid}`)) throw new Error('Account data is being migrated.');
       // A session swapped out after its final pre-switch flush never writes into the new header.
       if (this.session !== session) return;
       const encryptedState = await encrypt(serialized, this.secret, this.salt);
@@ -236,12 +243,44 @@ export class PersistentConversation {
         const next = { ...current, encryptedState, revision: current.revision + 1, lastActiveAt: new Date() };
         await db.conversations.put(next); this.record = next;
       });
+      if (cloudHistoryEnabled() && this.authState.isLinked && this.record?.encryptedState) {
+        syncQueue.enqueue({ collection: snapshotCollection(this.uid), docId: this.record.conversationId, data: snapshotPayload(this.record), priority: 3 });
+      }
     });
     this.writes = write.catch(() => {});
     return write.catch(() => {
       if (!this.stopped) { this.session?.setReady(false); this.notify({ error: 'Conversation storage changed or is unavailable. Reload to restore history before sending.' }); }
       throw new Error('Conversation checkpoint failed');
     });
+  }
+  /** Quiesce this owner before an explicitly requested bulk data operation. */
+  async withDataMaintenance<T>(run: () => Promise<T>, migrationRecovery = false): Promise<T> {
+    const recovering = migrationRecovery && typeof localStorage !== 'undefined' && !!localStorage.getItem(`koi_key_migration_${this.uid}`);
+    if (!this.session || this.stopped || this.state.loading || (this.state.error && !recovering) || this.state.switching || this.state.completing
+      || this.session.getSnapshot().pending) throw new Error('Wait for the current conversation operation to finish.');
+    if (this.session.getSnapshot().safetyOpen || this.state.hasUnresolvedHandoff) throw new Error('Finish the safety check first.');
+    const session = this.session;
+    this.notify({ switching: true }); session.setReady(false);
+    try {
+      if (!recovering) await this.checkpoint();
+      else if (!(await db.keyMigrations.get(this.uid))) throw new Error('Migration recovery is unavailable.');
+      this.unsubscribe?.(); this.unsubscribe = undefined; return await run();
+    }
+    finally {
+      if (!this.stopped && this.session === session) { this.observe(session); session.setReady(!this.state.error); this.notify({ switching: false }); }
+    }
+  }
+  /** Refresh an imported checkpoint under the existing maintenance lease. No inference or speech is started. */
+  async reloadFromDisk(importReceipt?: { inserted: number; duplicates: number }) {
+    this.assertActive();
+    if (!this.state.switching || !this.session) throw new Error('Data maintenance lease required.');
+    const header = await db.conversations.get(this.uid); this.assertActive();
+    if (!header) throw new Error('Conversation header unavailable.');
+    const restored = await this.restoreSession(header); this.assertActive();
+    this.unsubscribe?.(); this.session.dispose(); this.record = header; this.session = restored;
+    this.observe(restored); restored.setReady(true);
+    this.notify({ switching: false, error: null, viewRevision: this.state.viewRevision + 1, importReceipt: importReceipt ?? null });
+    await this.refreshEvidence(restored);
   }
   dispose() {
     this.stopped = true; this.unsubscribe?.(); this.session?.dispose(); this.session = null;

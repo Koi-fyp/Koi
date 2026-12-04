@@ -34,13 +34,14 @@ const validDate = (v: unknown): v is Date => v instanceof Date && Number.isFinit
 /** Copy ciphertext only. No keys, crypto context, decryption, checkpoint, sync, migration or writes. */
 export async function readCiphertextExport(ownerUid: string, access: ExportAccess): Promise<CiphertextDataExport> {
   assertExportOwner(ownerUid, access);
-  const captured = await db.transaction('r', db.messages, db.conversations, async () => {
+  const captured = await db.transaction('r', db.messages, db.conversations, db.conversationArchive, async () => {
     const messages = await db.messages.orderBy('timestamp').filter(r => r.ownerUid === ownerUid).limit(DATA_EXPORT_MAX_RECORDS + 1).toArray();
     const snapshot = await db.conversations.get(ownerUid);
-    return { messages, snapshot };
+    const archives = await db.conversationArchive.where('uid').equals(ownerUid).limit(DATA_EXPORT_MAX_RECORDS + 1).toArray();
+    return { messages, snapshots: [...(snapshot ? [snapshot] : []), ...archives] };
   });
   assertExportOwner(ownerUid, access);
-  if (captured.messages.length + (captured.snapshot ? 1 : 0) > DATA_EXPORT_MAX_RECORDS) throw new DataExportError('limit');
+  if (captured.messages.length + captured.snapshots.length > DATA_EXPORT_MAX_RECORDS) throw new DataExportError('limit');
   const messages: CiphertextDataExport['messages'] = captured.messages.map(row => {
     if (row.ownerUid !== ownerUid || !identifier(row.id) || !identifier(row.conversationId) || !['user','ai'].includes(row.sender)
       || !validDate(row.timestamp) || !isSupportedCiphertext(row.content) || (row.replyTo !== undefined && !identifier(row.replyTo))) throw new DataExportError('invalid-record');
@@ -49,8 +50,7 @@ export async function readCiphertextExport(ownerUid: string, access: ExportAcces
       ...(row.replyTo !== undefined ? { replyTo: row.replyTo } : {}), ciphertext: row.content };
   });
   const conversationSnapshots: CiphertextDataExport['conversationSnapshots'] = [];
-  const row = captured.snapshot;
-  if (row) {
+  for (const row of captured.snapshots) {
     if (!row.encryptedState) throw new DataExportError('snapshot-unavailable');
     if (row.uid !== ownerUid || !identifier(row.conversationId) || !validDate(row.createdAt) || !validDate(row.lastActiveAt)
       || !Number.isSafeInteger(row.revision) || row.revision < 0 || !isSupportedCiphertext(row.encryptedState)) throw new DataExportError('invalid-record');

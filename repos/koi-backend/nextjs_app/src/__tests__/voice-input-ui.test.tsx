@@ -22,6 +22,17 @@ function fakeCapture() {
 }
 
 describe('MicButton', () => {
+  it('discards an active recording on safety suspension and never sends a late ready clip', async () => {
+    const capture = fakeCapture(), onRecorded = jest.fn();
+    const factory = () => capture as unknown as MicrophoneCapture;
+    const view = render(<MicButton onRecorded={onRecorded} createCapture={factory} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Start voice message' })); });
+    view.rerender(<MicButton onRecorded={onRecorded} createCapture={factory} suspended />);
+    expect(capture.cancel).toHaveBeenCalled();
+    act(() => capture.stop());
+    expect(onRecorded).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Start voice message' })).toBeDisabled();
+  });
   it('records on tap, sends exactly once on the second tap, and can be discarded', async () => {
     const capture = fakeCapture(); const onRecorded = jest.fn();
     render(<MicButton onRecorded={onRecorded} createCapture={() => capture as unknown as MicrophoneCapture} />);

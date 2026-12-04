@@ -94,20 +94,35 @@ export function registerAvatarCommands(
   });
   target.AvatarController = facade;
   let signalledGeneration: number | null = null;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let attempts = 0;
+  const notifyNative = () => {
+    if (retry !== undefined) { clearTimeout(retry); retry = undefined; }
+    const snapshot = bridge.getSnapshot();
+    if (!options.notifyKoiBridgeOnReady || !snapshot.ready || signalledGeneration === snapshot.generation) return;
+    try {
+      if (target.KoiBridge) {
+        target.KoiBridge.postMessage('AVATAR_READY');
+        signalledGeneration = snapshot.generation;
+        return;
+      }
+    } catch { /* Retry a channel which was injected before its transport was usable. */ }
+    // Bounded startup retry. A later injection can explicitly dispatch
+    // KOI_BRIDGE_READY; standalone browsers do not keep a permanent timer.
+    if (attempts++ < 40) retry = setTimeout(notifyNative, 250);
+  };
+  const nativeReady = () => { attempts = 0; notifyNative(); };
+  target.addEventListener('KOI_BRIDGE_READY', nativeReady);
   const unsubscribe = bridge.subscribe((snapshot) => {
     target.dispatchEvent(new CustomEvent(snapshot.ready ? 'AVATAR_READY' : 'AVATAR_NOT_READY',
       { detail: { type: snapshot.ready ? 'AVATAR_READY' : 'AVATAR_NOT_READY', modelUrl: snapshot.modelUrl, generation: snapshot.generation, lifecycle: snapshot.lifecycle } }));
-    if (options.notifyKoiBridgeOnReady && snapshot.ready && signalledGeneration !== snapshot.generation) {
-      signalledGeneration = snapshot.generation;
-      try {
-        target.KoiBridge?.postMessage('AVATAR_READY');
-      } catch {
-        // A missing or failing native channel must never break avatar rendering.
-      }
-    }
+    attempts = 0;
+    notifyNative();
   });
   return () => {
     bridge.dispose(); unsubscribe();
+    if (retry !== undefined) clearTimeout(retry);
+    target.removeEventListener('KOI_BRIDGE_READY', nativeReady);
     if (target.AvatarController === facade) delete target.AvatarController;
   };
 }

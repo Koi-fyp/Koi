@@ -1,0 +1,34 @@
+import { AvatarCommandBridge, registerAvatarCommands } from '@/components/avatar/avatarCommandBridge';
+import type { VRMAvatarController } from '@/components/avatar/VRMAvatarController';
+const controller = () => ({ setEmotion: jest.fn(), setConversationState: jest.fn(), getSnapshot: () => null }) as unknown as VRMAvatarController;
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+it('delivers ready once when the native channel arrives after the model and preserves queued commands', () => {
+  const bridge = new AvatarCommandBridge();
+  const unregister = registerAvatarCommands(bridge, window, { notifyKoiBridgeOnReady: true });
+  window.AvatarController!.setEmotion('sorrow', 0.7);
+  const model = controller(); bridge.bind(model, '/models/koi-male.vrm'); bridge.markReady(model);
+  const postMessage = jest.fn(); window.KoiBridge = { postMessage };
+  jest.advanceTimersByTime(500);
+  expect(postMessage).toHaveBeenCalledTimes(1);
+  expect(model.setEmotion).toHaveBeenCalledWith('sorrow', 0.7);
+  window.dispatchEvent(new Event('KOI_BRIDGE_READY'));
+  expect(postMessage).toHaveBeenCalledTimes(1);
+  unregister(); delete window.KoiBridge;
+  expect(jest.getTimerCount()).toBe(0);
+});
+it('can recover after bounded retries or a failed native transport, and cancels on disposal', () => {
+  const bridge = new AvatarCommandBridge();
+  const unregister = registerAvatarCommands(bridge, window, { notifyKoiBridgeOnReady: true });
+  const model = controller(); bridge.bind(model, '/models/koi-female.vrm'); bridge.markReady(model);
+  jest.advanceTimersByTime(11000);
+  expect(jest.getTimerCount()).toBe(0);
+  const postMessage = jest.fn().mockImplementationOnce(() => { throw new Error('fixture failure'); });
+  window.KoiBridge = { postMessage };
+  window.dispatchEvent(new Event('KOI_BRIDGE_READY'));
+  jest.advanceTimersByTime(250);
+  expect(postMessage).toHaveBeenCalledTimes(2);
+  unregister(); delete window.KoiBridge;
+  window.dispatchEvent(new Event('KOI_BRIDGE_READY'));
+  expect(jest.getTimerCount()).toBe(0);
+});

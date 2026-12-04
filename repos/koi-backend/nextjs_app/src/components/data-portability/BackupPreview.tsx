@@ -1,10 +1,13 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/db';
 import { readBackupDraft, previewDraftConflicts, BACKUP_MAX_RECORDS, BackupValidationError, type DraftRecord } from '@/lib/data-portability/backupDraft';
 type Preview = { owner: string; count: number; duplicates: number; conflicts: number; newRecords: number };
 export default function BackupPreview() {
+  const { t } = useI18n();
   const { user, loading } = useAuth();
   const owner = useRef(user?.uid); owner.current = user?.uid;
   const generation = useRef(0);
@@ -34,17 +37,16 @@ export default function BackupPreview() {
     finally {if(current())setBusy(false);}
   };
   const shown=preview?.owner===user?.uid?preview:null;
-  return <section className="neo-card p-5 my-5" aria-label="Read-only encrypted backup preview">
-    <h2 className="font-bold text-xl">Read-only backup preview</h2>
-    <p className="my-3">KOI draft backup JSON only, up to 2 MiB / {BACKUP_MAX_RECORDS} records. Ordinary JSON, text, CSV, PDF and document files are not backups. Exact Firebase owner metadata must match. UID equality does not prove that your existing key can decrypt this backup. No keys are generated or exported.</p>
-    <label>Choose encrypted backup JSON
-      <input className="block w-full min-w-0 max-w-full" type="file" accept=".json,application/json" disabled={!user||loading||busy} onChange={e=>{const file=e.target.files?.[0];if(file)void read(file);e.target.value='';}} />
+  return <section className="neo-card p-5 my-5" aria-label={t("Read-only encrypted backup preview")}>
+    <h2 className="font-bold text-xl">{t("Read-only backup preview")}</h2>
+    <p className="my-3">{t("KOI draft backup JSON only, up to 2 MiB / ")}{BACKUP_MAX_RECORDS} {t("records. Ordinary JSON, text, CSV, PDF and document files are not backups. Exact Firebase owner metadata must match. UID equality does not prove that your existing key can decrypt this backup. No keys are generated or exported.")}</p>
+    <label>{t("Choose encrypted backup JSON ")}<input className="block w-full min-w-0 max-w-full" type="file" accept=".json,application/json" disabled={!user||loading||busy} onChange={e=>{const file=e.target.files?.[0];if(file)void read(file);e.target.value='';}} />
     </label>
-    {busy&&<p role="status">Validating file structure and comparing local IDs…</p>}
-    {error&&<p role="alert">{error}</p>}
-    {shown&&<div role="status"><p>{shown.count} records · {shown.newRecords} new IDs · {shown.duplicates} duplicates · {shown.conflicts} conflicts.</p>
-      <p>Metadata-only preview. Decryption and manifest integrity are NOT VERIFIED. Existing-key validation and joint security approval are required. Nothing was imported.</p></div>}
-    <p className="text-sm my-3">Anonymous identity/key loss can make a backup unrestorable. No cross-device or browser-reset recovery is promised. Keep the file private; it contains owner metadata and ciphertext.</p>
-    <button type="button" className="neo-btn-ghost" style={{whiteSpace:'normal',maxWidth:'100%',width:'100%'}} disabled>Restore unavailable — joint security approval required</button>
+    {busy&&<p role="status">{t("Validating file structure and comparing local IDs…")}</p>}
+    {error&&<p role="alert">{t(error)}</p>}
+    {shown&&<div role="status"><p>{shown.count} {t("records · ")}{shown.newRecords} {t("new IDs · ")}{shown.duplicates} {t("duplicates · ")}{shown.conflicts} {t("conflicts.")}</p>
+      <p>{t("Metadata-only preview. Decryption and manifest integrity are NOT VERIFIED. Existing-key validation and joint security approval are required. Nothing was imported.")}</p></div>}
+    <p className="text-sm my-3">{t("Anonymous identity/key loss can make a backup unrestorable. No cross-device or browser-reset recovery is promised. Keep the file private; it contains owner metadata and ciphertext.")}</p>
+    <button type="button" className="neo-btn-ghost" style={{whiteSpace:'normal',maxWidth:'100%',width:'100%'}} disabled>{t("Restore unavailable — joint security approval required")}</button>
   </section>;
 }

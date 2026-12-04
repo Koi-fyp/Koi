@@ -15,3 +15,6 @@
 
 # Handoff packaging: local Auth/Firestore exports stay on disk, never in Git.
 .local-emulator-data/
+
+# Local verification diagnostics; durable summaries live in the implementation report.
+local-*.json

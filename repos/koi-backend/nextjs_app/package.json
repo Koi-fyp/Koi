@@ -8,7 +8,10 @@
     "start": "next start",
     "test": "jest",
     "dev:avatar": "node scripts/avatar-dev.cjs",
-    "typecheck:avatar": "tsc --project dev/avatar-sandbox/tsconfig.json --noEmit --incremental false"
+    "typecheck:avatar": "tsc --project dev/avatar-sandbox/tsconfig.json --noEmit --incremental false",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test:local": "node --require ./test/no-network.cjs ./node_modules/jest/bin/jest.js --runInBand"
   },
   "dependencies": {
     "@pixiv/three-vrm": "3.5.5",
@@ -32,6 +35,8 @@
     "@types/three": "0.180.0",
     "@types/uuid": "^9.0.8",
     "autoprefixer": "^10.5.0",
+    "eslint": "8.57.1",
+    "eslint-config-next": "14.2.35",
     "fake-indexeddb": "^4.0.2",
     "jest": "^29.5.0",
     "jest-environment-jsdom": "^29.7.0",

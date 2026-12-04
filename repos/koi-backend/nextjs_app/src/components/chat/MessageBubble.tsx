@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ChatMessage } from '@/hooks/useChat';
@@ -13,6 +15,7 @@ interface MessageBubbleProps {
 }
 
 export default function MessageBubble({ message, showAvatar = false }: MessageBubbleProps) {
+  const { t } = useI18n();
   const isUser = message.sender === 'user';
 
   return (
@@ -25,8 +28,7 @@ export default function MessageBubble({ message, showAvatar = false }: MessageBu
           <div className="w-9 h-9 flex-shrink-0">
             {showAvatar && (
               <div className="w-9 h-9 rounded-full bg-[var(--neo-blue)] border-[2.5px] border-black flex items-center justify-center font-bold text-white">
-                K
-              </div>
+                {t("K ")}</div>
             )}
           </div>
         )}
@@ -41,7 +43,7 @@ export default function MessageBubble({ message, showAvatar = false }: MessageBu
               : 'glass-white text-black hard-shadow-cyan')
           }
         >
-          {message.content}
+          <span dir="auto" style={{ unicodeBidi: 'plaintext' }}>{message.content}</span>
         </motion.div>
       </div>
 

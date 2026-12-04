@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import React, { useState, useRef, KeyboardEvent } from 'react';
 
 interface InputBarProps {
@@ -10,6 +12,7 @@ interface InputBarProps {
 }
 
 export default function InputBar({ onSend, disabled = false, inputRef, extra }: InputBarProps) {
+  const { t } = useI18n();
   const [value, setValue] = useState('');
   const internalRef = useRef<HTMLTextAreaElement>(null);
   const textareaRef = inputRef ?? internalRef;
@@ -59,14 +62,15 @@ export default function InputBar({ onSend, disabled = false, inputRef, extra }: 
         }}
       >
         <textarea
-          aria-label="Message KOI"
+          dir="auto"
+          aria-label={t("Message KOI")}
           ref={textareaRef}
           value={value}
           onKeyDown={handleKeyDown}
           onInput={handleInput}
           onChange={(e) => setValue(e.target.value)}
           disabled={disabled}
-          placeholder="Type your message..."
+          placeholder={t("Type your message...")}
           rows={1}
           style={{
             flex: 1,
@@ -87,7 +91,7 @@ export default function InputBar({ onSend, disabled = false, inputRef, extra }: 
         />
         {extra}
         <button
-          aria-label="Send message"
+          aria-label={t("Send message")}
           onClick={submit}
           disabled={!canSend}
           style={{

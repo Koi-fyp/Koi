@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
@@ -22,6 +24,7 @@ interface CompanionCardProps {
 }
 
 function CompanionCard({ companion, isSelected, onSelect }: CompanionCardProps) {
+  const { t } = useI18n();
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <motion.button
@@ -42,10 +45,10 @@ function CompanionCard({ companion, isSelected, onSelect }: CompanionCardProps) 
         className="p-8 flex justify-center items-center border-b-[3px] border-black transition-colors duration-300"
         style={{ backgroundColor: isSelected ? '#06b6d4' : '#F0F0F0' }}
       >
-        {companion.image && !imageFailed ? <Image src={companion.image} onError={() => setImageFailed(true)} alt={`${companion.name} avatar preview`} width={110} height={118} className="h-[118px] w-auto object-contain transition-transform duration-300 group-hover:scale-105" /> : companion.image ? <p role="status">{companion.name} preview unavailable. You can still select this companion.</p> :
-          <div className="flex h-[118px] flex-col items-center justify-center gap-2 text-5xl" aria-label="Fox avatar preview unavailable">
-            <span aria-hidden="true">🦊</span><span className="text-sm font-semibold">Fox preview unavailable</span>
-          </div>}
+        {t(companion.image && !imageFailed ? <Image src={companion.image} onError={() => setImageFailed(true)} alt={`${companion.name} avatar preview`} width={110} height={118} className="h-[118px] w-auto object-contain transition-transform duration-300 group-hover:scale-105" /> : companion.image ? <p role="status">{companion.name} {t("preview unavailable. You can still select this companion.")}</p> :
+          <div className="flex h-[118px] flex-col items-center justify-center gap-2 text-5xl" aria-label={t("Fox avatar preview unavailable")}>
+            <span aria-hidden="true">🦊</span><span className="text-sm font-semibold">{t("Fox preview unavailable")}</span>
+          </div>)}
       </div>
 
       <div className="bg-white p-6 text-center flex-1">
@@ -57,6 +60,7 @@ function CompanionCard({ companion, isSelected, onSelect }: CompanionCardProps) 
 }
 
 export default function CompanionSelectionStep({ onNext, initialSelection = 'raza' }: CompanionSelectionStepProps) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<CompanionId>(initialSelection);
 
   const selectedCompanion = companions.find((c) => c.id === selected);
@@ -65,8 +69,8 @@ export default function CompanionSelectionStep({ onNext, initialSelection = 'raz
   return (
     <div className="flex flex-col items-center gap-8 p-8">
       <div className="w-full max-w-4xl">
-        <h2 className="text-3xl font-bold text-black mb-2">Choose Your Companion</h2>
-        <p className="text-gray-600 mb-8">Choose your companion and matching avatar. Aisha uses the female model, Raza the male model, and Koi keeps the fox choice.</p>
+        <h2 className="text-3xl font-bold text-black mb-2">{t("Choose Your Companion")}</h2>
+        <p className="text-gray-600 mb-8">{t("Choose your companion and matching avatar. Aisha uses the female model, Raza the male model, and Koi keeps the fox choice.")}</p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {companions.map((comp) => (
@@ -88,7 +92,7 @@ export default function CompanionSelectionStep({ onNext, initialSelection = 'raz
         style={{ backgroundColor: buttonColor, color: '#ffffff', borderColor: '#000' }}
         className="mt-8 px-8 py-3 border-[3px] border-black rounded-full font-bold text-lg shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] transition-all"
       >
-        Continue with {selectedCompanion?.name}
+        {t("Continue with ")}{selectedCompanion?.name}
       </motion.button>
     </div>
   );

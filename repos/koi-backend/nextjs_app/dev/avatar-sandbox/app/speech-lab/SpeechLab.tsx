@@ -23,7 +23,7 @@ function PlaybackScene({ playback, model, setModel, sample, metadata, changeSamp
   const [ready, setReady] = useState(false), [emotion, setEmotion] = useState<KoiEmotion>('neutral');
   const router = useRouter();
   const leave = () => { playback.stop(); router.push('/'); };
-  return <CompanionScene companionName={model === 'male' ? 'Raza' : 'Aisha'} modelUrl={`/models/koi-${model}.vrm`} exposeController
+  return <CompanionScene companionName={model === 'male' ? 'Raza' : 'Aisha'} modelUrl={`/models/koi-${model}.vrm`} exposeController backLabel="Back to sandbox"
     emotion={emotion} emotionIntensity={0.7} conversationState={snapshot.state === 'playing' ? 'speaking' : 'idle'} speechSource={playback}
     onAvatarReady={() => setReady(true)} onAvatarFailure={() => { playback.stop(); setReady(false); }}
     messages={[]} subtitle={metadata?.transcript ?? 'Loading selected local sample...'} subtitleLanguage={metadata?.language === 'ur' || metadata?.language === 'ur-en' ? 'ur' : 'en'} onBack={leave} onEnd={leave}

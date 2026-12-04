@@ -1,0 +1,112 @@
+{
+  "baseline": "c133346c42e26ea3e75e4a5f538ccb95c3b6e12e",
+  "checkpoint": "43f6b23",
+  "branch": "feat/fatima-web-avatar-100",
+  "policy": "No paid cloud/hosted inference. Local fixtures do not establish production acceptance.",
+  "implementation": {
+    "complete": 28,
+    "total": 30,
+    "percentage": 93.3
+  },
+  "localVerification": {
+    "complete": 28,
+    "total": 30,
+    "percentage": 93.3
+  },
+  "productionGates": {
+    "executed": 0,
+    "total": 6
+  },
+  "jest": {
+    "numPassedTests": 974,
+    "numTotalTests": 974,
+    "numPassedTestSuites": 122,
+    "numTotalTestSuites": 122,
+    "success": true
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 44
+  },
+  "typecheck": "passed",
+  "avatarTypecheck": "passed",
+  "build": {
+    "passed": true,
+    "buildId": "XaHLlOZTlriqtzNVmczIm",
+    "staticEntries": 25
+  },
+  "contracts": {
+    "passed": 16,
+    "total": 16,
+    "aggregate": true
+  },
+  "browser": {
+    "scope": "Local production build, real VRM rendering, synthetic native channel. No hosted AI or physical Flutter.",
+    "checks": [
+      "male: real VRM, five emotions at 0.7, late native channel once, responsive canvas, no media calls",
+      "female: real VRM, five emotions at 0.7, late native channel once, responsive canvas, no media calls",
+      "reload returns to one canvas",
+      "unknown model selects approved male default",
+      "no WebGL: no false native readiness (Flutter owns host fallback)",
+      "/: unauthenticated mobile rendering, no horizontal overflow",
+      "/about: unauthenticated mobile rendering, no horizontal overflow",
+      "/how-it-works: unauthenticated mobile rendering, no horizontal overflow",
+      "/sign-in: unauthenticated mobile rendering, no horizontal overflow",
+      "Urdu sign-in and welcome: persisted RTL, mobile without overflow, English switch restores LTR"
+    ],
+    "blocked": [
+      "https://fonts.googleapis.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://static.vecteezy.com",
+      "https://static.vecteezy.com",
+      "https://static.vecteezy.com",
+      "https://fonts.googleapis.com",
+      "https://static.vecteezy.com",
+      "https://static.vecteezy.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://fonts.googleapis.com",
+      "https://fonts.googleapis.com",
+      "https://fonts.googleapis.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com",
+      "https://cdn.prod.website-files.com"
+    ],
+    "errors": [],
+    "passed": true
+  },
+  "speech": {
+    "passed": true,
+    "scope": "Synthetic PCM tone played by real browser audio + authored cues. NOT synthesized speech, phonetic accuracy or backend verification.",
+    "sync": {
+      "samples": 96,
+      "maxObservedMediaClockDifferenceSeconds": 0.017862000000000045,
+      "p95ObservedMediaClockDifferenceSeconds": 0.01468199999999964,
+      "method": "Difference between current audio.currentTime and media time consumed by the last avatar frame; not acoustic/phoneme alignment latency."
+    },
+    "cleanup": {
+      "frames": 0,
+      "observers": 0,
+      "contexts": 0,
+      "mediaCalls": 0,
+      "activeAudio": 0,
+      "diagnosticRemoved": true
+    },
+    "errors": [],
+    "consoleErrors": [],
+    "warnings": [],
+    "external": []
+  },
+  "diffCheck": "passed with core.whitespace=cr-at-eol (required approved frozen bytes)",
+  "externalImplementationDependencies": [
+    "accepted personalized check-in generation/delivery contract",
+    "accepted trimodal crisis media submission contract"
+  ],
+  "cloudRestoreLimit": "Parent snapshots only; legacy message-only documents not hydrated; deployed rules not tested."
+}

@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// Opens a real v3 KoiDB (fake-indexeddb), then the app's v4 schema; every existing row must survive unchanged.
+// Opens real v1-v4 KoiDBs, then the additive v5 schema; every existing row must survive unchanged.
 import Dexie from 'dexie';
 jest.mock('dexie', () => jest.requireActual('../../node_modules/dexie/dist/dexie.js'));
 import { db } from '@/lib/db';
@@ -22,14 +22,16 @@ const ROWS: Record<string, object[]> = {
   activityEvents: [{ id: 'e', completion_id: 'e', owner_uid: 'synthetic', source_type: 'check_in', day_key: '2026-10-01', completed_at: '2026-10-01T00:00:00.000Z' }],
   rewardReceipts: [{ id: 'r', owner_uid: 'synthetic', source_type: 'check_in', day_key: '2026-10-01', slot_index: 1 }],
   milestoneReceipts: [{ id: 'z', owner_uid: 'synthetic', milestone: 5 }],
+  conversationArchive: [{ uid: 'synthetic', conversationId: 'archive', createdAt: new Date('2026-10-01T00:00:00Z'), lastActiveAt: new Date('2026-10-01T00:00:00Z'), archivedAt: new Date('2026-10-01T00:00:00Z'), status: 'active', revision: 1, encryptedState: 'preserved-archive' }],
 };
 
-it.each([1, 2, 3])('upgrading a v%i database to v4 keeps every existing row and adds an empty archive', async version => {
+it.each([1, 2, 3, 4])('upgrading a v%i database to v5 keeps every existing row', async version => {
   db.close(); await Dexie.delete('KoiDB');
   const old = new Dexie('KoiDB');
   old.version(1).stores(V1);
   if (version >= 2) old.version(2).stores(V2);
   if (version >= 3) old.version(3).stores(V3);
+  if (version >= 4) old.version(4).stores({ conversationArchive: '&[uid+conversationId], uid, archivedAt' });
   await old.open();
   const present = old.tables.map(table => table.name);
   for (const name of present) await old.table(name).bulkPut(ROWS[name]);
@@ -37,8 +39,9 @@ it.each([1, 2, 3])('upgrading a v%i database to v4 keeps every existing row and 
   for (const name of present) before[name] = await old.table(name).toArray();
   old.close();
   await db.open();
-  expect(db.verno).toBe(4);
-  expect(await db.conversationArchive.count()).toBe(0);
+  expect(db.verno).toBe(5);
+  expect(await db.conversationArchive.count()).toBe(version >= 4 ? 1 : 0);
+  expect(await db.privateItems.count()).toBe(0); expect(await db.keyMigrations.count()).toBe(0);
   for (const name of present) expect(await db.table(name).toArray()).toEqual(before[name]);
   db.close();
 });

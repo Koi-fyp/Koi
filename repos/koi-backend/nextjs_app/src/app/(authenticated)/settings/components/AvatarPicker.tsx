@@ -1,4 +1,6 @@
 'use client';
+import { useI18n } from '@/lib/i18n/I18n';
+
 
 import { useId, useRef, useState } from 'react';
 import { useModalFocus } from '@/hooks/useModalFocus';
@@ -74,6 +76,7 @@ export default function AvatarPicker({
   currentName = '',
   onSave 
 }: AvatarPickerProps) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState(currentAvatar);
   const [name, setName] = useState(currentName);
   const [saving, setSaving] = useState(false);
@@ -125,10 +128,9 @@ export default function AvatarPicker({
         <div style={{ marginBottom: '2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
             <h2 id={title} style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '-0.02em' }}>
-              Choose Your Companion
-            </h2>
+              {t("Choose Your Companion ")}</h2>
             <button
-              type="button" aria-label="Close companion picker"
+              type="button" aria-label={t("Close companion picker")}
               onClick={onClose}
               style={{
                 width: '36px',
@@ -157,8 +159,7 @@ export default function AvatarPicker({
             </button>
           </div>
           <p style={{ color: '#666', fontSize: '0.95rem' }}>
-            Pick the personality that resonates with you
-          </p>
+            {t("Pick the personality that resonates with you ")}</p>
         </div>
 
         {/* Companion Cards */}
@@ -190,15 +191,14 @@ export default function AvatarPicker({
               color: '#000'
             }}
           >
-            Companion nickname (optional, stored locally)
-          </label>
+            {t("Companion nickname (optional, stored locally) ")}</label>
           <input
             id="companion-name"
             maxLength={64}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Leave blank for the companion name"
+            placeholder={t("Leave blank for the companion name")}
             style={{
               width: '100%',
               padding: '0.875rem 1.25rem',
@@ -228,15 +228,14 @@ export default function AvatarPicker({
             className="neo-btn-ghost"
             style={{ flex: 1 }}
           >
-            Cancel
-          </button>
+            {t("Cancel ")}</button>
           <button
             onClick={handleSave}
             disabled={saving}
             className="neo-btn-primary"
             style={{ flex: 1 }}
           >
-            {saving ? 'Saving...' : 'Save Changes ✓'}
+            {t(saving ? 'Saving...' : 'Save Changes ✓')}
           </button>
         </div>
       </div>
