@@ -9,7 +9,7 @@ test('one screen per session lists hosted AI replies, questionnaire text, camera
   const dialog = screen.getByRole('dialog');
   for (const line of [CONSENT_LINES.aiReplies, CONSENT_LINES.questionnaire, CONSENT_LINES.camera, CONSENT_LINES.voice, CONSENT_LINES.clips]) expect(dialog).toHaveTextContent(line);
   expect(dialog).toHaveTextContent(/Gemini|Groq/);
-  expect(dialog).toHaveTextContent(/AgentRouter/);
+  expect(dialog).toHaveTextContent(/answers are sent to hosted AI services \(Google Gemini or Groq\)/);
   expect(dialog).toHaveTextContent(/not store/);
   const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
   expect(boxes.map(b => b.checked)).toEqual([false, false]);

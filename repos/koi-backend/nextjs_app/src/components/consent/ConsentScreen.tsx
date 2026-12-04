@@ -12,7 +12,7 @@ export const CONSENT_LINES = {
   title: 'Before you start',
   intro: 'Please read what KOI sends where. You decide about the camera and voice; this choice lasts until you close this browser tab.',
   aiReplies: 'KOI’s replies are written by hosted AI services (Google Gemini or Groq). Your chat messages are sent to them to write a reply.',
-  questionnaire: 'If a psychologist assigns you a questionnaire, your answers are sent to AgentRouter, a hosted AI service, to prepare a summary for that psychologist.',
+  questionnaire: 'If a psychologist assigns you a questionnaire, your answers are sent to hosted AI services (Google Gemini or Groq) to prepare a summary for that psychologist.',
   camera: 'Camera emotion analysis: in camera modes, your camera is recorded only while the microphone is on and that one clip is sent to KOI’s emotion service.',
   voice: 'Voice emotion analysis: in voice modes, your voice message is also sent to KOI’s emotion service.',
   signals: 'Your messages are also read by KOI’s experimental emotion service, and detected emotion signals are sent with your message to the hosted reply service.',

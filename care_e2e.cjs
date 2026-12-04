@@ -82,8 +82,20 @@ function answerFor(q) {
   if (!psyId?.email || !patId?.email || !org || !rel) throw new Error('manifest lacks psychologist/patient email or organization/relationship ids');
   const apiKey = process.env.KOI_FIREBASE_API_KEY || readPublicName(ENV_FILE, 'NEXT_PUBLIC_FIREBASE_API_KEY');
   if (!apiKey) throw new Error('NEXT_PUBLIC_FIREBASE_API_KEY not found (set KOI_ENV_FILE)');
-  const psyPw = await askHidden(`Password for psychologist ${psyId.email}: `);
-  const patPw = await askHidden(`Password for patient ${patId.email}: `);
+  // Batch 10 (s8): KOI_E2E_USE_LOGINS=1 reads the passwords from the private demo logins file (role|email|password)
+  // inside this script only; nothing from it is printed. Otherwise the hidden prompts are used.
+  const fromLogins = role => {
+    if (process.env.KOI_E2E_USE_LOGINS !== '1') return null;
+    try {
+      for (const line of fs.readFileSync(process.env.KOI_DEMO_LOGINS || 'E:\\Koi\\private\\demo_logins.txt', 'utf8').split(/\r?\n/)) {
+        const [r, , pw] = line.split('|').map(x => (x || '').trim());
+        if (r && new RegExp(role.slice(0, 5), 'i').test(r) && pw) return pw;
+      }
+    } catch { /* no file */ }
+    return null;
+  };
+  const psyPw = fromLogins('psychologist') || await askHidden(`Password for psychologist ${psyId.email}: `);
+  const patPw = fromLogins('patient') || await askHidden(`Password for patient ${patId.email}: `);
   console.log(`\ncare E2E against ${BASE}\n`);
 
   let psy, pat, draft, version, assignmentId, attempt, submissionId;
