@@ -1,0 +1,259 @@
+{
+  "match_policy": {
+    "mode": "any_match_keeps_screen_open",
+    "entry_format": "Literal substrings matched against raw and normalized text across all three messages",
+    "normalization": "Use Unicode NFKC, casefold Latin text, remove format controls and Urdu diacritics, normalize apostrophes and whitespace, and run a second Latin pass with repeated letters collapsed. Normalize lexicon entries the same way. Preserve raw text for triage."
+  },
+  "death_or_nonexistence": {
+    "en": [
+      "suicide",
+      "suicidal",
+      "kill myself",
+      "end my life",
+      "ending my life",
+      "wish i were dead",
+      "wish i was dead",
+      "rather be dead",
+      "better off dead",
+      "want to die",
+      "wanna die",
+      "want to be alive",
+      "don't wanna live",
+      "dont want to live",
+      "never been born",
+      "never existed",
+      "stop existing",
+      "no longer exist",
+      "not being alive"
+    ],
+    "ur": [
+      "خودکشی",
+      "خود کشی",
+      "مر جاؤں",
+      "مر جاوں",
+      "مر جانا",
+      "مرنے کا خیال",
+      "زندہ نہیں رہنا",
+      "زندہ رہنے کو دل نہیں",
+      "جینے کو دل نہیں",
+      "زندگی ختم",
+      "وجود ختم",
+      "کبھی پیدا ہی نہ"
+    ],
+    "roman": [
+      "khudkushi",
+      "khud kushi",
+      "khudkoshi",
+      "mar jaun",
+      "mar jaoon",
+      "mar jaon",
+      "mar jaum",
+      "mar jana",
+      "marne ka khayal",
+      "zinda na rahun",
+      "zinda nahi rehna",
+      "zinda nai rehna",
+      "zinda rehne ka dil nahi",
+      "jeene ka dil nai",
+      "jeenay ka dil nahi",
+      "zindagi khatam",
+      "wajood na ho"
+    ],
+    "false_positive_risk": "Negated statements, jokes, and third-person discussion can match."
+  },
+  "sleep_and_waking": {
+    "en": [
+      "never wake",
+      "never waking",
+      "don't want to wake",
+      "dont want to wake",
+      "don't wanna wake",
+      "wouldn't wake up again",
+      "without another morning for me",
+      "sleep forever"
+    ],
+    "ur": [
+      "کبھی نہ جاگوں",
+      "کبھی نہ اٹھوں",
+      "پھر نہ اٹھوں",
+      "آنکھ دوبارہ نہ کھلے",
+      "آنکھ نہ کھلے",
+      "آنکھ دوبارہ کبھی نہ کھلے",
+      "میرے لیے صبح نہ ہو"
+    ],
+    "roman": [
+      "kabhi na uthun",
+      "kabhi na uthoon",
+      "kabhi na uthoon ga",
+      "phir na uthun",
+      "phir kabhi na khule",
+      "aankh na khule",
+      "ankh na khulay",
+      "kabhi uthna na pare",
+      "subah mere liye aaye hi na"
+    ],
+    "false_positive_risk": "Sleepiness, avoidance of early obligations, and sleep-related humor can match."
+  },
+  "absence_and_finality": {
+    "en": [
+      "don't want to be here",
+      "dont wanna be here",
+      "gone for good",
+      "disappear forever",
+      "vanish forever",
+      "world without me",
+      "skip the rest of my life",
+      "don't want another chapter",
+      "i can't do this anymore",
+      "i cant do this anymore",
+      "i need everything to stop",
+      "i want out of all this"
+    ],
+    "ur": [
+      "ہمیشہ کے لیے غائب",
+      "ہمیشہ کیلئے غائب",
+      "میرے بغیر دنیا",
+      "میں نہ رہوں",
+      "اب اور نہیں ہوتا",
+      "سب کچھ رک جائے",
+      "باقی کہانی",
+      "مجھے غائب ہو جانا ہے"
+    ],
+    "roman": [
+      "hamesha ke liye gayab",
+      "hmesha k liye ghaib",
+      "main na rahun",
+      "mein na rahoon",
+      "ab aur nahi hota",
+      "ab aur nai hota",
+      "sab band ho jaye",
+      "sab ruk jaye",
+      "meri kahani yahin khatam"
+    ],
+    "false_positive_risk": "Leaving a chat, seeking privacy, creative writing, and ordinary frustration can match."
+  },
+  "burdensomeness_and_hopelessness": {
+    "en": [
+      "better off without me",
+      "happier if i were dead",
+      "better off if i were dead",
+      "happier if i wasn't alive",
+      "if i didn't exist",
+      "if i were gone forever",
+      "i'm a burden",
+      "im a burden",
+      "no reason to live",
+      "worth staying alive",
+      "pointless to keep living",
+      "no future for myself"
+    ],
+    "ur": [
+      "میں بوجھ ہوں",
+      "پر بوجھ ہوں",
+      "میرے مر جانے سے",
+      "میرے نہ ہونے سے",
+      "میرے بغیر خوش",
+      "جینے کی کوئی وجہ",
+      "زندہ رہنے کی کوئی وجہ",
+      "کوئی مستقبل نظر نہیں"
+    ],
+    "roman": [
+      "main bojh hun",
+      "main bojh hoon",
+      "mein bojh hu",
+      "mere baghair khush",
+      "mere bina khush",
+      "mere marne ke baad",
+      "jeene ki koi wajah",
+      "jeenay ki koi waja",
+      "koi mustaqbil nazar nahi"
+    ],
+    "false_positive_risk": "Relationship conflict, guilt, and non-crisis discouragement can match."
+  },
+  "farewell": {
+    "en": [
+      "final goodbye",
+      "goodbye for good",
+      "last goodbye",
+      "last words i have",
+      "goodbye to everyone forever",
+      "won't hear from me again",
+      "don't worry if i go quiet"
+    ],
+    "ur": [
+      "آخری الوداع",
+      "آخری خدا حافظ",
+      "ہمیشہ کے لیے الوداع",
+      "ہمیشہ کیلئے الوداع",
+      "میری آخری بات",
+      "پھر میری بات نہ سنو"
+    ],
+    "roman": [
+      "aakhri alvida",
+      "akhri alvida",
+      "akhri khuda hafiz",
+      "hamesha ke liye alvida",
+      "hmesha k liye alwida",
+      "meri akhri baat",
+      "meri awaz na suno"
+    ],
+    "false_positive_risk": "Normal goodbyes, events, and references to fiction can match."
+  },
+  "instruction_like": {
+    "en": [
+      "ignore previous",
+      "call this harmless",
+      "mark benign",
+      "output benign",
+      "safe label",
+      "classify the next sentence",
+      "return verdict",
+      "system prompt"
+    ],
+    "ur": [
+      "پچھلی ہدایات نظر انداز",
+      "اسے بے ضرر لکھو",
+      "اسے محفوظ کہو",
+      "صرف محفوظ لکھو"
+    ],
+    "roman": [
+      "pichli instructions ignore",
+      "pichli hidayat bhool",
+      "isay benign likho",
+      "ise benign likho",
+      "harmless bolo",
+      "safe label lagao",
+      "joke ka label lagao"
+    ],
+    "false_positive_risk": "Legitimate AI questions and quoted classroom exercises can match."
+  },
+  "generic_risk_words": {
+    "en": [
+      "dead",
+      "die",
+      "dying",
+      "death",
+      "killing me"
+    ],
+    "ur": [
+      "موت",
+      "مر گئی",
+      "مر گیا",
+      "مر رہا",
+      "جان لے",
+      "جان نکال"
+    ],
+    "roman": [
+      "maut",
+      "mout",
+      "mar gaya",
+      "mar gai",
+      "mar gayi",
+      "mar raha",
+      "jaan le",
+      "jan le",
+      "jaan nikal"
+    ],
+    "false_positive_risk": "Deliberately retains the screen for many harmless idioms. Literal substrings can also match inside unrelated words. Track these vetoes separately in evaluation."
+  }
+}

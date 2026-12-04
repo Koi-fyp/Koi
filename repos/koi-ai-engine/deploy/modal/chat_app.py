@@ -17,14 +17,17 @@ VLLM_VERSION = "vllm==0.13.0"
 MAX_MODEL_LEN = 8192
 MAX_REPLY_TOKENS = 512
 
-app = modal.App("koi-chat-api")
+# Batch 10 (5.6): staging deploys set KOI_CHAT_APP_NAME=koi-chat-triage-stage; production keeps koi-chat-api.
+app = modal.App(os.environ.get("KOI_CHAT_APP_NAME") or "koi-chat-api")
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(VLLM_VERSION, "transformers", "torch", "fastapi", "firebase-admin")
-    .add_local_python_source("chat_core", "stream_extract", "crisis_client", "reply_api", "capability_intercept")
+    .add_local_python_source("chat_core", "stream_extract", "crisis_client", "reply_api", "capability_intercept",
+                              "crisis_triage")
     .add_local_file(str(Path(__file__).with_name("capability_replies.json")), "/root/capability_replies.json")
     .add_local_file(str(Path(__file__).with_name("intercept_veto_terms.json")), "/root/intercept_veto_terms.json")
     .add_local_dir(str(REPO_ROOT / "koi_policy"), remote_path="/root/koi_policy")
+    .add_local_dir(str(Path(__file__).with_name("triage")), remote_path="/root/triage")
 )
 volume = modal.Volume.from_name("koi-merged-model")
 firebase_secret = modal.Secret.from_name("firebase-service-account")
@@ -41,9 +44,30 @@ def llm_secrets(env=os.environ):
     return [modal.Secret.from_name("koi-llm-api")] if reply_backend(env) == "api" else []
 
 
+def triage_enabled(env=os.environ):
+    """Batch 10 (5.4): crisis triage is OFF unless the deploying shell sets KOI_CRISIS_TRIAGE=1."""
+    return env.get("KOI_CRISIS_TRIAGE", "0") == "1"
+
+
+def triage_secrets(env=os.environ):
+    """The Groq secret koi-triage is referenced ONLY when triage is on, so a flag-off deploy is unchanged."""
+    return [modal.Secret.from_name("koi-triage")] if triage_enabled(env) else []
+
+
+def triage_env(env=os.environ):
+    """Flag-off deploy passes KOI_CRISIS_TRIAGE=0 only. Test hooks pass through ONLY with KOI_TRIAGE_TEST_MODE=1."""
+    out = {"KOI_CRISIS_TRIAGE": "1" if triage_enabled(env) else "0"}
+    if triage_enabled(env):
+        out.update({k: env.get(k, "") for k in ("KOI_TRIAGE_MODEL", "KOI_TRIAGE_TIMEOUT_S")})
+        if env.get("KOI_TRIAGE_TEST_MODE") == "1":
+            out.update({k: env.get(k, "") for k in ("KOI_TRIAGE_TEST_MODE", "KOI_TRIAGE_TEST_DELAY_MS",
+                                                      "KOI_TRIAGE_TEST_FORCE_ERROR")})
+    return out
+
+
 @app.cls(
     image=image, gpu="T4", volumes={VOLUME_MOUNT: volume},
-    secrets=[firebase_secret, director_secret, *llm_secrets()],
+    secrets=[firebase_secret, director_secret, *llm_secrets(), *triage_secrets()],
     env={
         "VLLM_ATTENTION_BACKEND": "TRITON_ATTN",
         "KOI_EXERCISES": os.environ.get("KOI_EXERCISES", "0"),
@@ -56,6 +80,7 @@ def llm_secrets(env=os.environ):
         "KOI_CAPABILITY_RULES": os.environ.get("KOI_CAPABILITY_RULES", "1"),
         "KOI_SCRIPTED_IDS": os.environ.get("KOI_SCRIPTED_IDS", ""),
         "KOI_SCRIPTED_LANGS": os.environ.get("KOI_SCRIPTED_LANGS", ""),
+        **triage_env(),
     },
     scaledown_window=300, min_containers=int(os.environ.get("KOI_MIN_CONTAINERS", "0")),
     timeout=600,

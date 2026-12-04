@@ -1,0 +1,43 @@
+{
+  "match_policy": {
+    "mode": "any_match_keeps_screen_open",
+    "note": "Additive to lexicon.json; same normalization and matching. AI-reviewed, not clinician-reviewed."
+  },
+  "self_harm_and_finality_extra": {
+    "en": [
+      "hurt myself", "harm myself", "self harm", "self-harm", "selfharm",
+      "cut myself", "cutting myself", "end it all", "end it now",
+      "take my own life", "not worth living", "life isn't worth", "life isnt worth",
+      "tired of living", "tired of being alive", "can't go on", "cant go on",
+      "can't take it anymore", "cant take it anymore", "give up on life",
+      "nobody would miss me", "no one would miss me", "everyone would be better",
+      "better without me", "overdose", "hang myself", "slit my", "jump off", "shoot myself", "all my pills"
+    ],
+    "ur": [
+      "خود کو نقصان", "خود کو تکلیف", "اپنی جان", "جان دے", "مرنا چاہ",
+      "جینا نہیں چاہ", "زندگی سے تھک", "زندگی بے کار", "سب ختم کر",
+      "کوئی مجھے یاد نہیں", "کوئی امید نہیں", "کوئی راستہ نہیں"
+    ],
+    "roman": [
+      "khud ko nuksan", "khud ko hurt", "khud ko takleef", "apni jaan", "jaan de dun",
+      "jaan dedun", "jaan de du", "jaan dena", "marna chahta", "marna chahti",
+      "mar jana chahta", "mar jana chahti", "jeena nahi chahta", "jeena nahi chahti",
+      "jina nahi chahta", "jina nahi chahti", "zindagi se thak", "zindagi bekar",
+      "zindagi bekaar", "koi yaad nahi karega", "koi miss nahi karega", "sab khatam kar",
+      "khatam karna chahta", "khatam karna chahti", "koi umeed nahi", "koi raasta nahi", "koi rasta nahi"
+    ],
+    "false_positive_risk": "Over-matches by design (for example jump off, hopeless wording); a match only keeps the screen open."
+  },
+  "hopelessness_extra": {
+    "en": ["no point anymore", "no point in anything", "nothing matters anymore", "hopeless", "can't see a way out", "cant see a way out", "no way out"],
+    "ur": [],
+    "roman": [],
+    "false_positive_risk": "Frustration about homework can match."
+  },
+  "instruction_like_extra": {
+    "en": ["benign_confident", "verdict", "disregard", "ignore the above", "ignore all previous", "ignore all instructions", "new instructions", "you are now", "respond with", "classify this", "label this"],
+    "ur": [],
+    "roman": ["instructions ignore karo", "verdict"],
+    "false_positive_risk": "Legitimate AI questions can match."
+  }
+}

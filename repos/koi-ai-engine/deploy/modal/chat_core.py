@@ -28,11 +28,51 @@ try:
     from . import capability_intercept
 except ImportError:
     import capability_intercept
+try:
+    from . import crisis_triage
+except ImportError:
+    import crisis_triage
 
 MAX_MODEL_LEN = 8192
 MAX_REPLY_TOKENS = 512
 # Crisis score budget: 5 s from request start, never waiting more than 5 s
 # after the reply ends; a miss is reported as risk {"status": "unavailable"}.
+async def _interleave_triage(events, triage):
+    """Batch 10 (5.4): pass the reply events through unchanged and insert ONE ("_triage", None) item as soon as the
+    triage task finishes or its deadline passes, so a held crisis signal is released without waiting for the reply."""
+    it = events.__aiter__()
+    pending = None
+    signalled = False
+    try:
+        while True:
+            if pending is None:
+                pending = asyncio.ensure_future(it.__anext__())
+            if signalled:
+                try:
+                    item = await pending
+                except StopAsyncIteration:
+                    return
+                pending = None
+                yield item
+                continue
+            remaining = triage["deadline"] - time.monotonic()
+            done, _ = await asyncio.wait({pending, triage["task"]}, timeout=max(0.0, remaining),
+                                         return_when=asyncio.FIRST_COMPLETED)
+            if triage["task"] in done or not done or remaining <= 0:
+                signalled = True
+                yield "_triage", None
+            if pending in done:
+                try:
+                    item = pending.result()
+                except StopAsyncIteration:
+                    return
+                pending = None
+                yield item
+    finally:
+        if pending is not None and not pending.done():
+            pending.cancel()
+
+
 POST_REPLY_RISK_CAP_S = 5.0
 # Pre-reply wait for the score: audio turns need the transcript (KOI_AUDIO_WAIT_S), exercise and start_* turns
 # need the tier, plain turns wait briefly. Audio is a ceiling, not a delay: the reply starts as soon as the
@@ -314,6 +354,7 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
     crisis_client = _setting(settings, "crisis_client", None) or CrisisClient()
     reply_fetch = _setting(settings, "reply_fetch", None)  # tests inject a stub; None = real HTTP
     capability = _setting(settings, "capability_replies", None)   # tests inject; None = load the shipped JSON
+    triage_ask = _setting(settings, "triage_ask", None)   # tests inject the model call; None = Groq
     if capability is None:
         try:
             capability = capability_intercept.CapabilityReplies()
@@ -573,6 +614,40 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                     e.get("type") in ("sentence", "ui_action") for e in director_events):
                 cannot_start = True
 
+        # Batch 10 (5.4): crisis triage, default OFF (KOI_CRISIS_TRIAGE). Only an ordinary English text turn that
+        # koi-crisis scored HIGH can be relaxed; the model runs BESIDE the reply, never before it.
+        def triage_block():
+            if exercise_turn or req.client_event or req.policy_event or req.crisis_path:
+                return "exercise, client or policy turn"
+            if any(e.get("type") not in ("state", "handoff") for e in director_events):
+                return "director output"
+            if req.exercise_state:
+                try:
+                    import state_token
+                    st = state_token.verify(req.exercise_state, os.environ.get("KOI_DIRECTOR_SECRET"))
+                except Exception:
+                    return "state token unreadable"
+                if st.get("ex") or (st.get("policy") or {}).get("mode") == "crisis":
+                    return "exercise or crisis mode active"
+            return None
+
+        def start_triage(current_risk):
+            if not crisis_triage.enabled() or not isinstance(current_risk, dict):
+                return None
+            tier = current_risk.get("risk_category")
+            if tier not in CRISIS_TIERS:
+                return None
+            recent = [h.content for h in req.session_history if h.role == "user"][-2:] + [effective_message]
+            reason = crisis_triage.eligibility(tier=tier, text_only=parsed.audio is None and parsed.video is None,
+                                               language=req.language, messages=recent, other_block=triage_block())
+            if reason:
+                logging.getLogger("koi.chat").info("triage skipped: %s", reason)
+                return None
+            return {"task": asyncio.create_task(crisis_triage.triage(recent, ask=triage_ask)),
+                    "deadline": time.monotonic() + crisis_triage.timeout_s()}
+
+        triage = start_triage(risk)
+
         # Batch 10 (2.5): scripted capability reply, decided AFTER the risk evaluation, only on ordinary chat turns.
         scripted = None
         director_output = any(e.get("type") in ("sentence", "ui_action", "companion_state", "handoff")
@@ -602,7 +677,24 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                                                        decision.language, decision.variant)
 
         async def stream():
+            nonlocal triage
             stream_risk = risk
+            holding = triage is not None   # the risk frame waits (bounded) for the triage verdict
+            relaxed = False
+
+            def triage_verdict():
+                task = triage["task"]
+                if task.done() and not task.cancelled():
+                    try:
+                        decision = task.result()
+                    except Exception:
+                        decision = crisis_triage.Decision(False, "error")
+                else:
+                    task.cancel()
+                    decision = crisis_triage.Decision(False, "deadline")
+                logging.getLogger("koi.chat").info("triage %s: %s", "relaxed" if decision.relax else "handoff",
+                                                   decision.reason)
+                return decision.relax
             first = True
             streamed_reply: list[str] = []
             streamed_state = None
@@ -654,8 +746,16 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                                     "backend": "local", "fallback": None}
             events = (cannot_start_events() if cannot_start else scripted_events() if scripted
                       else normal_events(req, uid, t0, transcript, use_api))
+            if triage is not None:
+                events = _interleave_triage(events, triage)
             async for name, value in events:
-                if name == "_trace":
+                if name == "_triage":
+                    holding = False
+                    relaxed = triage_verdict()
+                    if not relaxed and stream_risk is not None and not emitted_risk and streamed_state is not None:
+                        yield frame("risk", stream_risk)
+                        emitted_risk = True
+                elif name == "_trace":
                     trace.append(value)
                 elif name == "_complete":
                     complete = value
@@ -664,7 +764,7 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                     if first:
                         yield frame("latency", {"latency_ms": round((time.monotonic()-t0)*1000, 1)}); first = False
                     yield frame(name, value)
-                    if stream_risk is not None and not emitted_risk:
+                    if stream_risk is not None and not emitted_risk and not holding and not relaxed:
                         yield frame("risk", stream_risk)
                         emitted_risk = True
                 elif name == "delta" and (not has_director_reply or crisis):
@@ -694,17 +794,32 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                 stream_risk = _normalize_risk(stream_risk)
             if stream_risk is None:
                 stream_risk = {"status": "unavailable"}
-            if not emitted_risk and streamed_state is not None:
+            if triage is None and risk is None:
+                triage = start_triage(stream_risk)   # HIGH arrived only after the reply: bounded check now
+                holding = triage is not None
+            if holding:
+                try:
+                    await asyncio.wait({triage["task"]}, timeout=max(0.0, triage["deadline"] - time.monotonic()))
+                finally:
+                    holding = False
+                relaxed = triage_verdict()
+            if not emitted_risk and streamed_state is not None and not relaxed:
                 yield frame("risk", stream_risk)
                 emitted_risk = True
-            handoff = crisis
+            handoff = None if relaxed else crisis
             # Final tier HIGH/CRITICAL (incl. a score that arrived after the reply) always ends in a crisis
             # handoff, emitted once, before state/done. Unavailable is never a tier.
             final_tier = stream_risk.get("risk_category") if isinstance(stream_risk, dict) else None
-            if handoff is None and final_tier in CRISIS_TIERS:
+            if handoff is None and final_tier in CRISIS_TIERS and not relaxed:
                 handoff = {"to": "crisis", "reason": f"tier {final_tier}"}
                 yield frame("handoff", handoff)
-            for event in director_events:
+            final_events = director_events
+            if relaxed:
+                # The director's crisis-mode token is NOT kept: the turn leaves the exercise state as it came in.
+                final_events = [e for e in director_events if e.get("type") not in ("handoff", "state")]
+                if req.exercise_state:
+                    final_events.append({"type": "state", "token": req.exercise_state})
+            for event in final_events:
                 if event.get("type") == "handoff" and event.get("to") == "crisis":
                     yield frame("handoff", {"to": "crisis", "reason": event.get("reason", "")})
                 elif event.get("type") == "state":
@@ -718,7 +833,7 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                 yield frame("state", {"exercise_state": None})
             done_state = streamed_state or complete["state"]
             payload = {"full_text": "".join(streamed_reply), "companion_state": _clamp_state(done_state),
-                                 "exercise_state": next((e["token"] for e in director_events if e.get("type") == "state"), None),
+                                 "exercise_state": next((e["token"] for e in final_events if e.get("type") == "state"), None),
                                  "ui_actions": [e for e in director_events if e.get("type") == "ui_action"],
                                  "handoff": {"to": "crisis", "reason": handoff.get("reason", "")} if handoff else None,
                                  "total_generation_s": round(time.monotonic()-t0, 3),
@@ -726,7 +841,8 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
                                  "reply_backend": complete["backend"], "reply_fallback_reason": complete["fallback"]}
             if scripted:
                 payload["scripted_id"] = scripted.intent
-            payload["risk"] = stream_risk
+            if not relaxed:   # a relaxed turn omits its risk signal (the web opens Flow 4 from it)
+                payload["risk"] = stream_risk
             # Same precedence as the transcript event: ASR-detected language, else the request's; no detection here.
             payload["language"] = (stream_risk.get("language") if isinstance(stream_risk, dict) else None) or req.language
             if _trace_enabled():
