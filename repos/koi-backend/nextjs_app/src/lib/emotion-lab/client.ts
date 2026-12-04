@@ -73,6 +73,21 @@ export async function analyzeEmotion(base: string, token: string, input: LabInpu
   return body as LabResult;
 }
 
+export const EMOTION_WARM_TIMEOUT_MS = 120_000;
+
+/** One best-effort GET {base}/health so a scaled-to-zero koi-emotion container starts (and runs its warm-up) before
+ *  the first turn. No token, no body, no retry, never throws; true only for a 2xx answer (batch 7, A2). */
+export async function warmEmotion(base: string, opts: { signal?: AbortSignal; timeoutMs?: number; fetchImpl?: typeof fetch } = {}): Promise<boolean> {
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  opts.signal?.addEventListener('abort', onAbort, { once: true });
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? EMOTION_WARM_TIMEOUT_MS);
+  try {
+    const response = await (opts.fetchImpl ?? ((u, i) => globalThis.fetch(u, i)))(`${base}/health`, { method: 'GET', cache: 'no-store', credentials: 'omit', signal: controller.signal });
+    return response.ok;
+  } catch { return false; } finally { clearTimeout(timer); opts.signal?.removeEventListener('abort', onAbort); }
+}
+
 function extension(type: string, fallback: string): string {
   if (type.includes('ogg')) return 'ogg';
   if (type.includes('mp4')) return 'mp4';

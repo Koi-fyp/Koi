@@ -90,7 +90,7 @@ export class ConversationSession {
     }
     return this.send(messages[event], event);
   }
-  /** `affect`: optional emotion signals, already bounded by the caller (1 s text / 1.5 s voice). The user's message
+  /** `affect`: optional emotion signals, already bounded by the caller (2 s text / 1.5 s voice from mic-off). The user's message
    *  shows at once; the request waits only for that bounded promise (batch 5). */
   send(text: string, explicitClientEvent?: ExerciseClientEvent, affect?: Promise<UserAffect | undefined>): Promise<void> { return this.sendTurn(text, explicitClientEvent, undefined, affect); }
   /** Sends a recorded clip; the server transcribes it and the transcript becomes the user message. */

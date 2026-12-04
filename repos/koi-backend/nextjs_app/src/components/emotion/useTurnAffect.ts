@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { analyzeEmotion, emotionLabBase, type LabInput } from '@/lib/emotion-lab/client';
+import { analyzeEmotion, emotionLabBase, warmEmotion, type LabInput } from '@/lib/emotion-lab/client';
 import { startRecording, type ClipKind, type Recording } from '@/lib/emotion-lab/recorder';
 import { runAnalysis, type EmotionViewState } from '@/lib/emotion/turnAnalysis';
 import { TEXT_WAIT_MS, VOICE_WAIT_MS, affectFromResult, asStale, withinMs, type AffectSignal, type UserAffect } from '@/lib/emotion/userAffect';
@@ -18,13 +18,15 @@ export interface TurnAffectOptions {
   base?: string | null;
   record?: (kind: ClipKind) => Promise<Recording>;
   analyze?: typeof analyzeEmotion;
+  /** Injectable koi-emotion warm-up ping (tests). */
+  warm?: (base: string) => Promise<unknown>;
 }
 
 /**
  * Emotion in the background of the conversation (batch 5, item 2a). One client, one recorder, one result state.
- *  - Text turn: the typed text goes to the text models only (no video). The chat request waits at most 1 s.
+ *  - Text turn: the typed text goes to the text models only (no video). The chat request waits at most 2 s (TEXT_WAIT_MS).
  *  - Voice turn: ONE audio+video recording spanning exactly the mic-on period (camera mode + camera and voice consent),
- *    or the mic clip alone (voice consent, no camera). The chat request waits at most 1.5 s.
+ *    or the mic clip alone (voice consent, no camera). The chat request waits at most 1.5 s from mic-off.
  *  - A result that misses its window still updates the chip and is re-sent once, marked stale, with the next turn.
  * The chat turn itself is never blocked longer than that and never fails because of emotion analysis.
  */
@@ -34,6 +36,15 @@ export function useTurnAffect(opts: TurnAffectOptions) {
   const record = opts.record ?? startRecording, analyze = opts.analyze;
   const enabled = !!base && !!getToken && !!consent && !crisis;
   const cameraAnalysis = enabled && cameraOn && !!consent?.camera && !!consent?.voice;
+  const warm = opts.warm ?? warmEmotion;
+  const warmed = useRef(false);
+  // One koi-emotion /health ping per chat-page open, only once analysis is actually enabled (consent given, signed in,
+  // no crisis), so a cold container is starting before the first turn. No polling, no retry (batch 7, A2).
+  useEffect(() => {
+    if (!enabled || !base || warmed.current) return;
+    warmed.current = true;
+    void warm(base);
+  }, [enabled, base, warm]);
   const [view, setView] = useState<EmotionViewState>({ kind: 'idle' });
   const [signals, setSignals] = useState<AffectSignal[]>([]);
   const last = useRef<UserAffect | undefined>(undefined);

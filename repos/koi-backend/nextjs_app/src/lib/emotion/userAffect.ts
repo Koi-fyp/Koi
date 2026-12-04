@@ -13,7 +13,7 @@ export interface UserAffect { signals: AffectSignal[]; agree: boolean | null; tu
 
 export const UNCERTAIN = 'uncertain';
 export const MIN_CONFIDENCE = 0.5;
-export const TEXT_WAIT_MS = 1000;
+export const TEXT_WAIT_MS = 2000;   // batch 7: warm koi-emotion answers in ~1.4 s from the hosted web
 export const VOICE_WAIT_MS = 1500;
 export const MAX_AFFECT_BYTES = 1024;
 
@@ -66,11 +66,14 @@ export function isValidAffect(value: unknown): value is UserAffect {
   return utf8Bytes(JSON.stringify(v)) <= MAX_AFFECT_BYTES;
 }
 
-/** Resolves with the promise's value, or undefined after `ms`. Never rejects, never blocks longer. */
+/** Resolves with the promise's value, or undefined after `ms`. Never rejects, never blocks longer.
+ *  The timer functions are called as plain functions, never as `timers.set(...)`: a browser's setTimeout throws
+ *  "Illegal invocation" when its `this` is not the window, which made every text turn skip the wait (batch 7, A1). */
 export function withinMs<T>(promise: Promise<T>, ms: number, timers: { set: typeof setTimeout; clear: typeof clearTimeout } = { set: setTimeout, clear: clearTimeout }): Promise<T | undefined> {
+  const { set, clear } = timers;
   return new Promise(resolve => {
-    const t = timers.set(() => resolve(undefined), ms);
-    promise.then(v => { timers.clear(t); resolve(v); }, () => { timers.clear(t); resolve(undefined); });
+    const t = set(() => resolve(undefined), ms);
+    promise.then(v => { clear(t); resolve(v); }, () => { clear(t); resolve(undefined); });
   });
 }
 

@@ -49,14 +49,14 @@ describe('affectFromResult', () => {
     const p = withinMs(never, 1000); jest.advanceTimersByTime(1000);
     await expect(p).resolves.toBeUndefined();
     jest.useRealTimers();
-    expect([TEXT_WAIT_MS, VOICE_WAIT_MS]).toEqual([1000, 1500]);
+    expect([TEXT_WAIT_MS, VOICE_WAIT_MS]).toEqual([2000, 1500]);
   });
 });
 
 describe('useTurnAffect', () => {
   const opts = (o: Partial<Parameters<typeof useTurnAffect>[0]> = {}) => ({ cameraOn: false, consent: consent(false, false), crisis: false, getToken: async () => 't', base: 'https://e.example', ...o });
 
-  it('text turn: text models only, fresh result within 1 s', async () => {
+  it('text turn: text models only, fresh result within TEXT_WAIT_MS', async () => {
     const analyze = jest.fn(async () => result({ text: text('sadness', 0.8) }));
     const { result: h } = renderHook(() => useTurnAffect(opts({ analyze })));
     let affect: UserAffect | undefined;
@@ -66,7 +66,7 @@ describe('useTurnAffect', () => {
     expect(h.current.signals.map(s => s.label)).toEqual(['sadness']);
   });
 
-  it('a late result: the turn goes with the previous result marked stale, after at most 1 s', async () => {
+  it('a late result: the turn goes with the previous result marked stale, after at most TEXT_WAIT_MS', async () => {
     let calls = 0;
     const analyze = jest.fn(() => { calls += 1; return calls === 1 ? Promise.resolve(result({ text: text('joy', 0.9) })) : new Promise<LabResult>(() => undefined); });
     const { result: h } = renderHook(() => useTurnAffect(opts({ analyze: analyze as any })));
