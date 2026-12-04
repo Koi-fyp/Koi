@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAvatarPreference } from '@/hooks/useAvatarPreference';
 import { modeUsesCamera, modeUsesMic, useInputMode } from '@/contexts/InputModeContext';
 import MicButton from '@/components/voice/MicButton';
+import KoiDisclosuresFooter from '@/components/capability/KoiDisclosures';
 import CameraPip from '@/components/camera/CameraPip';
 import ConversationProductControls from '@/components/chat/ConversationProductControls';
 import { useEnvironment } from '@/contexts/EnvironmentContext';
@@ -108,6 +109,7 @@ export default function ChatPage() {
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
         <ChatWakeNotice since={connectingSince ?? healthSince} style={{ padding: '0 16px' }} />
         <MessageList messages={messages} isTyping={isTyping} footer={<FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />} />
+        <KoiDisclosuresFooter />
         <InputBar onSend={(text) => send(text, emotion.affectForText(text))} disabled={isTyping || blocked} inputRef={inputRef}
           extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onStart={emotion.onMicStart} onDiscard={emotion.onMicDiscard}
             onRecorded={(audio) => { void sendVoice(audio, emotion.affectForVoice(audio)); }} /> : undefined} />

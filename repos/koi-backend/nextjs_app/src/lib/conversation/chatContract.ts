@@ -14,6 +14,8 @@ export interface ChatRequest {
   audio?: Blob;
   /** Experimental emotion signals for this turn (batch 5). Optional; an invalid value is dropped, never blocks the turn. */
   user_affect?: UserAffect;
+  /** Batch 10 (2.7): authoritative capture status; the server uses it only for the scripted A03 reply. */
+  device?: { camera: boolean; mic: boolean };
 }
 export interface CompanionState { emotion: KoiEmotion; intensity: number; }
 export type RiskCategory = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
@@ -69,7 +71,7 @@ export function normalizeHistory(history: ReadonlyArray<{ role: string; content:
 export function createChatRequest(
   message: string,
   history: ReadonlyArray<{ role: string; content: string }>,
-  additions: Pick<ChatRequest, 'exercise_state' | 'client_event' | 'policy_event' | 'crisis_path' | 'user_affect'> = {},
+  additions: Pick<ChatRequest, 'exercise_state' | 'client_event' | 'policy_event' | 'crisis_path' | 'user_affect' | 'device'> = {},
   { voice = false }: { voice?: boolean } = {},
 ): ChatRequest {
   // The server accepts text or audio, never both: a voice turn carries an empty message.
@@ -86,8 +88,9 @@ export function createChatRequest(
     || (additions.crisis_path !== undefined && !['reached_out', 'said_but_did_not', 'misunderstanding'].includes(additions.crisis_path))) {
     throw new ChatError('invalid-response', 'The safety-flow selection is invalid.');
   }
-  const { user_affect, ...rest } = additions;
-  return { message: message.trim(), session_history: normalizeHistory(history), ...rest, ...(isValidAffect(user_affect) ? { user_affect } : {}) };
+  const { user_affect, device, ...rest } = additions;
+  const validDevice = device && typeof device.camera === 'boolean' && typeof device.mic === 'boolean' ? { device: { camera: device.camera, mic: device.mic } } : {};
+  return { message: message.trim(), session_history: normalizeHistory(history), ...rest, ...(isValidAffect(user_affect) ? { user_affect } : {}), ...validDevice };
 }
 export function parseChatResponse(raw: unknown): ChatResponse {
   if (!raw || typeof raw !== 'object') throw new ChatError('invalid-response', 'The companion returned an invalid response.');

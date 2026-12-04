@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { DisclosureList } from '@/components/capability/KoiDisclosures';
 import { currentConsent, saveSessionConsent, subscribeConsent, type SessionConsent } from '@/lib/consent/sessionConsent';
 
 export function useSessionConsent(): SessionConsent | null {
@@ -33,6 +34,7 @@ export default function ConsentScreen() {
       style={{ background: '#fff', border: '2.5px solid #000', borderRadius: 16, boxShadow: '4px 4px 0 #000', maxWidth: 560, width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: 20 }}>
       <h2 id="koi-consent-title" style={{ fontWeight: 800, fontSize: '1.25rem', marginBottom: 8 }}>{CONSENT_LINES.title}</h2>
       <p style={{ marginBottom: 12 }}>{CONSENT_LINES.intro}</p>
+      <DisclosureList />
       <ul style={{ listStyle: 'disc', paddingLeft: 20, marginBottom: 12 }}>
         <li>{CONSENT_LINES.aiReplies}</li>
         <li>{CONSENT_LINES.questionnaire}</li>

@@ -1,3 +1,8 @@
+import { reportMic } from '@/lib/capture/captureStatus';
+import copy from '@/lib/chat/capabilityCopy.json';
+/** Batch 10 trusted-event notices (reply design B06/B05); English here, Urdu via the ur dictionary. */
+export const MIC_DENIED_MESSAGE = copy.events.B06.en;
+export const CAPTURE_FAILED_MESSAGE = copy.events.B05.en;
 export type CaptureState = 'idle' | 'requesting' | 'recording' | 'stopping' | 'ready' | 'error' | 'disposed';
 export type MicrophonePermission = 'unknown' | 'prompt' | 'granted' | 'denied' | 'unsupported';
 export interface CaptureInput { deviceId: string; label: string; }
@@ -13,7 +18,7 @@ export class MicrophoneCapture {
  private stream?: MediaStream; private recorder?: MediaRecorder; private chunks: Blob[] = []; private bytes = 0; private startedAt = 0; private timer?: ReturnType<typeof setTimeout>;
  getSnapshot = () => this.snapshot;
  subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
- private publish(update: Partial<CaptureSnapshot>) { if (this.disposed) return; this.snapshot = { ...this.snapshot, ...update }; this.listeners.forEach(listener => listener()); }
+ private publish(update: Partial<CaptureSnapshot>) { if (this.disposed) return; this.snapshot = { ...this.snapshot, ...update }; reportMic(this, this.snapshot.state === 'recording'); this.listeners.forEach(listener => listener()); }
  private hidden = (event: Event) => { if (event.type === 'pagehide' || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) this.cancel(); };
  private disconnected = () => this.fail('The microphone disconnected. The recording was discarded.');
  private release() {
@@ -58,7 +63,7 @@ export class MicrophoneCapture {
     if (event.data.size) this.chunks.push(event.data);
      this.publish({ bytes: this.bytes, durationMs: this.startedAt ? Math.max(0, Date.now() - this.startedAt) : 0 });
    };
-   recorder.onerror = () => this.fail('Audio capture failed. The recording was discarded.');
+   recorder.onerror = () => this.fail(CAPTURE_FAILED_MESSAGE);
    recorder.onstop = () => {
     if (version !== this.version || this.disposed) return;
     const type = recorder.mimeType || mimeType, blob = new Blob(this.chunks, { type }), durationMs = Math.max(0, Date.now() - this.startedAt), bytes = this.bytes, input = this.snapshot.input ? { ...this.snapshot.input, state: 'ended' as const } : null; this.release();
@@ -71,7 +76,7 @@ export class MicrophoneCapture {
    if (version !== this.version || this.disposed) return;
    const name = error instanceof Error ? error.name : '';
    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') this.publish({ permission: 'denied' });
-   this.fail(error instanceof Error && error.message === 'insecure-context' ? 'Microphone access requires localhost or HTTPS.' : name === 'NotAllowedError' || name === 'PermissionDeniedError' ? 'Microphone permission was denied.' : name === 'NotFoundError' ? 'No microphone was found.' : name === 'NotReadableError' ? 'The microphone is busy or could not be opened. Close other apps using it and retry.' : name === 'OverconstrainedError' ? 'The selected microphone is unavailable. Choose another input and retry.' : 'The microphone or recording format is unavailable.');
+   this.fail(error instanceof Error && error.message === 'insecure-context' ? 'Microphone access requires localhost or HTTPS.' : name === 'NotAllowedError' || name === 'PermissionDeniedError' ? MIC_DENIED_MESSAGE : name === 'NotFoundError' ? 'No microphone was found.' : name === 'NotReadableError' ? 'The microphone is busy or could not be opened. Close other apps using it and retry.' : name === 'OverconstrainedError' ? 'The selected microphone is unavailable. Choose another input and retry.' : 'The microphone or recording format is unavailable.');
   }
  }
  stop() { if (this.disposed || this.recorder?.state !== 'recording') return; clearTimeout(this.timer); this.publish({ state: 'stopping', durationMs: this.startedAt ? Math.max(0, Date.now() - this.startedAt) : 0 }); this.recorder.stop(); }

@@ -1,4 +1,6 @@
 import { ChatError, createChatRequest, parseChatResponse, parseRiskResult, type ChatRequest, type ChatResponse, type ChatServerEvent, type CompanionState, type RiskResult } from './chatContract';
+import capabilityCopy from '@/lib/chat/capabilityCopy.json';
+import { deviceStatus } from '@/lib/capture/captureStatus';
 import { SseParser } from './sseParser';
 
 // The published Modal chat Function has a 600 second execution timeout. Modal
@@ -104,7 +106,8 @@ export async function probeChatHealth(apiBase: string | undefined, options: {
     options.signal?.removeEventListener('abort', onAbort);
   }
 }
-export const NO_SPEECH_MESSAGE = "I didn't catch any speech. Try again.";
+/** Batch 10: trusted no-speech event notice (reply design B04). */
+export const NO_SPEECH_MESSAGE = capabilityCopy.events.B04.en;
 const NO_TRANSCRIPT_DETAIL = 'audio transcription returned no transcript';
 async function isNoSpeech(response: Response): Promise<boolean> {
   try {
@@ -137,6 +140,7 @@ export async function postJsonChat(request: ChatRequest, options: {
       policy_event: request.policy_event,
       crisis_path: request.crisis_path,
       user_affect: request.user_affect,
+      device: deviceStatus(!!request.audio),
     }, { voice: !!request.audio }));
     // A voice turn is multipart: the JSON payload plus the recorded clip. The browser sets the boundary header.
     let body: BodyInit = payload;

@@ -1,3 +1,4 @@
+import { reportCamera } from '@/lib/capture/captureStatus';
 export type CameraState = 'off' | 'starting' | 'on' | 'denied' | 'no-device' | 'unsupported' | 'error';
 /** 'cancelled': stop() (or a newer start) won the race against a pending permission prompt. */
 export type CameraStartResult = 'on' | 'denied' | 'no-device' | 'unsupported' | 'error' | 'cancelled';
@@ -30,7 +31,9 @@ export function createCameraSession({ mediaDevices, onChange }: CameraSessionOpt
   let state: CameraState = 'off';
   let stream: MediaStream | null = null;
   let token = 0;
-  const set = (next: CameraState) => { if (next === state) return; state = next; onChange?.(next); };
+  const owner = {};
+  // Batch 10: the tab-wide capture status (chat `device` field, capture indicator) follows every session.
+  const set = (next: CameraState) => { if (next === state) return; state = next; reportCamera(owner, next === 'on'); onChange?.(next); };
   const release = () => {
     const current = stream; stream = null;
     for (const track of current?.getTracks() ?? []) { track.removeEventListener('ended', onEnded); track.stop(); }

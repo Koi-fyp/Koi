@@ -68,7 +68,7 @@ describe('postJsonChat voice transport', () => {
     expect(headers.get('authorization')).toBe('Bearer t');
     const form = init!.body as FormData;
     expect(form).toBeInstanceOf(FormData);
-    expect(JSON.parse(form.get('payload') as string)).toEqual({ message: '', session_history: [{ role: 'user', content: 'hi' }] });
+    expect(JSON.parse(form.get('payload') as string)).toEqual({ message: '', session_history: [{ role: 'user', content: 'hi' }], device: { camera: false, mic: true } });
     const file = form.get('audio') as File;
     expect(file.name).toBe('voice.webm');
     expect(file.size).toBe(4);
@@ -83,6 +83,6 @@ describe('postJsonChat voice transport', () => {
     });
     const init = fetchImpl.mock.calls[0][1]!;
     expect(new Headers(init.headers).get('content-type')).toBe('application/json');
-    expect(JSON.parse(init.body as string)).toEqual({ message: 'hello', session_history: [] });
+    expect(JSON.parse(init.body as string)).toEqual({ message: 'hello', session_history: [], device: { camera: false, mic: false } });
   });
 });

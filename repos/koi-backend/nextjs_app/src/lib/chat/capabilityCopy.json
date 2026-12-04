@@ -1,0 +1,37 @@
+{
+ "source": "KOI_Reply_Templates.json + KOI_Exhibit_Reply_Design.md (reports/reply_designs), built by tools/build_capability_replies.py; Urdu and Roman Urdu need native review (NATIVE_REVIEW.md)",
+ "events": {
+  "B04": {
+   "en": "No words came through. You can try again or type your message.",
+   "ur": "کوئی الفاظ نہیں آئے۔ آپ دوبارہ بول سکتے ہیں یا پیغام لکھ سکتے ہیں۔",
+   "roman": "Koi alfaaz nahi aaye. Aap dobara bol sakte hain ya message likh sakte hain."
+  },
+  "B05": {
+   "en": "Some words may have been missed. Want to try again or type what you meant?",
+   "ur": "شاید کچھ الفاظ رہ گئے ہیں۔ دوبارہ بولیں گے یا اپنی بات لکھنا چاہیں گے؟",
+   "roman": "Shayad kuch alfaaz reh gaye hain. Dobara bolenge ya apni baat likhna chahenge?"
+  },
+  "B06": {
+   "en": "Microphone access is off. You can turn it on in settings or keep chatting by text.",
+   "ur": "مائک کی اجازت بند ہے۔ آپ سیٹنگز میں اجازت دے سکتے ہیں یا لکھ کر بات جاری رکھ سکتے ہیں۔",
+   "roman": "Mic ki ijazat band hai. Aap settings mein ijazat de sakte hain ya likh kar baat jaari rakh sakte hain."
+  }
+ },
+ "disclosures": [
+  {
+   "en": "KOI is an AI companion for conversation.",
+   "ur": "KOI بات چیت کے لیے ایک اے آئی ہے۔",
+   "roman": "KOI baat cheet ke liye ek AI hai."
+  },
+  {
+   "en": "KOI makes rough guesses from English text or voice. It uses facial expressions only on voice turns with the camera on.",
+   "ur": "KOI انگریزی متن یا آواز سے اندازہ لگا سکتا ہے۔ یہ چہرے کے تاثر کو صرف تب استعمال کرتا ہے جب وائس پیغام کے وقت کیمرا آن ہو۔",
+   "roman": "KOI English text ya awaz se andaaza laga sakta hai. Yeh chehre ka taassur sirf tab use karta hai jab voice message ke waqt camera on ho."
+  },
+  {
+   "en": "KOI doesn’t store clips. When it uses the online reply service, detected labels go with your message.",
+   "ur": "KOI کلپس محفوظ نہیں کرتا۔ آن لائن جواب کی سروس استعمال ہو تو بننے والے لیبل آپ کے پیغام کے ساتھ جاتے ہیں۔",
+   "roman": "KOI clips save nahi karta. Online reply service use ho to banne wale labels aap ke message ke saath jaate hain."
+  }
+ ]
+}

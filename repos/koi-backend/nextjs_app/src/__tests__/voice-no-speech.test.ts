@@ -4,7 +4,7 @@ import { ChatError, type ChatServerEvent } from '@/lib/conversation/chatContract
 import { ConversationSession } from '@/lib/conversation/ConversationSession';
 
 /** Batch 8, B1: a voice clip with no speech gets chat_core.py:477's 422 "audio transcription returned no transcript".
- *  The page now says "I didn't catch any speech. Try again." instead of "companion is unavailable (422)". */
+ *  The page now says "No words came through. You can try again or type your message." instead of "companion is unavailable (422)". */
 const API = 'https://koi.example.test';
 const json422 = (detail: unknown) => new Response(JSON.stringify({ detail }), { status: 422, headers: { 'content-type': 'application/json' } });
 const audio = () => new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'audio/webm' });
@@ -22,7 +22,7 @@ describe('voice turn with no speech', () => {
   it('maps the no-transcript 422 to the friendly message', async () => {
     const e = await errorOf(postJsonChat({ message: '', session_history: [], audio: audio() }, opts(async () => json422('audio transcription returned no transcript'))));
     expect(e).toBeInstanceOf(ChatError);
-    expect(e.message).toBe("I didn't catch any speech. Try again.");
+    expect(e.message).toBe("No words came through. You can try again or type your message.");
     expect(e.message).toBe(NO_SPEECH_MESSAGE);
     expect(e.status).toBe(422);
   });
@@ -57,7 +57,7 @@ describe('voice turn with no speech', () => {
     session.activate();
     await session.sendVoice(audio());
     const snap = session.getSnapshot();
-    expect(snap.error).toBe("I didn't catch any speech. Try again.");
+    expect(snap.error).toBe("No words came through. You can try again or type your message.");
     expect(snap.pending).toBe(false);
     expect(snap.messages.find(m => m.sender === 'user')).toMatchObject({ input: 'voice', status: 'failed', content: '' });
     await session.send('hello again');                   // the page is still usable: the next turn goes through
