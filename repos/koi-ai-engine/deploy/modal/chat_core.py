@@ -633,19 +633,15 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
 
         # Batch 10 (5.4): crisis triage, default OFF (KOI_CRISIS_TRIAGE). Only an ordinary English text turn that
         # koi-crisis scored HIGH can be relaxed; the model runs BESIDE the reply, never before it.
+        plain_chat = _token_in_plain_chat(req.exercise_state, os.environ.get("KOI_DIRECTOR_SECRET") if exercises else None)
         def triage_block():
-            if exercise_turn or req.client_event or req.policy_event or req.crisis_path:
+            # A plain-chat director token is NOT an exercise turn (production echoes one on every turn after the first).
+            if req.client_event or req.policy_event or req.crisis_path:
                 return "exercise, client or policy turn"
             if any(e.get("type") not in ("state", "handoff") for e in director_events):
                 return "director output"
-            if req.exercise_state:
-                try:
-                    import state_token
-                    st = state_token.verify(req.exercise_state, os.environ.get("KOI_DIRECTOR_SECRET"))
-                except Exception:
-                    return "state token unreadable"
-                if st.get("ex") or (st.get("policy") or {}).get("mode") == "crisis":
-                    return "exercise or crisis mode active"
+            if not plain_chat:
+                return "exercise, offer or crisis mode active (or token unverifiable)"
             return None
 
         def start_triage(current_risk):
@@ -674,7 +670,6 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
         director_output = any(e.get("type") in ("sentence", "ui_action", "companion_state")
                               or (e.get("type") == "handoff" and e.get("to") != "companion")
                               for e in director_events)
-        plain_chat = _token_in_plain_chat(req.exercise_state, os.environ.get("KOI_DIRECTOR_SECRET") if exercises else None)
         if (capability and plain_chat and not cannot_start and not director_output
                 and not req.client_event and not req.policy_event and not req.crisis_path):
             history = [{"role": h.role, "content": h.content} for h in req.session_history]

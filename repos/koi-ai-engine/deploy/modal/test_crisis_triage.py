@@ -391,3 +391,22 @@ async def test_risky_turn_older_than_the_model_window_still_blocks_relax(monkeyp
         history += [{"role": "user", "content": text}, {"role": "assistant", "content": "..."}]
     events = await chat(ask_returning("benign_confident", calls=calls), history=history)
     assert calls == [] and "handoff" in names(events)
+
+
+@pytest.mark.asyncio
+async def test_plain_chat_director_token_does_not_block_triage(monkeypatch):
+    """Production echoes a plain-chat director token on every turn after the first: triage must still run then."""
+    import sys, time
+    from pathlib import Path
+    policy = str(Path(__file__).resolve().parents[2] / "koi_policy")
+    if policy not in sys.path:
+        sys.path.insert(0, policy)
+    import director
+    import chat_core
+    secret = "s" * 32
+    events = director.handle_turn({"text": "hi", "client_event": "none", "tier": "LOW", "now": time.time(), "token": None,
+                                   "policy_event": None, "crisis_path": None}, None, secret=secret,
+                                  phrase_fn=lambda d: (None, iter(("p",))))
+    token = next(e["token"] for e in events if e["type"] == "state")
+    assert chat_core._token_in_plain_chat(token, secret)
+    assert not chat_core._token_in_plain_chat(token, None)
