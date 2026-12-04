@@ -248,6 +248,46 @@ def test_scripted_turn_with_the_production_director_on(env, monkeypatch):
     assert "handoff" not in _names(events) and "state" in _names(events)   # director token still delivered
 
 
+def _director_token(**changes):
+    import sys, time
+    from pathlib import Path
+    policy = str(Path(__file__).resolve().parents[2] / "koi_policy")
+    if policy not in sys.path:
+        sys.path.insert(0, policy)
+    import director
+    turn = {"text": "hi", "client_event": "none", "tier": "LOW", "now": time.time(), "token": None,
+            "policy_event": None, "crisis_path": None, **changes}
+    events = director.handle_turn(turn, None, secret="s" * 32, phrase_fn=lambda d: (None, iter(("p",))))
+    return next(e["token"] for e in events if e["type"] == "state")
+
+
+def test_second_turn_with_a_plain_chat_token_is_still_scripted(env, monkeypatch):
+    """Live batch 10 s8: after turn 1 the web echoes the director token; that alone must not block scripting."""
+    monkeypatch.setenv("KOI_EXERCISES", "1")
+    monkeypatch.setenv("KOI_DIRECTOR_SECRET", "s" * 32)
+    token = _director_token()
+    _, events, engine = run_turn(Fetch(body=provider_body("gemini")), {"message": "Is this therapy?", "exercise_state": token,
+                                 "session_history": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "Hello!"}]})
+    done = done_of(events)
+    assert done["scripted_id"] == "C04" and engine.calls == 0
+
+
+def test_token_gate_blocks_exercise_offer_and_unverifiable_tokens():
+    import sys, time
+    secret = "s" * 32
+    plain = _director_token()
+    assert chat_core._token_in_plain_chat(None, None) and chat_core._token_in_plain_chat(plain, secret)
+    assert not chat_core._token_in_plain_chat(plain, None)            # exercises off: a token is never trusted
+    assert not chat_core._token_in_plain_chat(plain, "t" * 32)        # bad signature
+    assert not chat_core._token_in_plain_chat("garbage", secret)
+    import director
+    started = director.handle_turn({"text": "", "client_event": "start_breathing", "tier": "LOW", "now": time.time(),
+                                    "token": plain, "policy_event": None, "crisis_path": None}, plain, secret=secret,
+                                   phrase_fn=lambda d: (None, iter(("p",))))
+    exercise = next(e["token"] for e in started if e["type"] == "state")
+    assert not chat_core._token_in_plain_chat(exercise, secret)
+
+
 def test_director_crisis_handoff_still_blocks_scripting(env, monkeypatch):
     monkeypatch.setenv("KOI_EXERCISES", "1")
     monkeypatch.setenv("KOI_DIRECTOR_SECRET", "s" * 32)
