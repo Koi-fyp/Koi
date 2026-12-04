@@ -302,6 +302,23 @@ async def _parse_chat_request(request: Request) -> ParsedChat:
     return ParsedChat(parsed, media["audio"], media["video"])
 
 
+def _token_in_plain_chat(token: str | None, secret: str | None) -> bool:
+    """True when there is no director token, or a VERIFIED token in plain chat (no exercise, no pending offer, no
+    go-to, policy mode "chat"). Production (KOI_EXERCISES=1) gives every session a token after its first turn, so
+    "a token is present" must not mean "an exercise is running". Unverifiable token = False (conservative)."""
+    if not token:
+        return True
+    if not secret:
+        return False
+    try:
+        import state_token
+        st = state_token.verify(token, secret)
+    except Exception:
+        return False
+    policy = st.get("policy") or {}
+    return not st.get("ex") and not st.get("go_to") and policy.get("mode") == "chat" and not policy.get("pending_offer")
+
+
 def _setting(settings: Any, name: str, default: Any = None) -> Any:
     return settings.get(name, default) if isinstance(settings, dict) else getattr(settings, name, default)
 
@@ -580,7 +597,8 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
         director_output = any(e.get("type") in ("sentence", "ui_action", "companion_state")
                               or (e.get("type") == "handoff" and e.get("to") != "companion")
                               for e in director_events)
-        if (capability and not exercise_turn and not cannot_start and not director_output
+        plain_chat = _token_in_plain_chat(req.exercise_state, os.environ.get("KOI_DIRECTOR_SECRET") if exercises else None)
+        if (capability and plain_chat and not cannot_start and not director_output
                 and not req.client_event and not req.policy_event and not req.crisis_path):
             history = [{"role": h.role, "content": h.content} for h in req.session_history]
             transcript_ok = bool(parsed.audio is not None and isinstance(risk, dict) and risk.get("transcript"))
