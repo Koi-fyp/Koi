@@ -13,6 +13,15 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const { askHidden, readPublicName, signIn } = require('./deploy/hidden_prompt.cjs');
+// Final batch 3.1: KOI_E2E_OUT=<file> also appends every result line to that file (run_care_e2e.bat). The password
+// prompts are written straight to the terminal (askHidden uses stdout.write) and never reach the file; input is hidden.
+if (process.env.KOI_E2E_OUT) {
+  const out = fs.createWriteStream(process.env.KOI_E2E_OUT, { flags: 'a' });
+  const log = console.log.bind(console);
+  console.log = (...a) => { log(...a); out.write(a.map(String).join(' ') + '\n'); };
+}
+// Which checks need the AI service; every other step is a non-AI platform check (sign-in, publish flow, Firestore).
+const kind = name => (/^(AI draft|evaluation)/.test(name) ? '[AI]    ' : '[non-AI]');
 
 const BASE = (process.env.KOI_WEB_URL || '').replace(/\/+$/, '');
 const ENV_FILE = process.env.KOI_ENV_FILE || 'E:\\Koi\\web-final\\repos\\koi-backend\\nextjs_app\\.env.local';
@@ -46,10 +55,10 @@ async function step(name, fn) {
   try {
     const { status, state, ok = status >= 200 && status < 300 } = await fn();
     rows.push({ name, ms: Date.now() - s, status, state, ok });
-    console.log(`${ok ? 'OK  ' : 'FAIL'} ${sec(Date.now() - s)}s  ${name.padEnd(34)} HTTP ${status ?? '-'}  ${state ?? ''}`);
+    console.log(`${ok ? 'OK  ' : 'FAIL'} ${kind(name)} ${sec(Date.now() - s)}s  ${name.padEnd(34)} HTTP ${status ?? '-'}  ${state ?? ''}`);
     if (!ok) throw new Error(`stopped at: ${name}`);
   } catch (e) {
-    if (!rows.find(r => r.name === name)) { rows.push({ name, ms: Date.now() - s, ok: false, state: e.message }); console.log(`FAIL ${sec(Date.now() - s)}s  ${name.padEnd(34)} ${e.message}`); }
+    if (!rows.find(r => r.name === name)) { rows.push({ name, ms: Date.now() - s, ok: false, state: e.message }); console.log(`FAIL ${kind(name)} ${sec(Date.now() - s)}s  ${name.padEnd(34)} ${e.message}`); }
     throw e;
   }
 }
