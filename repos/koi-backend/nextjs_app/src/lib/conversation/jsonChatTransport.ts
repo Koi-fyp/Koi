@@ -104,6 +104,17 @@ export async function probeChatHealth(apiBase: string | undefined, options: {
     options.signal?.removeEventListener('abort', onAbort);
   }
 }
+export const NO_SPEECH_MESSAGE = "I didn't catch any speech. Try again.";
+const NO_TRANSCRIPT_DETAIL = 'audio transcription returned no transcript';
+async function isNoSpeech(response: Response): Promise<boolean> {
+  try {
+    if (!(response.headers.get('content-type') ?? '').toLowerCase().includes('json')) return false;
+    const text = await response.text();
+    if (text.length > 4096) return false;
+    const body = JSON.parse(text) as { detail?: unknown; error?: { message?: unknown } };
+    return body?.detail === NO_TRANSCRIPT_DETAIL || body?.error?.message === NO_TRANSCRIPT_DETAIL;
+  } catch { return false; }
+}
 function audioFileName(type: string): string {
   return type.includes('ogg') ? 'voice.ogg' : type.includes('mp4') ? 'voice.m4a' : 'voice.webm';
 }
@@ -142,6 +153,9 @@ export async function postJsonChat(request: ChatRequest, options: {
     abort.signal.throwIfAborted();
     if (response.status >= 300 && response.status < 400) throw new ChatError('redirect', 'The chat service returned an unsupported redirect.', response.status);
     if (!response.ok) {
+      // Batch 8: a voice clip with no speech is a 422 whose detail is one fixed server string (chat_core.py:477).
+      // Only that exact constant is compared; the body itself is never surfaced or logged.
+      if (response.status === 422 && request.audio && await isNoSpeech(response)) throw new ChatError('http', NO_SPEECH_MESSAGE, 422);
       // Never surface/log an arbitrary backend body, which may contain sensitive generation output.
       throw new ChatError(response.status === 401 || response.status === 403 ? 'authentication' : 'http',
         response.status === 401 || response.status === 403 ? 'Your session needs authentication. Please sign in again.' : `The self-hosted companion is unavailable (${response.status}).`, response.status);
