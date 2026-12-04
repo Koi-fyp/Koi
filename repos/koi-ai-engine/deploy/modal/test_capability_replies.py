@@ -236,6 +236,27 @@ def test_scripted_turn_streams_without_any_model_call(env, provider):
     assert done["full_text"] == T["C02"]["en"]["base"] and done["risk"]["risk_category"] == "LOW"
 
 
+def test_scripted_turn_with_the_production_director_on(env, monkeypatch):
+    """Production runs KOI_EXERCISES=1: the director's plain-turn handoff->companion CONTINUE must not block scripting
+    (live batch 10 s8 found scripted_id null on every capability turn because of it)."""
+    monkeypatch.setenv("KOI_EXERCISES", "1")
+    monkeypatch.setenv("KOI_DIRECTOR_SECRET", "s" * 32)
+    fetch = Fetch(body=provider_body("gemini"))
+    _, events, engine = run_turn(fetch, {"message": "Are you human?"})
+    done = done_of(events)
+    assert done["reply_backend"] == "scripted" and done["scripted_id"] == "C02" and engine.calls == 0
+    assert "handoff" not in _names(events) and "state" in _names(events)   # director token still delivered
+
+
+def test_director_crisis_handoff_still_blocks_scripting(env, monkeypatch):
+    monkeypatch.setenv("KOI_EXERCISES", "1")
+    monkeypatch.setenv("KOI_DIRECTOR_SECRET", "s" * 32)
+    _, events, _ = run_turn(Fetch(body=provider_body("gemini")), {"message": "Are you human?"},
+                            risk={"status": "ok", "risk_category": "HIGH", "crisis_score": 0.99, "is_new": True})
+    done = done_of(events)
+    assert done.get("scripted_id") is None and done["handoff"]["to"] == "crisis"
+
+
 def test_camera_off_copy_from_device():
     _, events, _ = run_turn(Fetch(), {"message": "Is the camera on?", "device": {"camera": False, "mic": False}})
     assert done_of(events)["full_text"] == DATA["a03_camera_off"]["en"]
