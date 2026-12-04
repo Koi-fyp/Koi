@@ -19,7 +19,12 @@ rem   KOI_ENV_FILE         local env file with the NEXT_PUBLIC_* values (default
 rem   KOI_MODAL            Modal CLI                                  (default koivenv python -m modal)
 rem Modal secrets that must already exist (create once, see E:\Koi\reports\batch2.md):
 rem   firebase-service-account (SERVICE_ACCOUNT_JSON), koi-web (KOI_PLATFORM_CURSOR_SIGNING_KEY),
-rem   koi-agentrouter (AGENTROUTER_API_KEY)
+rem   koi-care-llm (KOI_CARE_GEMINI_KEY, KOI_CARE_GEMINI_KEY_2, KOI_CARE_GROQ_KEY; hosted care AI, final batch)
+rem   KOI2_PROVIDER_CHAIN  optional  hosted care-AI order for koi-ai: gemini,groq (default) or groq,gemini. If unset, the
+rem                        order last chosen with use_chain.bat (.private\care_ai_chain_current.txt) is kept.
+rem   go_live.bat dry      DRY RUN: preflight + print the deploy plan (care-AI chain, worker ON); deploys nothing.
+rem Final batch: koi-ai is always deployed with its Modal evaluation worker ON (KOI_AI_MODAL_WORKER=1) and the hosted
+rem provider chain, and koi-web points at Modal koi-ai, so a go_live never undoes hosted care AI.
 rem ===========================================================================================================
 setlocal EnableExtensions
 rem modal output is redirected to a log; without UTF-8 the Python CLI crashes on build output such as Next's "\u25b2" (cp1252).
@@ -33,6 +38,13 @@ if not defined KOI_SA_FILE set "KOI_SA_FILE=E:\Koi\private\koi-service-account.j
 if not defined KOI_CURSOR_KEY_FILE set "KOI_CURSOR_KEY_FILE=E:\Koi\private\cursor_key.txt"
 if not defined KOI_ENV_FILE set "KOI_ENV_FILE=E:\Koi\web-final\repos\koi-backend\nextjs_app\.env.local"
 if not defined KOI_MODAL set "KOI_MODAL=E:\Setups\anaconda\envs\koivenv\python.exe -m modal"
+if not defined KOI2_PROVIDER_CHAIN if exist "%REL%\.private\care_ai_chain_current.txt" set /p KOI2_PROVIDER_CHAIN=<"%REL%\.private\care_ai_chain_current.txt"
+if not defined KOI2_PROVIDER_CHAIN set "KOI2_PROVIDER_CHAIN=gemini,groq"
+set "CHAIN_OK="
+for %%C in ("gemini,groq" "groq,gemini" "gemini" "groq") do if /i "%KOI2_PROVIDER_CHAIN%"==%%C set "CHAIN_OK=1"
+if not defined CHAIN_OK (echo KOI2_PROVIDER_CHAIN must be gemini,groq or groq,gemini ^(or one of them^) & goto :fail)
+set "DRYRUN="
+if /i "%~1"=="dry" set "DRYRUN=1"
 
 echo [0] preflight
 for %%V in (FIRESTORE_EMULATOR_HOST FIREBASE_AUTH_EMULATOR_HOST NEXT_PUBLIC_KOI_PLATFORM_AUTH_EMULATOR_URL KOI2_ALLOW_LIVE_PROJECT KOI2_ENV_ACK) do if defined %%V (echo %%V is set in this window. Use a clean cmd window. & goto :fail)
@@ -49,7 +61,8 @@ where firebase >nul 2>&1 || (echo firebase CLI not found & goto :fail)
 where java >nul 2>&1 || (echo java not found ^(needed by the Firestore emulator^) & goto :fail)
 %KOI_MODAL% --version >nul 2>&1 || (echo Modal CLI not usable: %KOI_MODAL% & goto :fail)
 %KOI_MODAL% secret list > "%TEMP%\koi_modal_secrets.txt" 2>&1 || (echo modal secret list failed ^(run: %KOI_MODAL% setup^) & goto :fail)
-for %%S in (firebase-service-account koi-web koi-agentrouter) do findstr /C:"%%S" "%TEMP%\koi_modal_secrets.txt" >nul || (echo Modal secret %%S is missing & goto :fail)
+for %%S in (firebase-service-account koi-web koi-care-llm) do findstr /C:"%%S" "%TEMP%\koi_modal_secrets.txt" >nul || (echo Modal secret %%S is missing & goto :fail)
+if defined DRYRUN goto :dryrun
 if not exist "%APP%\node_modules" (pushd "%APP%" & call npm ci --no-audit --no-fund || (popd & goto :fail) & popd)
 
 for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "STAMP=%%T"
@@ -114,6 +127,8 @@ echo [7] deploy koi-ai (API + continuous worker on the live project)
 cd /d "%AIREPO%"
 setlocal
 set "KOI_WEB_ORIGIN=%WEB_URL%"
+set "KOI_AI_MODAL_WORKER=1"
+echo     care AI: hosted chain %KOI2_PROVIDER_CHAIN%, Modal evaluation worker ON
 echo     deploying (modal output is saved, then shown when it finishes)
 %KOI_MODAL% deploy deploy\modal\koi_ai_app.py > "%RUN%\deploy_ai.log" 2>&1
 set "DEPLOY_RC=%ERRORLEVEL%"
@@ -142,7 +157,23 @@ echo GO-LIVE COMPLETE  %STAMP%
 echo   web      %WEB_URL%        (emotion lab: %WEB_URL%/emotion-lab)
 echo   ai       %AI_URL%
 echo   emotion  %EMO_URL%
+echo   care AI hosted: chain %KOI2_PROVIDER_CHAIN%, Modal worker ON, koi-web drafts via koi-ai
 echo   Rules evidence expires 24 h after step 1: re-run this script before then.
+> "%REL%\.private\care_ai_mode_current.txt" echo hosted
+> "%REL%\.private\care_ai_chain_current.txt" echo %KOI2_PROVIDER_CHAIN%
+> "%REL%\.private\care_ai_base_current.txt" echo %AI_URL%
+endlocal
+exit /b 0
+
+:dryrun
+echo.
+echo DRY RUN: nothing deployed, no audit run. Plan:
+echo   [1-4] rules audit + emulator rules test + evidence (24 h) + config check
+echo   [5]   public build env from %KOI_ENV_FILE% (names only)
+echo   [6]   koi-web     %WEB_URL%   KOI_AI_BASE=%AI_URL%
+echo   [7]   koi-ai      %AI_URL%   KOI2_PROVIDER=chain  KOI2_PROVIDER_CHAIN=%KOI2_PROVIDER_CHAIN%  KOI_AI_MODAL_WORKER=1
+echo   [8]   koi-emotion %EMO_URL%
+echo DRY RUN OK
 endlocal
 exit /b 0
 
