@@ -652,7 +652,10 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
 
         # Batch 10 (2.5): scripted capability reply, decided AFTER the risk evaluation, only on ordinary chat turns.
         scripted = None
-        director_output = any(e.get("type") in ("sentence", "ui_action", "companion_state", "handoff")
+        # The director's ordinary {"type": "handoff", "to": "companion", "reason": "CONTINUE"} (every plain turn with
+        # KOI_EXERCISES=1, i.e. production) is NOT director output; any other handoff (crisis) is.
+        director_output = any(e.get("type") in ("sentence", "ui_action", "companion_state")
+                              or (e.get("type") == "handoff" and e.get("to") != "companion")
                               for e in director_events)
         if (capability and not exercise_turn and not cannot_start and not director_output
                 and not req.client_event and not req.policy_event and not req.crisis_path):
