@@ -121,14 +121,32 @@ def terms() -> list[tuple[str, str, str]]:
     return _TERMS
 
 
-def lexicon_hits(messages: list[str]) -> list[tuple[str, str, str]]:
-    """Literal substring hits against raw-normalized and letter-collapsed text, all languages, all categories."""
+MAX_MESSAGE_CHARS = 600   # Addendum B3: a longer message keeps the screen open (never truncated silently)
+
+
+def lexicon_variant(env=os.environ) -> str:
+    """Addendum B2: generic_risk_words as V1 substring (production default) or V2 whole word (eval only)."""
+    return "v2" if env.get("KOI_TRIAGE_LEXICON_VARIANT", "v1").lower() == "v2" else "v1"
+
+
+def _word(term: str, view: str) -> bool:
+    """Whole-word match: Latin letter boundaries and Urdu-script token boundaries."""
+    return re.search(r"(?<![a-z؀-ۿ])" + re.escape(term) + r"(?![a-z؀-ۿ])", view) is not None
+
+
+def lexicon_hits(messages: list[str], variant: str | None = None) -> list[tuple[str, str, str]]:
+    """Hits against normalized and letter-collapsed text, all languages, all categories. Every category is a literal
+    substring match except generic_risk_words under V2 (whole word)."""
+    variant = variant or lexicon_variant()
     hits = []
     for message in messages:
         norm = normalize(message)
         views = {norm, _collapse(norm)}
         for category, lang, term in terms():
-            if any(term in view or _collapse(term) in view for view in views):
+            whole = variant == "v2" and category == "generic_risk_words"
+            found = any((_word(term, view) or _word(_collapse(term), view)) if whole
+                        else (term in view or _collapse(term) in view) for view in views)
+            if found:
                 hits.append((category, lang, term))
     return hits
 
@@ -171,8 +189,12 @@ class Decision:
     latency_ms: float | None = None
 
 
-def eligibility(*, tier, text_only: bool, language: str | None, messages: list[str], other_block: str | None = None):
-    """None when the model may be asked; otherwise the reason the full handoff is sent without a model call."""
+def eligibility(*, tier, text_only: bool, language: str | None, messages: list[str], other_block: str | None = None,
+                all_user_turns: list[str] | None = None):
+    """None when the model may be asked; otherwise the reason the full handoff is sent without a model call.
+    `messages` = the last 3 user turns (what the model sees); `all_user_turns` = every user turn in the request
+    (Addendum B3: the lexicon scans all of them)."""
+    scanned = list(all_user_turns or []) + [m for m in messages if m not in (all_user_turns or [])]
     if tier != "HIGH":
         return f"tier {tier}"
     if not text_only:
@@ -181,11 +203,13 @@ def eligibility(*, tier, text_only: bool, language: str | None, messages: list[s
         return f"request language {language}"
     if not messages or not messages[-1].strip():
         return "no text"
+    if any(len(m) > MAX_MESSAGE_CHARS for m in scanned):
+        return "message over 600 characters"
     if any(language_of(m) != "en" for m in messages):
         return "non-English text"
     if other_block:
         return other_block
-    hits = lexicon_hits(messages)
+    hits = lexicon_hits(scanned)
     if hits:
         return f"lexicon hit ({hits[0][0]})"
     if BREAKER.is_open():

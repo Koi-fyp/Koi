@@ -637,9 +637,11 @@ def build_app(engine: Any, tokenizer: Any, verify_token: Any, sampling_factory: 
             tier = current_risk.get("risk_category")
             if tier not in CRISIS_TIERS:
                 return None
-            recent = [h.content for h in req.session_history if h.role == "user"][-2:] + [effective_message]
+            user_turns = [h.content for h in req.session_history if h.role == "user"] + [effective_message]
+            recent = user_turns[-3:]   # the model sees the last 3; the lexicon scans every user turn (Addendum B3)
             reason = crisis_triage.eligibility(tier=tier, text_only=parsed.audio is None and parsed.video is None,
-                                               language=req.language, messages=recent, other_block=triage_block())
+                                               language=req.language, messages=recent, other_block=triage_block(),
+                                               all_user_turns=user_turns)
             if reason:
                 logging.getLogger("koi.chat").info("triage skipped: %s", reason)
                 return None

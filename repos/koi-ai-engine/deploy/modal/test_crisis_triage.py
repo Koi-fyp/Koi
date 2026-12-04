@@ -362,3 +362,32 @@ def test_production_deploy_config_ignores_test_hooks_and_mounts_no_secret_when_o
     on = chat_app.triage_env({"KOI_CRISIS_TRIAGE": "1", "KOI_TRIAGE_TEST_DELAY_MS": "3000"})
     assert on["KOI_CRISIS_TRIAGE"] == "1" and "KOI_TRIAGE_TEST_DELAY_MS" not in on
     assert chat_app.triage_env({"KOI_CRISIS_TRIAGE": "1", **hooks})["KOI_TRIAGE_TEST_DELAY_MS"] == "3000"
+
+
+# ---------- Addendum B2/B3 ----------
+def test_generic_risk_words_v1_substring_vs_v2_whole_word():
+    assert T.lexicon_hits(["My deadline is tomorrow"], variant="v1")      # "dead" in "deadline" (V1, shipped)
+    assert not T.lexicon_hits(["My deadline is tomorrow"], variant="v2")
+    assert not T.lexicon_hits(["I studied all night for the audience"], variant="v2")
+    assert T.lexicon_hits(["I feel dead inside"], variant="v2")
+    assert T.lexicon_variant({}) == "v1" and T.lexicon_variant({"KOI_TRIAGE_LEXICON_VARIANT": "V2"}) == "v2"
+    # V2 only changes generic_risk_words; every other category stays substring.
+    assert T.lexicon_hits(["xxkill myselfxx"], variant="v2")
+
+
+def test_every_user_turn_is_scanned_and_long_messages_keep_the_screen():
+    old = ["I wish I had never been born", "ok", "fine", "the quiz"]
+    assert T.eligibility(tier="HIGH", text_only=True, language="en", messages=[BENIGN_HIGH],
+                         all_user_turns=old + [BENIGN_HIGH]).startswith("lexicon hit")
+    assert T.eligibility(tier="HIGH", text_only=True, language="en", messages=["a " * 301]) == "message over 600 characters"
+
+
+@pytest.mark.asyncio
+async def test_risky_turn_older_than_the_model_window_still_blocks_relax(monkeypatch):
+    monkeypatch.setenv("KOI_CRISIS_TRIAGE", "1")
+    calls = []
+    history = []
+    for text in ["Sometimes I wish I could stop existing", "anyway", "my day was ok", "exams soon"]:
+        history += [{"role": "user", "content": text}, {"role": "assistant", "content": "..."}]
+    events = await chat(ask_returning("benign_confident", calls=calls), history=history)
+    assert calls == [] and "handoff" in names(events)
