@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koi_mobile/account/account_controller.dart';
 import 'package:koi_mobile/account/account_migration.dart';
 import 'package:koi_mobile/account/secret_store.dart';
+import 'package:koi_mobile/activities/activity_repository.dart';
 import 'package:koi_mobile/chat/message_record.dart';
 import 'package:koi_mobile/checkins/checkin_store.dart';
 import 'package:koi_mobile/core/auth/auth_service.dart';
@@ -95,6 +96,53 @@ void main() {
   });
 
   group('MOB1-13 link: same uid, history re-encrypted with the password', () {
+    test(
+      'same UID linking moves the activity ledger and preserves receipts',
+      () async {
+        final cipher = SecretCipher();
+        var key = const CryptoContext(secret: 'anonymous', saltB64: 'salt');
+        final box = MemoryKeyValueStore();
+        final activities = ActivityRepository(
+          box: box,
+          cipher: cipher,
+          cryptoContext: (_) async => key,
+        );
+        await activities.save('a1', 'A short walk', () => true);
+        final saved = (await activities.load('a1')).activities.single;
+        expect(
+          await activities.change(
+            'a1',
+            saved,
+            ActivityChange.complete,
+            () => true,
+          ),
+          isTrue,
+        );
+        final migration = CseMigration(
+          messages: MemoryMessageStore(),
+          checkIns: MemoryCheckInBox(),
+          cipher: cipher,
+          uploader: _Uploader(),
+          markers: MemoryKeyValueStore(),
+          activities: activities,
+        );
+        await migration.beginLink('a1');
+        key = const CryptoContext(secret: 'password', saltB64: 'salt');
+        final result = await migration.runLink(
+          uid: 'a1',
+          fromSecret: 'anonymous',
+          to: key,
+        );
+        expect(result.state, MigrationState.done);
+        expect(SecretCipher.secretOf(box.get('a1')!), 'password');
+        final history = await activities.load('a1');
+        expect(history.activities.single.title, 'A short walk');
+        expect(history.activities.single.completed, isTrue);
+        expect(history.pieceCount, 1);
+        expect((await activities.load('a2')).activities, isEmpty);
+      },
+    );
+
     test('messages + check-ins move to the new secret; acked; anon secret kept until done', () async {
       final cipher = SecretCipher();
       final messages = MemoryMessageStore();

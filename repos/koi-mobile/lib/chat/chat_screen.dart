@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../activities/activity_screens.dart';
 import '../app/providers.dart';
 import '../avatar/avatar_call_screen.dart';
 import '../avatar/avatar_providers.dart';
@@ -92,6 +93,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               children: [
                 if (chat.backendStatus == BackendStatus.waking)
                   const WakingLine(),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => planSmallActivity(context, ref, uid),
+                    icon: const Icon(Icons.add_task),
+                    label: const Text('Plan a small activity'),
+                  ),
+                ),
                 InputBar(
                   onSend: chat.send,
                   // One message at a time; typing stays possible.

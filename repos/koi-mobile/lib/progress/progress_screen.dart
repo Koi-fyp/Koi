@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../activities/activity_providers.dart';
+import '../activities/activity_repository.dart';
+import '../activities/activity_screens.dart';
 import '../app/providers.dart';
 import '../chat/widgets/chat_widgets.dart' show StrokeIcon;
 import '../checkins/checkin_providers.dart';
@@ -23,8 +26,6 @@ import 'progress_stats.dart';
 /// (decisions 2026-10-14):
 /// - Days streak, Total Sessions, days active and the heatmap come from the
 ///   user's own messages in the local chat history ([ProgressStats]).
-/// - Jigsaw pieces have no data source on web or mobile yet (0). Web's
-///   numbers are all hard-coded (see WEB_BUGS_FOUND_DURING_MOBILE.md).
 /// - Prompt 28 (SDS M7 / M11, mobile-only: web's mood section is a
 ///   preview): the daily check-in card, the mood dashboard right after the
 ///   jigsaw (MLT-3), the check-in calendar, and Avg Mood from the last 7
@@ -60,10 +61,6 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   ToastMessage? _toast;
   int _toastSeq = 0;
 
-  // TODO(product): no code on web or mobile writes jigsaw progress yet
-  // (web db.ts jigsawProgress is never written).
-  static const int _totalPieces = 0;
-
   @override
   void initState() {
     super.initState();
@@ -89,7 +86,16 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
+  Widget build(BuildContext context) {
+    final (uid, _) = ref.watch(activityOwnerProvider);
+    final history = ref.watch(activityHistoryProvider);
+    final pieces = history.isLoading || history.hasError
+        ? null
+        : history.valueOrNull?.pieceCount;
+    return _body(uid, pieces, history.isLoading, history.hasError);
+  }
+
+  Widget _body(String? uid, int? pieces, bool busy, bool error) => ColoredBox(
     color: KoiColors.background,
     child: Stack(
       fit: StackFit.expand, // fill the tab even under loose constraints
@@ -108,11 +114,29 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                     children: [
                       _header(),
                       const SizedBox(height: 24),
-                      _JigsawCard(
-                        expanded: _jigsawExpanded,
-                        totalPieces: _totalPieces,
-                        onToggle: (v) => setState(() => _jigsawExpanded = v),
-                      ),
+                      if (uid != null)
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.checklist),
+                          label: const Text('Activities'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivitiesScreen(uid: uid),
+                            ),
+                          ),
+                        ),
+                      if (pieces != null)
+                        _JigsawCard(
+                          expanded: _jigsawExpanded,
+                          totalPieces: pieces,
+                          onToggle: (v) => setState(() => _jigsawExpanded = v),
+                        )
+                      else if (busy)
+                        const Text('Loading Jigsaw…')
+                      else if (error)
+                        ActivityReadError(
+                          onRetry: () =>
+                              ref.invalidate(activityHistoryProvider),
+                        ),
                       const SizedBox(height: 20),
                       // MLT-3: the mood dashboard next to the jigsaw.
                       MoodDashboard(
@@ -126,13 +150,13 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                       const SizedBox(height: 20),
                       _statsGrid(),
                       const SizedBox(height: 20),
-                      _milestones(),
+                      if (pieces != null) _milestones(pieces),
                       const SizedBox(height: 24),
                       _HeatmapCard(heatmap: _stats.heatmap),
                       const SizedBox(height: 24),
                       const _EmotionalGrowthCard(),
                       const SizedBox(height: 24),
-                      _shareCard(),
+                      _shareCard(pieces),
                     ],
                   ),
                 ),
@@ -254,45 +278,19 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     );
   }
 
-  // MILESTONES (page.tsx:10-15). Done state from real data where possible
-  // (decision 2026-10-14); '50 Pieces' / 'Deep Diver' have no source.
-  List<_Milestone> get _milestoneList => [
-    _Milestone(
-      1,
-      'First Conversation',
-      'You opened up for the first time.',
-      _stats.messagesSent > 0,
-      const Color(0xFF2DD36F),
-      '+5 pieces',
-    ),
-    _Milestone(
-      2,
-      '7-Day Streak',
-      'A week of showing up for yourself.',
-      _stats.longestStreak >= 7,
-      const Color(0xFF2D63EB),
-      '+10 pieces',
-    ),
-    const _Milestone(
-      3,
-      '50 Pieces',
-      'Halfway to your first milestone.',
-      _totalPieces >= 50,
-      Color(0xFFFFD100),
-      '+15 pieces',
-    ),
-    const _Milestone(
-      4,
-      'Deep Diver',
-      'Explored something truly personal.',
-      false,
-      Color(0xFF845EC2),
-      '+20 pieces',
-    ),
-  ];
-
-  Widget _milestones() {
-    final list = _milestoneList;
+  Widget _milestones(int pieces) {
+    final list = [
+      for (final milestone in jigsawMilestones)
+        _Milestone(
+          milestone,
+          '$milestone Pieces',
+          milestone == jigsawSize
+              ? 'Completed your Jigsaw board.'
+              : 'Collected $milestone jigsaw pieces.',
+          pieces >= milestone,
+          KoiColors.neoBlue,
+        ),
+    ];
     final done = list.where((m) => m.done).length;
     return _WhiteCard(
       child: Column(
@@ -348,7 +346,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     );
   }
 
-  Widget _shareCard() => Container(
+  Widget _shareCard(int? pieces) => Container(
     key: const Key('share-card'),
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
@@ -420,7 +418,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                       children: [
                         _ShareStat(
                           key: const Key('share-pieces'),
-                          value: '$_totalPieces',
+                          value: pieces?.toString() ?? '—',
                           label: 'pieces collected',
                           color: KoiColors.neoYellow,
                         ),
@@ -555,10 +553,6 @@ class _JigsawCard extends StatelessWidget {
   static const Duration _transition = Duration(milliseconds: 400);
   static const Curve _spring = Cubic(0.34, 1.56, 0.64, 1);
 
-  /// 25 pieces; none unlocked until a jigsaw data source exists.
-  static const int pieceCount = 25;
-  static const int filledCount = 0;
-
   @override
   Widget build(BuildContext context) => GestureDetector(
     key: const Key('jigsaw-card'),
@@ -669,14 +663,14 @@ class _JigsawCard extends StatelessWidget {
         ),
       ),
       Text(
-        'pieces of your story, preserved',
+        'Jigsaw',
         style: settingsText(14, color: const Color(0x99FFFFFF)), // 0.6
       ),
     ],
   );
 
   Widget _expanded() {
-    final pct = filledCount / pieceCount * 100;
+    final pct = totalPieces / jigsawSize * 100;
     return KoiFadeUp(
       spec: const KoiAnimationSpec(duration: Duration(milliseconds: 500)),
       child: Column(
@@ -742,7 +736,9 @@ class _JigsawCard extends StatelessWidget {
                               duration: const Duration(milliseconds: 400),
                               delay: Duration(milliseconds: 20 * (r * 5 + c)),
                             ),
-                            child: const _LockedPiece(),
+                            child: _JigsawPiece(
+                              unlocked: r * 5 + c < totalPieces,
+                            ),
                           ),
                         ),
                       ],
@@ -811,8 +807,7 @@ class _JigsawCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '$filledCount of $pieceCount pieces unlocked · Keep growing '
-                  'to reveal more',
+                  '$totalPieces of $jigsawSize pieces unlocked',
                   textAlign: TextAlign.center,
                   style: settingsText(
                     11.2,
@@ -854,14 +849,10 @@ class _RoundArrow extends StatelessWidget {
   );
 }
 
-/// A locked piece: aspect 1, #f0f0f0, border 2px rgba(0,0,0,0.08), radius
-/// 6px, lock icon 18px #ccc.
-///
-/// Unlocked pieces (gradient of the piece colour + a 15% white overlay; web
-/// also draws a dicebear image, skipped on mobile) and their hover tooltip
-/// are not built: nothing can unlock a piece yet (no jigsaw data source).
-class _LockedPiece extends StatelessWidget {
-  const _LockedPiece();
+class _JigsawPiece extends StatelessWidget {
+  const _JigsawPiece({required this.unlocked});
+
+  final bool unlocked;
 
   @override
   Widget build(BuildContext context) => AspectRatio(
@@ -869,17 +860,17 @@ class _LockedPiece extends StatelessWidget {
     child: Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F0F0),
+        color: unlocked ? KoiColors.neoYellow : const Color(0xFFF0F0F0),
         border: Border.all(width: 2, color: const Color(0x14000000)),
         borderRadius: BorderRadius.circular(6),
       ),
       child: LayoutBuilder(
         // Lock is 18px; scale down if a piece is smaller than that.
         builder: (context, c) => StrokeIcon(
-          paths: ProgressIcons.lock,
+          paths: unlocked ? ProgressIcons.puzzle : ProgressIcons.lock,
           size: c.maxWidth < 18 ? c.maxWidth : 18,
           strokeWidth: 2,
-          color: const Color(0xFFCCCCCC),
+          color: unlocked ? KoiColors.neoBlack : const Color(0xFFCCCCCC),
         ),
       ),
     ),
@@ -950,20 +941,12 @@ class _StatTile extends StatelessWidget {
 
 @immutable
 class _Milestone {
-  const _Milestone(
-    this.id,
-    this.title,
-    this.desc,
-    this.done,
-    this.color,
-    this.reward,
-  );
+  const _Milestone(this.id, this.title, this.desc, this.done, this.color);
   final int id;
   final String title;
   final String desc;
   final bool done;
   final Color color;
-  final String reward;
 }
 
 /// One milestone row (page.tsx:828-916).
@@ -1077,39 +1060,9 @@ class _MilestoneRow extends StatelessWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(bottom: 3),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 2,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                m.title,
-                                style: settingsText(
-                                  14,
-                                  weight: FontWeight.w700,
-                                ),
-                              ),
-                              if (m.done)
-                                Container(
-                                  key: Key('milestone-${m.id}-reward'),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 2,
-                                    horizontal: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: m.color,
-                                    border: Border.all(width: 1.5),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    m.reward,
-                                    style: settingsText(
-                                      10,
-                                      weight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                            ],
+                          child: Text(
+                            m.title,
+                            style: settingsText(14, weight: FontWeight.w700),
                           ),
                         ),
                         Text(

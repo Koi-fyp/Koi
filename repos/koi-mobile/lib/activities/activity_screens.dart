@@ -1,0 +1,382 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../app/providers.dart';
+import '../core/auth/auth_service.dart';
+import '../safety/safety_controller.dart';
+import '../safety/safety_providers.dart';
+import '../theme/koi_colors.dart';
+import 'activity_providers.dart';
+import 'activity_repository.dart';
+
+/// Invalidates a confirmation even if the original account or safety
+/// screen state comes back before an asynchronous write finishes.
+class _ActivityIntent {
+  _ActivityIntent(WidgetRef ref, this.uid, this.onInterrupted)
+    : auth = ref.read(authServiceProvider),
+      safety = ref.read(safetyControllerProvider) {
+    linked = auth.isLinked;
+    crisisCount = safety.crisisCount;
+    auth.addListener(_check);
+    safety.addListener(_check);
+    _check();
+  }
+
+  final String uid;
+  final VoidCallback onInterrupted;
+  final AuthService auth;
+  final SafetyController safety;
+  late final bool linked;
+  late final int crisisCount;
+  bool _interrupted = false;
+
+  bool get allowed =>
+      !_interrupted &&
+      auth.user?.uid == uid &&
+      auth.isLinked == linked &&
+      safety.crisis == null &&
+      safety.crisisCount == crisisCount;
+
+  void _check() {
+    if (allowed || _interrupted) return;
+    _interrupted = true;
+    onInterrupted();
+  }
+
+  void dispose() {
+    auth.removeListener(_check);
+    safety.removeListener(_check);
+  }
+}
+
+Future<T?> _runActivityIntent<T>(
+  BuildContext context,
+  WidgetRef ref,
+  String uid, {
+  WidgetBuilder? dialog,
+  required Future<void> Function(T?, bool Function()) commit,
+}) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final container = ProviderScope.containerOf(context, listen: false);
+  DialogRoute<T>? route;
+  final intent = _ActivityIntent(ref, uid, () {
+    // SafetyHost can be manipulating the same navigator synchronously.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final pending = route;
+      if (pending != null && pending.isActive) {
+        pending.navigator?.removeRoute(pending);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  });
+  try {
+    if (!intent.allowed) return null;
+    T? value;
+    if (dialog != null) {
+      route = DialogRoute<T>(context: context, builder: dialog);
+      value = await navigator.push(route);
+      if (value == null) return null;
+    }
+    if (!context.mounted || !intent.allowed) return null;
+    await commit(value, () => context.mounted && intent.allowed);
+    container.invalidate(activityHistoryProvider);
+    return intent.allowed ? value : null;
+  } on ActivityInterrupted {
+    return null;
+  } catch (_) {
+    if (context.mounted && intent.allowed) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not save activity. Please try again.'),
+          ),
+        );
+    }
+    return null;
+  } finally {
+    intent.dispose();
+  }
+}
+
+Future<void> planSmallActivity(
+  BuildContext context,
+  WidgetRef ref,
+  String uid,
+) async {
+  final repository = ref.read(activityRepositoryProvider);
+  final title = await _runActivityIntent<String>(
+    context,
+    ref,
+    uid,
+    dialog: (_) => const _PlanDialog(),
+    commit: (title, allowed) => repository.save(uid, title!, allowed),
+  );
+  if (title != null &&
+      context.mounted &&
+      ref.read(authServiceProvider).user?.uid == uid) {
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Activity saved. Find it in Progress → Activities.'),
+        ),
+      );
+  }
+}
+
+void _closeActivityDialog<T>(BuildContext context, [T? result]) {
+  if (ModalRoute.of(context)?.isCurrent == true) {
+    Navigator.pop(context, result);
+  }
+}
+
+class _PlanDialog extends StatefulWidget {
+  const _PlanDialog();
+
+  @override
+  State<_PlanDialog> createState() => _PlanDialogState();
+}
+
+class _PlanDialogState extends State<_PlanDialog> {
+  String _title = '';
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Plan a small activity'),
+    scrollable: true,
+    content: TextField(
+      decoration: const InputDecoration(labelText: 'Activity title'),
+      maxLength: ActivityRepository.titleLimit,
+      textCapitalization: TextCapitalization.sentences,
+      onChanged: (value) => setState(() => _title = value.trim()),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => _closeActivityDialog(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _title.isEmpty
+            ? null
+            : () => _closeActivityDialog(context, _title),
+        child: const Text('Save activity'),
+      ),
+    ],
+  );
+}
+
+enum _ActivityFilter { pending, completed, archived }
+
+class ActivitiesScreen extends ConsumerStatefulWidget {
+  const ActivitiesScreen({super.key, required this.uid});
+  final String uid;
+
+  @override
+  ConsumerState<ActivitiesScreen> createState() => _ActivitiesScreenState();
+}
+
+class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
+  _ActivityFilter _filter = _ActivityFilter.pending;
+  bool _busy = false;
+
+  Future<void> _change(SavedActivity activity, ActivityChange change) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    var awarded = false;
+    final repository = ref.read(activityRepositoryProvider);
+    final confirmation = change == ActivityChange.complete
+        ? ('Mark activity complete?', 'Confirm completion')
+        : change == ActivityChange.archive
+        ? ('Archive activity?', 'Confirm archive')
+        : null;
+    try {
+      final confirmed = await _runActivityIntent<bool>(
+        context,
+        ref,
+        widget.uid,
+        dialog: confirmation == null
+            ? null
+            : (context) => AlertDialog(
+                title: Text(confirmation.$1),
+                content: Text(activity.title),
+                actions: [
+                  TextButton(
+                    onPressed: () => _closeActivityDialog(context),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () => _closeActivityDialog(context, true),
+                    child: Text(confirmation.$2),
+                  ),
+                ],
+              ),
+        commit: (_, allowed) async {
+          awarded = await repository.change(
+            widget.uid,
+            activity,
+            change,
+            allowed,
+          );
+        },
+      );
+      if (confirmed == true &&
+          awarded &&
+          mounted &&
+          ref.read(authServiceProvider).user?.uid == widget.uid) {
+        ScaffoldMessenger.of(context)
+          ..removeCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Activity completed. You earned a puzzle piece.'),
+            ),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (uid, _) = ref.watch(activityOwnerProvider);
+    final crisis = ref.watch(
+      safetyControllerProvider.select((s) => s.crisis != null),
+    );
+    return Scaffold(
+      backgroundColor: KoiColors.background,
+      appBar: AppBar(title: const Text('Activities')),
+      body: uid != widget.uid
+          ? const Center(
+              child: Text('Open Activities from your current account.'),
+            )
+          : ref
+                .watch(activityHistoryProvider)
+                .when(
+                  skipLoadingOnReload: false,
+                  skipLoadingOnRefresh: false,
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (_, _) => Center(
+                    child: ActivityReadError(
+                      onRetry: () => ref.invalidate(activityHistoryProvider),
+                    ),
+                  ),
+                  data: (history) => _list(history!, _busy || crisis),
+                ),
+    );
+  }
+
+  Widget _list(ActivityHistory history, bool disabled) {
+    final rows = history.activities.where(
+      (row) => switch (_filter) {
+        _ActivityFilter.pending => !row.archived && !row.completed,
+        _ActivityFilter.completed => !row.archived && row.completed,
+        _ActivityFilter.archived => row.archived,
+      },
+    );
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (filter, label) in const [
+              (_ActivityFilter.pending, 'Pending'),
+              (_ActivityFilter.completed, 'Completed'),
+              (_ActivityFilter.archived, 'Archived'),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _filter == filter,
+                onSelected: (_) => setState(() => _filter = filter),
+              ),
+          ],
+        ),
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(switch (_filter) {
+              _ActivityFilter.pending =>
+                'No pending activities. Plan a small activity in Chat.',
+              _ActivityFilter.completed => 'No completed activities yet.',
+              _ActivityFilter.archived => 'No archived activities.',
+            }),
+          ),
+        for (final row in rows)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (row.archived)
+                        _action(
+                          row,
+                          'Restore',
+                          ActivityChange.restore,
+                          disabled,
+                        )
+                      else ...[
+                        if (row.completed)
+                          _action(
+                            row,
+                            'Reopen',
+                            ActivityChange.reopen,
+                            disabled,
+                          )
+                        else
+                          _action(
+                            row,
+                            'Mark complete',
+                            ActivityChange.complete,
+                            disabled,
+                          ),
+                        _action(
+                          row,
+                          'Archive',
+                          ActivityChange.archive,
+                          disabled,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _action(
+    SavedActivity row,
+    String label,
+    ActivityChange change,
+    bool disabled,
+  ) => TextButton(
+    onPressed: disabled ? null : () => _change(row, change),
+    child: Text(label),
+  );
+}
+
+class ActivityReadError extends StatelessWidget {
+  const ActivityReadError({super.key, required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text('Saved activity progress is unavailable on this device.'),
+      TextButton(onPressed: onRetry, child: const Text('Retry')),
+    ],
+  );
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../activities/activity_providers.dart';
 import '../app/providers.dart';
 import '../checkins/checkin_providers.dart';
 import '../core/crypto_context.dart';
@@ -112,6 +113,7 @@ final cseMigrationProvider = Provider<CseMigration>(
   (ref) => CseMigration(
     messages: ref.read(messageStoreProvider),
     checkIns: ref.read(checkInBoxProvider),
+    activities: ref.read(activityRepositoryProvider),
     safetyPlans: ref.read(safetyPlanBoxProvider),
     cipher: ref.read(messageCipherProvider),
     uploader: ref.read(migrationUploaderProvider),

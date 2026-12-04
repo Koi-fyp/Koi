@@ -118,64 +118,64 @@ void main() {
     }
   });
 
-  testWidgets('ATC-M0-21 no history: zero / empty states, every section, no overflow', (
-    tester,
-  ) async {
-    await pump(tester);
-    for (final t in [
-      'Your Progress',
-      'Every step matters. Keep growing.',
-      'TOTAL PIECES COLLECTED',
-      'pieces of your story, preserved',
-      'Days Streak',
-      'Total Sessions',
-      'Avg Mood',
-      'Mood Trends',
-      'No mood check-ins yet',
-      'Milestones',
-      'First Conversation',
-      'Activity Heatmap',
-      'Emotional Growth',
-      'Share Your Progress',
-      'Privacy-first · No personal details shared',
-    ]) {
-      await tester.ensureVisible(find.text(t));
-      expect(find.text(t), findsOneWidget, reason: t);
-    }
-    expect(textIn(tester, 'jigsaw-total'), '0');
-    expect(statValue(tester, 'stat-streak'), '0');
-    expect(statValue(tester, 'stat-sessions'), '0');
-    expect(statValue(tester, 'stat-mood'), '–');
-    expect(textIn(tester, 'milestones-badge'), '0/4 Complete');
-    expect(find.byKey(const Key('milestone-1-reward')), findsNothing);
-    expect(textIn(tester, 'share-pieces'), '0');
-    expect(textIn(tester, 'share-days'), '0');
-    expect(textIn(tester, 'share-streak'), '0');
-    // Changed in Prompt 28: the 7 day-label mood bars are replaced by the
-    // mood dashboard (empty state above) and the check-in calendar.
-    expect(find.byKey(const Key('mood-dashboard')), findsOneWidget);
-    // Web's fake values never appear (outside the calendar's day numbers).
-    for (final fake in ['247', '12', '47', '7.2', '2/4 Complete']) {
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Text &&
-              w.data == fake &&
-              find
-                  .ancestor(
-                    of: find.byWidget(w),
-                    matching: find.byKey(const Key('checkin-calendar')),
-                  )
-                  .evaluate()
-                  .isEmpty,
-        ),
-        findsNothing,
-        reason: fake,
-      );
-    }
-    expect(heatColor(tester, 0, 0), const Color(0xFFF0F0F0));
-    await scrollThrough(tester);
-  });
+  testWidgets(
+    'ATC-M0-21 no history: zero / empty states, every section, no overflow',
+    (tester) async {
+      await pump(tester);
+      for (final t in [
+        'Your Progress',
+        'Every step matters. Keep growing.',
+        'TOTAL PIECES COLLECTED',
+        'Jigsaw',
+        'Days Streak',
+        'Total Sessions',
+        'Avg Mood',
+        'Mood Trends',
+        'No mood check-ins yet',
+        'Milestones',
+        '5 Pieces',
+        'Activity Heatmap',
+        'Emotional Growth',
+        'Share Your Progress',
+        'Privacy-first · No personal details shared',
+      ]) {
+        await tester.ensureVisible(find.text(t));
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      expect(textIn(tester, 'jigsaw-total'), '0');
+      expect(statValue(tester, 'stat-streak'), '0');
+      expect(statValue(tester, 'stat-sessions'), '0');
+      expect(statValue(tester, 'stat-mood'), '–');
+      expect(textIn(tester, 'milestones-badge'), '0/5 Complete');
+      expect(textIn(tester, 'share-pieces'), '0');
+      expect(textIn(tester, 'share-days'), '0');
+      expect(textIn(tester, 'share-streak'), '0');
+      // Changed in Prompt 28: the 7 day-label mood bars are replaced by the
+      // mood dashboard (empty state above) and the check-in calendar.
+      expect(find.byKey(const Key('mood-dashboard')), findsOneWidget);
+      // Web's fake values never appear (outside the calendar's day numbers).
+      for (final fake in ['247', '12', '47', '7.2', '2/4 Complete']) {
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                w.data == fake &&
+                find
+                    .ancestor(
+                      of: find.byWidget(w),
+                      matching: find.byKey(const Key('checkin-calendar')),
+                    )
+                    .evaluate()
+                    .isEmpty,
+          ),
+          findsNothing,
+          reason: fake,
+        );
+      }
+      expect(heatColor(tester, 0, 0), const Color(0xFFF0F0F0));
+      await scrollThrough(tester);
+    },
+  );
 
   testWidgets('ATC-M0-22 real history: streak, sessions, milestones, heatmap', (
     tester,
@@ -196,12 +196,9 @@ void main() {
     expect(statValue(tester, 'stat-sessions'), '10');
     expect(textIn(tester, 'share-days'), '10');
     expect(textIn(tester, 'share-streak'), '3');
-    expect(textIn(tester, 'milestones-badge'), '2/4 Complete');
-    expect(find.byKey(const Key('milestone-1-reward')), findsOneWidget);
-    expect(find.byKey(const Key('milestone-2-reward')), findsOneWidget);
-    expect(find.byKey(const Key('milestone-3-reward')), findsNothing);
-    expect(find.text('+5 pieces'), findsOneWidget);
-    expect(find.text('+10 pieces'), findsOneWidget);
+    expect(textIn(tester, 'milestones-badge'), '0/5 Complete');
+    expect(find.text('+5 pieces'), findsNothing);
+    expect(find.text('+10 pieces'), findsNothing);
     // Wed this week: 6 messages → intensity 4 (#2e7d32); Mon → 1.
     expect(heatColor(tester, 2, 7), const Color(0xFF2E7D32));
     expect(heatColor(tester, 0, 7), const Color(0xFFC8E6C9));
@@ -209,55 +206,55 @@ void main() {
     await scrollThrough(tester);
   });
 
-  testWidgets('ATC-M0-23 jigsaw: expand, 25 locked pieces, 0%, collapse via arrow', (
-    tester,
-  ) async {
-    await pump(tester);
-    await tester.tap(find.byKey(const Key('jigsaw-card')));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Your Wellness Journey'), findsOneWidget);
-    expect(find.text("HOW FAR YOU'VE COME"), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
-    expect(
-      find.text('0 of 25 pieces unlocked · Keep growing to reveal more'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-    expect(
-      tester.getSize(find.byKey(const Key('jigsaw-card'))).height,
-      greaterThanOrEqualTo(480),
-    );
-    // Taps inside the expanded content do not collapse it (web
-    // stopPropagation); only the arrow does.
-    await tester.tap(find.text('Completion Progress'));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Your Wellness Journey'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('jigsaw-collapse')));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Your Wellness Journey'), findsNothing);
-    expect(find.text('TOTAL PIECES COLLECTED'), findsOneWidget);
-    await scrollThrough(tester);
-  });
+  testWidgets(
+    'ATC-M0-23 jigsaw: expand, 25 locked pieces, 0%, collapse via arrow',
+    (tester) async {
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('jigsaw-card')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Your Wellness Journey'), findsOneWidget);
+      expect(find.text("HOW FAR YOU'VE COME"), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('0 of 25 pieces unlocked'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byKey(const Key('jigsaw-card'))).height,
+        greaterThanOrEqualTo(480),
+      );
+      // Taps inside the expanded content do not collapse it (web
+      // stopPropagation); only the arrow does.
+      await tester.tap(find.text('Completion Progress'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Your Wellness Journey'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('jigsaw-collapse')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Your Wellness Journey'), findsNothing);
+      expect(find.text('TOTAL PIECES COLLECTED'), findsOneWidget);
+      await scrollThrough(tester);
+    },
+  );
 
   testWidgets('ATC-M0-23 milestone tap toggles its highlight', (tester) async {
     await pump(tester);
     BoxDecoration hl() =>
         tester
                 .widget<AnimatedContainer>(
-                  find.byKey(const Key('milestone-3-highlight')),
+                  find.byKey(const Key('milestone-15-highlight')),
                 )
                 .decoration!
             as BoxDecoration;
     expect(hl().color, isNull);
-    await tapVisible(tester, find.byKey(const Key('milestone-3')));
+    await tapVisible(tester, find.byKey(const Key('milestone-15')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(hl().color, const Color(0x0A000000));
-    await tapVisible(tester, find.byKey(const Key('milestone-3')));
+    await tapVisible(tester, find.byKey(const Key('milestone-15')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(hl().color, isNull);
   });
 
-  testWidgets('ATC-M0-23 Download and Share show "coming soon" toasts', (tester) async {
+  testWidgets('ATC-M0-23 Download and Share show "coming soon" toasts', (
+    tester,
+  ) async {
     await pump(tester);
     await tapVisible(tester, find.byKey(const Key('share-download')));
     expect(find.text(ProgressScreen.downloadSoon), findsOneWidget);
@@ -268,12 +265,13 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('ATC-M0-24 Progress tab in the shell shows the page under the nav', (
-    tester,
-  ) async {
-    await pump(tester, home: const AppShell(initialTab: KoiTab.progress));
-    expect(find.byType(ProgressScreen), findsOneWidget);
-    expect(find.byType(KoiTopNav), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'ATC-M0-24 Progress tab in the shell shows the page under the nav',
+    (tester) async {
+      await pump(tester, home: const AppShell(initialTab: KoiTab.progress));
+      expect(find.byType(ProgressScreen), findsOneWidget);
+      expect(find.byType(KoiTopNav), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

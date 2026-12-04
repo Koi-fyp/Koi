@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../activities/activity_repository.dart';
 import '../chat/conversation_service.dart'
     show ConversationService, MessageCipher;
 import '../chat/message_record.dart';
@@ -170,6 +171,7 @@ class CseMigration {
     required this.cipher,
     required this.uploader,
     required this.markers,
+    this.activities,
     this.safetyPlans,
   });
 
@@ -178,6 +180,7 @@ class CseMigration {
 
   /// The on-device safety plan (local only, like check-ins: never uploaded).
   final SafetyPlanBox? safetyPlans;
+  final ActivityRepository? activities;
   final MessageCipher cipher;
   final MigrationUploader uploader;
   final KeyValueStore markers;
@@ -304,6 +307,15 @@ class CseMigration {
     reencrypted += p.$1;
     already += p.$2;
     unreadable += p.$3;
+
+    // Keep the migration pending if the ledger write fails, so the
+    // anonymous secret is retained for the next attempt.
+    final activitiesMoved = await activities?.reencrypt(
+      uid,
+      (payload) => _plaintextToMove(payload, fromSecret, to),
+      (plain) => cipher.encrypt(plain, to.secret, to.saltB64),
+    );
+    if (activitiesMoved == true) reencrypted++;
 
     // Old-ciphertext copies of these messages must never be written.
     final ids = {for (final r in rows) r.id};
