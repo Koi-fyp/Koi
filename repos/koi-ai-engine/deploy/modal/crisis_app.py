@@ -79,6 +79,7 @@ if RAG_DIR:
 secrets = [modal.Secret.from_dict({
     "KOI_AUTH_DISABLED": "1" if AUTH_DISABLED else "0",
     "KOI_MAX_CATEGORY": os.environ.get("KOI_MAX_CATEGORY", "HIGH"),
+    "KOI_RISK_BANDS": os.environ.get("KOI_RISK_BANDS", ""),     # final batch 4.2: empty = current bands unchanged
     "KOI_HELPLINE_NAME": os.environ.get(
         "KOI_HELPLINE_NAME", "Sehat Tahaffuz 1166 (Humraaz mental health service)"
     ),
@@ -150,6 +151,11 @@ class Crisis:
         self.calibrated = os.path.exists(cal_path)
         self.cal = json.load(open(cal_path)) if self.calibrated else dict(core.UNCALIBRATED)
         self.cal["max_category"] = os.environ.get("KOI_MAX_CATEGORY", "HIGH")   # "HIGH" = emotion alone never claims CRITICAL
+        env_bands = core.parse_bands(os.environ.get("KOI_RISK_BANDS"))     # final batch 4.2; None = keep current bands
+        if env_bands is not None:
+            self.cal["bands"] = env_bands
+        self.bands_source = "KOI_RISK_BANDS" if env_bands is not None else ("calibration" if self.calibrated
+                                                                              and "bands" in self.cal else "default")
         try:
             self.asr = WhisperModel(ASR_MODEL, device="cpu", compute_type="int8", download_root="/models/whisper", cpu_threads=4)
         except Exception as e:                       # the endpoint still works for typed text
@@ -423,7 +429,8 @@ class Crisis:
                     "calibration_version": self.cal.get("version"), "asr": self.asr is not None,
                     "rag_hook": self.rag is not None, **self._rag_status(), "auth_disabled": self.auth_disabled,
                     "head_seeds": self.head_seeds, "heads_loaded": bool(self.heads),
-                    "max_category": self.cal["max_category"], "load_seconds": self.load_s, "device": self.dev}
+                    "max_category": self.cal["max_category"], "load_seconds": self.load_s, "device": self.dev,
+                    "bands": self.cal.get("bands", self.core.DEFAULT_BANDS), "bands_source": self.bands_source}
 
         @api.post("/api/v1/crisis")
         def crisis(text: Optional[str] = Form(None), audio: Optional[UploadFile] = File(None),

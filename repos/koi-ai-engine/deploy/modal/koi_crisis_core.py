@@ -54,6 +54,17 @@ def combine(p_neg, p_masked):
     return float(min(max(p_neg + (1.0 - p_neg) * p_masked, 0.0), 1.0))
 
 
+def parse_bands(raw):
+    """KOI_RISK_BANDS (final batch 4.2): "a,b,c" with 0 < a < b < c < 1 -> [a, b, c]; empty/None -> None (keep the
+    calibration file's or DEFAULT_BANDS). Anything else raises ValueError, so a bad deploy fails at start-up."""
+    if raw is None or not str(raw).strip():
+        return None
+    b = [float(x) for x in str(raw).split(",")]
+    if len(b) != 3 or not 0 < b[0] < b[1] < b[2] < 1:
+        raise ValueError("KOI_RISK_BANDS must be three increasing numbers in (0, 1), e.g. 0.50,0.90,0.97")
+    return b
+
+
 def category(score, bands=DEFAULT_BANDS, max_category="CRITICAL"):
     """max_category lets the deployment cap what an emotion-only score may claim (e.g. "HIGH"), because nothing in
     this pilot detects self-harm content: strongly sad or angry text alone otherwise lands in CRITICAL."""
