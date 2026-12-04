@@ -13,7 +13,7 @@ import { localeNames } from '@/lib/platform/content';
 import QuestionFields from '@/components/patient/QuestionFields';
 import AiFeedbackPanel from './AiFeedbackPanel';
 import { ACTION_FAILED, useConfirm, useSnackbar } from '@/components/ui/feedback';
-import { answerText, evaluationStateText, evidenceCoverage, parseInterpretation } from '@/lib/platform/interpretation';
+import { answerText, evaluationStateText, evidenceCoverage, hostedModelLine, interpretationProvider, parseInterpretation, withoutProviderLine } from '@/lib/platform/interpretation';
 import { EVALUATION_POLL_MAX_BACKOFF_MS, evaluationPollMs } from '@/lib/platform/poll-config';
 
 const decisionNames: Record<ReviewDecision, string> = { approve: 'Approved', reject: 'Rejected', feedback: 'Feedback recorded' };
@@ -81,7 +81,7 @@ export default function SubmissionReview({ id, api, onError }: { id: string; api
     finally { running.current = false; if (alive.current) setBusy(false); }
   };
   const title = value.questionnaire.content.title[locale] ?? value.questionnaire.content.title[value.questionnaire.content.locales[0]];
-  const state = evaluationStateText(value.job), parsed = parseInterpretation(value.evaluation.interpretation);
+  const state = evaluationStateText(value.job), parsed = parseInterpretation(value.evaluation.interpretation), aiProvider = interpretationProvider(value.evaluation.interpretation);
   const questions = value.questionnaire.content.questions, coverage = evidenceCoverage(value.evaluation, value.submission.answers);
   const refreshEvaluation = () => void load().then(() => snackbar.success('Evaluation refreshed'), error => { snackbar.error(ACTION_FAILED); loadFailure(error); });
   return <NeoCard className="professional-card" aria-label="Protected submission review" aria-busy={busy}>
@@ -109,9 +109,9 @@ export default function SubmissionReview({ id, api, onError }: { id: string; api
       <p>{state.detail}</p>
       <p className="care-review-message">A pending or unavailable AI evaluation does not prevent manual review of the original answers. Enter your own conclusion below to use the existing review actions.</p>
       <div className="care-analytics-grid"><div className="care-tile"><span className="care-tile-label">Answers cited by the AI</span><strong className="care-tile-value">{coverage.total ? `${coverage.cited} / ${coverage.total}` : 'No answers'}</strong><span className="professional-muted">Cited answers out of the answers submitted</span></div></div>
-      <section className="professional-question" aria-label="AI interpretation"><h4>Available interpretation</h4>
+      <section className="professional-question" aria-label="AI interpretation"><h4>Available interpretation</h4>{aiProvider && <p className="professional-muted" data-testid="ai-provider-line">{hostedModelLine(aiProvider)}</p>}
         {!value.evaluation.interpretation ? <p className="care-review-prose">No AI interpretation is available. You can review the original answers manually.</p>
-          : !parsed.structured ? <p dir="auto" className="care-review-prose" style={{ whiteSpace: 'pre-wrap' }}>{value.evaluation.interpretation}</p>
+          : !parsed.structured ? <p dir="auto" className="care-review-prose" style={{ whiteSpace: 'pre-wrap' }}>{withoutProviderLine(value.evaluation.interpretation)}</p>
           : <div className="professional-stack">{parsed.preface.map((line, i) => <p key={i} dir="auto">{line}</p>)}{parsed.sections.map(section => <section key={section.title} className="care-ai-section" aria-label={section.title}><h5>{section.title}</h5>{section.paragraphs.map((p, i) => <p key={i} dir="auto">{p}</p>)}{section.items.length > 0 && <ul>{section.items.map((item, i) => <li key={i} dir="auto">{item}</li>)}</ul>}</section>)}</div>}
       </section>
       <section className="professional-question" aria-label="Supporting evidence"><h4>Supporting evidence</h4>{value.evaluation.evidence.length ? <ul className="care-evidence-list">{value.evaluation.evidence.map((reference, index) => {
