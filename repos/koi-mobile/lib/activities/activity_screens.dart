@@ -54,6 +54,8 @@ Future<T?> _runActivityIntent<T>(
   WidgetRef ref,
   String uid, {
   WidgetBuilder? dialog,
+  T? initialValue,
+  bool Function()? stillAllowed,
   required Future<void> Function(T?, bool Function()) commit,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -70,15 +72,17 @@ Future<T?> _runActivityIntent<T>(
     WidgetsBinding.instance.ensureVisualUpdate();
   });
   try {
-    if (!intent.allowed) return null;
-    T? value;
+    bool allowed() =>
+        context.mounted && intent.allowed && (stillAllowed?.call() ?? true);
+    if (!allowed()) return null;
+    T? value = initialValue;
     if (dialog != null) {
       route = DialogRoute<T>(context: context, builder: dialog);
       value = await navigator.push(route);
       if (value == null) return null;
     }
-    if (!context.mounted || !intent.allowed) return null;
-    await commit(value, () => context.mounted && intent.allowed);
+    if (!allowed()) return null;
+    await commit(value, allowed);
     container.invalidate(activityHistoryProvider);
     return intent.allowed ? value : null;
   } on ActivityInterrupted {
@@ -99,17 +103,22 @@ Future<T?> _runActivityIntent<T>(
   }
 }
 
-Future<void> planSmallActivity(
+Future<bool> planSmallActivity(
   BuildContext context,
   WidgetRef ref,
-  String uid,
-) async {
+  String uid, {
+  String initialTitle = '',
+  bool review = true,
+  bool Function()? stillAllowed,
+}) async {
   final repository = ref.read(activityRepositoryProvider);
   final title = await _runActivityIntent<String>(
     context,
     ref,
     uid,
-    dialog: (_) => const _PlanDialog(),
+    dialog: review ? (_) => _PlanDialog(initialTitle: initialTitle) : null,
+    initialValue: initialTitle,
+    stillAllowed: stillAllowed,
     commit: (title, allowed) => repository.save(uid, title!, allowed),
   );
   if (title != null &&
@@ -123,6 +132,7 @@ Future<void> planSmallActivity(
         ),
       );
   }
+  return title != null;
 }
 
 void _closeActivityDialog<T>(BuildContext context, [T? result]) {
@@ -132,20 +142,29 @@ void _closeActivityDialog<T>(BuildContext context, [T? result]) {
 }
 
 class _PlanDialog extends StatefulWidget {
-  const _PlanDialog();
+  const _PlanDialog({required this.initialTitle});
+  final String initialTitle;
 
   @override
   State<_PlanDialog> createState() => _PlanDialogState();
 }
 
 class _PlanDialogState extends State<_PlanDialog> {
-  String _title = '';
+  late final _controller = TextEditingController(text: widget.initialTitle);
+  late String _title = widget.initialTitle;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Plan a small activity'),
     scrollable: true,
     content: TextField(
+      controller: _controller,
       decoration: const InputDecoration(labelText: 'Activity title'),
       maxLength: ActivityRepository.titleLimit,
       textCapitalization: TextCapitalization.sentences,

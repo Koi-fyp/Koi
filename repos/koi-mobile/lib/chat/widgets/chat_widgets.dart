@@ -457,7 +457,9 @@ class MessageList extends StatefulWidget {
     super.key,
     required this.messages,
     required this.isTyping,
+    this.footer,
   });
+  final Widget? footer;
   final List<ChatMessage> messages;
   final bool isTyping;
 
@@ -472,7 +474,8 @@ class _MessageListState extends State<MessageList> {
   void didUpdateWidget(MessageList old) {
     super.didUpdateWidget(old);
     if (old.messages.length != widget.messages.length ||
-        old.isTyping != widget.isTyping) {
+        old.isTyping != widget.isTyping ||
+        (old.footer == null) != (widget.footer == null)) {
       // bottomRef.scrollIntoView({ behavior: 'smooth' }); the list is
       // reversed, so the bottom is offset 0 (exact, unlike maxScrollExtent,
       // which a lazy list only estimates and can overshoot).
@@ -527,6 +530,7 @@ class _MessageListState extends State<MessageList> {
         const SizedBox(height: 6),
         const TypingIndicator(),
       ],
+      ?widget.footer,
     ];
     return Semantics(
       label: 'Conversation', // role="log" aria-label

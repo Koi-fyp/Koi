@@ -34,6 +34,8 @@ class ChatTurnSnapshot {
 /// sent, so a success clears only what it actually sent.
 class ChatSessionState {
   String? exerciseState;
+  String? dismissedActivityTurn;
+  bool activitySuggestionDismissed = false;
   ClientEvent pendingClientEvent = ClientEvent.none;
   CrisisPath? pendingCrisisPath;
 

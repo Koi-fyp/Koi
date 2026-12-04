@@ -5,7 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../activities/activity_screens.dart';
+import '../activities/activity_suggestions.dart';
 import '../app/providers.dart';
+import '../checkins/checkin_models.dart' show dayKey;
+import '../checkins/checkin_providers.dart';
+import '../safety/safety_providers.dart';
 import '../avatar/avatar_call_screen.dart';
 import '../avatar/avatar_providers.dart';
 import '../avatar/avatar_view.dart' show AvatarImage, CompanionAvatar;
@@ -35,6 +39,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final FocusNode _input = FocusNode();
+  bool _savingSuggestion = false;
   bool _mounted = false; // page.tsx `mounted` (drives the entry animation)
 
   @override
@@ -58,6 +63,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final chat = ref.watch(chatControllerProvider(uid));
     final hasMessages = chat.messages.isNotEmpty;
     final avatar = ref.watch(selectedAvatarProvider);
+    ref.watch(
+      safetyControllerProvider.select(
+        (s) => (s.crisisCount, s.crisis != null, s.breathingActive),
+      ),
+    );
+    final turn = chat.activitySuggestionTurn;
+    ActivitySuggestion? suggestion;
+    if (turn != null) {
+      final recent = chat.messages.reversed.where((m) => m.isUser);
+      if (recent.firstOrNull?.id == turn &&
+          (!chat.session.activitySuggestionDismissed ||
+              asksForActivity(recent.first.content))) {
+        final cutoff = recent.first.timestamp.subtract(
+          const Duration(minutes: 30),
+        );
+        final day = dayKey(ref.read(checkInClockProvider)());
+        final (loading, energy) = ref.watch(
+          checkInControllerProvider(uid)
+              .select((c) => (c.loading, c.history.morningOn(day)?.energy)),
+        );
+        if (!loading) {
+          suggestion = selectActivitySuggestion(
+            recent
+                .take(3)
+                .where((m) => !m.timestamp.isBefore(cutoff))
+                .map((m) => m.content),
+            checkInEnergy: energy,
+          );
+        }
+      }
+    }
+    final card = suggestion;
 
     // Background tint from the companion emotion (Prompt 27).
     return EnvironmentBackground(
@@ -83,6 +120,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: MessageList(
               messages: chat.messages,
               isTyping: chat.isTyping && !chat.isStreaming,
+              footer: card == null || turn == null
+                  ? null
+                  : _SuggestionCard(
+                      suggestion: card,
+                      onSave: _savingSuggestion
+                          ? null
+                          : () => _saveSuggestion(uid, card, turn, edit: false),
+                      onEdit: _savingSuggestion
+                          ? null
+                          : () => _saveSuggestion(uid, card, turn, edit: true),
+                      onDismiss: _savingSuggestion
+                          ? null
+                          : () => chat.hideActivitySuggestion(
+                              turn,
+                              dismissed: true,
+                            ),
+                    ),
             ),
           ),
           LayoutId(
@@ -117,6 +171,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
+  Future<void> _saveSuggestion(
+    String uid,
+    ActivitySuggestion suggestion,
+    String turn, {
+    required bool edit,
+  }) async {
+    if (_savingSuggestion) return;
+    final chat = ref.read(chatControllerProvider(uid));
+    bool allowed() => chat.activitySuggestionTurn == turn;
+    if (!allowed()) return;
+    setState(() => _savingSuggestion = true);
+    try {
+      final saved = await planSmallActivity(
+        context,
+        ref,
+        uid,
+        initialTitle: suggestion.title,
+        review: edit,
+        stillAllowed: allowed,
+      );
+      if (saved && mounted) chat.hideActivitySuggestion(turn);
+    } finally {
+      if (mounted) setState(() => _savingSuggestion = false);
+    }
+  }
+
   /// Web: `inputRef.current?.focus()`. On Android, focusing a field that is
   /// already focused (keyboard dismissed with Back) does not bring the
   /// keyboard back, so ask for it explicitly in that case.
@@ -126,6 +206,56 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } else {
       _input.requestFocus();
     }
+  }
+}
+
+class _SuggestionCard extends StatelessWidget {
+  const _SuggestionCard({
+    required this.suggestion,
+    required this.onSave,
+    required this.onEdit,
+    required this.onDismiss,
+  });
+
+  final ActivitySuggestion suggestion;
+  final VoidCallback? onSave, onEdit, onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final (duration, save, edit, dismiss) = suggestion.labels;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Card(
+        key: const Key('activity-suggestion'),
+        child: Directionality(
+          textDirection: suggestion.language == SuggestionLanguage.urdu
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  suggestion.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(suggestion.step),
+                Text(duration, style: Theme.of(context).textTheme.labelMedium),
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    TextButton(onPressed: onSave, child: Text(save)),
+                    TextButton(onPressed: onEdit, child: Text(edit)),
+                    TextButton(onPressed: onDismiss, child: Text(dismiss)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

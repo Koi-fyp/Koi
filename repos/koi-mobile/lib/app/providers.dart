@@ -2,6 +2,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../activities/activity_suggestion_fixture.dart';
 import '../account/account_providers.dart' show accountSecretStoreProvider;
 import '../chat/backend_warmup.dart';
 import '../chat/chat_api.dart';
@@ -91,9 +92,7 @@ final syncQueueProvider = Provider<SyncQueue>(
   (ref) => throw UnimplementedError('syncQueueProvider must be overridden'),
 );
 
-final chatApiProvider = Provider<ChatApiClient>(
-  (ref) => ChatApiClient(baseUrl: koiApiBase),
-);
+final chatApiProvider = Provider<ChatApiClient>((ref) => createChatApiClient());
 
 /// The crisis service, used ONLY for its `GET /health` warm-up (same
 /// redirect handling as chat). C8 decided 2026-10-18: no client calls
@@ -176,14 +175,17 @@ final cryptoContextGetterProvider = Provider<CryptoContextGetter>(
 );
 
 final conversationServiceProvider = Provider<ConversationService>((ref) {
+  final api = ref.read(chatApiProvider);
   final auth = ref.read(authServiceProvider);
   return ConversationService(
     cryptoContext: ref.read(cryptoContextGetterProvider),
     cipher: ref.read(messageCipherProvider),
     store: ref.read(messageStoreProvider),
     syncQueue: ref.read(syncQueueProvider),
-    api: ref.read(chatApiProvider),
-    idToken: auth.getIdToken,
+    api: api,
+    idToken: api is ActivitySuggestionFixtureClient
+        ? () async => ''
+        : auth.getIdToken,
   );
 });
 

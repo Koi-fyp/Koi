@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../avatar/avatar_state.dart';
 import '../core/emotion.dart';
-import '../safety/safety_contract.dart' show UiAction;
+import '../safety/safety_contract.dart' show RiskCategory, RiskResult, UiAction;
 import '../safety/safety_controller.dart';
 import 'backend_warmup.dart';
 import 'chat_api.dart';
@@ -106,6 +106,32 @@ class ChatController extends ChangeNotifier {
   bool _disposed = false;
   int _textOnlyEvents = 0;
   int _exerciseStarts = 0;
+  String? _latestTextTurn;
+  String? _activityApprovedTurn;
+  int? _activityCrisisCount;
+
+  String? get activitySuggestionTurn {
+    final safety = this.safety;
+    if (_disposed ||
+        _isTyping ||
+        safety == null ||
+        safety.crisis != null ||
+        safety.resolutionPending ||
+        safety.breathingActive ||
+        safety.crisisCount != _activityCrisisCount ||
+        _activityApprovedTurn != _latestTextTurn ||
+        session.dismissedActivityTurn == _activityApprovedTurn) {
+      return null;
+    }
+    return _activityApprovedTurn;
+  }
+
+  void hideActivitySuggestion(String turn, {bool dismissed = false}) {
+    if (activitySuggestionTurn != turn) return;
+    session.dismissedActivityTurn = turn;
+    if (dismissed) session.activitySuggestionDismissed = true;
+    _notify();
+  }
 
   /// The stored messages, then the live AI bubble while a reply streams.
   List<ChatMessage> get messages => List.unmodifiable([..._messages, ?_live]);
@@ -227,7 +253,11 @@ class ChatController extends ChangeNotifier {
   @visibleForTesting
   int get offlineQueueLength => _offlineQueue.length;
 
-  ChatHandlers _handlers(String liveId) => ChatHandlers(
+  ChatHandlers _handlers(
+    String liveId, {
+    void Function(RiskResult)? observeRisk,
+    VoidCallback? blockActivity,
+  }) => ChatHandlers(
     onEvent: (_) => backend?.chatAnswered(),
     onCompanionState: (s) {
       _companion = s;
@@ -243,15 +273,19 @@ class ChatController extends ChangeNotifier {
       _notify();
     },
     onUiAction: (action, urgent) {
+      if (exerciseActions.contains(action.name)) blockActivity?.call();
+      if (exerciseStartActions.contains(action.name)) blockActivity?.call();
       _noteUiAction(action);
       safety?.handleUiAction(action);
     },
     onHandoff: (handoff) {
+      if (handoff.isCrisis) blockActivity?.call();
       _textOnlyEvents++;
       _notify();
       safety?.handleHandoff(handoff);
     },
     onRisk: (risk) {
+      observeRisk?.call(risk);
       if (risk.showsCrisisFlow) {
         _textOnlyEvents++;
         _notify();
@@ -315,10 +349,13 @@ class ChatController extends ChangeNotifier {
 
     // Context is taken BEFORE the new message is added.
     final context = _context();
+    final userTurn = _newId();
+    _latestTextTurn = userTurn;
+    _activityApprovedTurn = null;
 
     _messages.add(
       ChatMessage(
-        id: _newId(),
+        id: userTurn,
         conversationId: conversationId,
         sender: 'user',
         content: trimmed,
@@ -329,7 +366,14 @@ class ChatController extends ChangeNotifier {
     _isTyping = true;
     _notify();
 
+    final crisisCount = safety?.crisisCount;
+    final alreadyInterrupted =
+        safety?.crisis != null ||
+        safety?.resolutionPending == true ||
+        safety?.breathingActive == true;
     Future<void> doSend() async {
+      var blocked = alreadyInterrupted;
+      var lowRisk = false;
       final liveId = _newId();
       final warmup = service.isConfigured ? backend : null;
       _isTyping = true;
@@ -342,7 +386,15 @@ class ChatController extends ChangeNotifier {
           conversationId: conversationId,
           text: trimmed,
           context: context,
-          handlers: _handlers(liveId),
+          handlers: _handlers(
+            liveId,
+            blockActivity: () => blocked = true,
+            observeRisk: (risk) {
+              lowRisk =
+                  risk.status == 'ok' && risk.riskCategory == RiskCategory.low;
+              if (!lowRisk) blocked = true;
+            },
+          ),
           session: session,
           onResolutionSent: () => safety?.crisisResolutionSent(),
           // Only the first send waits for the chat warm-up (Ahmad,
@@ -353,6 +405,14 @@ class ChatController extends ChangeNotifier {
         // network: it did not. Anything else (no token, bad redirect):
         // unknown.
         final code = result.failureCode;
+        if (code == null &&
+            lowRisk &&
+            !blocked &&
+            _latestTextTurn == userTurn &&
+            safety?.crisisCount == crisisCount) {
+          _activityApprovedTurn = userTurn;
+          _activityCrisisCount = crisisCount;
+        }
         warmup?.chatFinished(
           reached: code == 'timeout' || code == 'network'
               ? false
@@ -406,6 +466,7 @@ class ChatController extends ChangeNotifier {
     if (!await isOnline()) {
       return const AudioSendResult(failureCode: 'offline');
     }
+    _activityApprovedTurn = null;
     final context = _context();
     final liveId = _newId();
     final warmup = service.isConfigured ? backend : null;
