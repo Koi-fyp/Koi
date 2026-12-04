@@ -12,7 +12,9 @@ let mockUser: { uid: string } | null = { uid: 'patient' };
 jest.mock('@/lib/platform/professional-auth', () => ({ useProfessionalAuth: () => ({ loading: false, user: mockUser, currentUser: () => mockUser }) }));
 jest.mock('@/lib/platform/client', () => ({ ...jest.requireActual('@/lib/platform/client'), professionalApi: () => ({ request: mockRequest, dispose: jest.fn() }) }));
 import CareNotifications, { MAX_MARK_ALL, notificationDestination, sortNotifications } from '@/components/patient/CareNotifications';
-import PlatformNavigation from '@/components/platform/PlatformNavigation';
+import PlatformNavigationMenu from '@/components/platform/PlatformNavigation';
+import GlobalCareNotifications from '@/components/platform/GlobalCareNotifications';
+const PlatformNavigation = (props: { expanded?: boolean }) => <><PlatformNavigationMenu {...props} /><GlobalCareNotifications /></>;
 import { PlatformClientError } from '@/lib/platform/client';
 
 const notice = (id: string, kind: CareNotification['kind'], created_at: string, read = false): CareNotification => ({
@@ -20,7 +22,8 @@ const notice = (id: string, kind: CareNotification['kind'], created_at: string, 
   reference: kind === 'new_message' ? { message_id: 'm-' + id } : kind === 'appointment_change' ? { appointment_id: 'a-' + id } : kind === 'assignment' ? { assignment_id: 's-' + id } : { connection_request_id: 'c-' + id },
 });
 let items: CareNotification[] = [];
-const api = () => ({ dispose: jest.fn(), request: jest.fn(async (path: string, method?: string) => {
+const api = () => ({ dispose: jest.fn(), request: jest.fn(async (path: string, method?: string, body?: unknown) => {
+  if (method === 'POST' && path === '/api/v1/notifications/read-all') { const ids = (body as { ids: string[] }).ids; const out = items.filter(n => ids.includes(n.id) && !n.read_at); for (const n of out) n.read_at = '2026-10-22T01:00:00Z'; return { items: out.map(n => ({ ...n })) }; }
   if (method === 'POST') { const id = decodeURIComponent(path.split('/')[4]); const found = items.find(n => n.id === id)!; if (found.read_at) throw new PlatformClientError(409, 'conflict'); found.read_at = '2026-10-22T01:00:00Z'; return { ...found }; }
   return { items: items.map(n => ({ ...n })), next_cursor: null };
 }) as any });
@@ -47,17 +50,18 @@ it('marks New items, marks one as read and opening an item marks it read', async
   fireEvent.click(open);
   await waitFor(() => expect(client.request).toHaveBeenCalledWith('/api/v1/notifications/newest/read', 'POST', {}));
 });
-it('marks all unread sequentially, skipping already-read errors, with a generic snackbar', async () => {
+it('marks all unread in ONE batched write (capped), optimistically, with a generic snackbar', async () => {
   items = Array.from({ length: MAX_MARK_ALL + 5 }, (_, i) => notice('n' + i, 'appointment_change', `2026-10-${String(1 + (i % 28)).padStart(2, '0')}T00:00:00Z`));
   items[3].read_at = undefined; const client = api();
   render(<CareNotifications api={client} onError={jest.fn()} />, { wrapper: FeedbackProviders });
   await screen.findAllByText('New');
-  // A notice read elsewhere meanwhile must not stop the loop.
+  // A notice read elsewhere meanwhile is simply skipped by the server.
   items[0].read_at = '2026-10-22T00:00:00Z';
   fireEvent.click(screen.getByRole('button', { name: 'Mark all as read' }));
   expect(await screen.findByText('Notifications marked as read')).toBeInTheDocument();
   const posts = (client.request as jest.Mock).mock.calls.filter(([, method]) => method === 'POST');
-  expect(posts).toHaveLength(MAX_MARK_ALL);
+  expect(posts).toHaveLength(1);
+  expect(posts[0][0]).toBe('/api/v1/notifications/read-all'); expect(posts[0][2].ids).toHaveLength(MAX_MARK_ALL);
 });
 it('shows an honest empty state', async () => {
   items = []; render(<CareNotifications api={api()} onError={jest.fn()} />);
@@ -67,7 +71,7 @@ it('shows an honest empty state', async () => {
 describe('navigation', () => {
   const caps = (professional: boolean, patient: boolean): CapabilitiesDTO => ({ uid: 'patient', contract_version: '0.5.0', account_state: 'registered', authorization_revision: 1, capabilities: { expert_directory: !professional, professional_workspace: professional, companion_account_sync: true, create_organization: false }, professional_organization_ids: professional ? ['org'] : [], active_patient_relationships: patient ? [{ relationship_id: 'rel', organization_id: 'org', psychologist_uid: 'pro' }] : [] });
   let polled: CareNotification[] = [];
-  beforeEach(() => { polled = []; mockRequest.mockReset().mockImplementation((path: string) => path.startsWith('/api/v1/me/capabilities') ? Promise.resolve(caps(true, false)) : Promise.resolve({ items: polled, next_cursor: null })); });
+  beforeEach(() => { polled = []; mockRequest.mockReset().mockImplementation((path: string) => path.startsWith('/api/v1/me/capabilities') ? Promise.resolve(caps(true, false)) : path === '/api/v1/notifications/count' ? Promise.resolve({ notifications: polled.length, assignments: 0 }) : Promise.resolve({ items: polled, next_cursor: null })); });
   it('gives psychologists a Notifications view and menu item', () => {
     expect(professionalViews.some(v => v.id === 'notifications')).toBe(true);
     expect(platformLinks(caps(true, false)).find(l => l.label === 'Notifications')?.href).toBe('/professional?view=notifications#notifications');

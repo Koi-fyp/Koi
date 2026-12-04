@@ -2602,6 +2602,46 @@
             "created_at"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/Id"
+            },
+            "event_id": {
+              "$ref": "#/definitions/Id"
+            },
+            "kind": {
+              "const": "submission"
+            },
+            "reference": {
+              "type": "object",
+              "properties": {
+                "submission_id": {
+                  "$ref": "#/definitions/Id"
+                }
+              },
+              "required": [
+                "submission_id"
+              ],
+              "additionalProperties": false
+            },
+            "created_at": {
+              "$ref": "#/definitions/Timestamp"
+            },
+            "read_at": {
+              "$ref": "#/definitions/Timestamp"
+            }
+          },
+          "required": [
+            "id",
+            "event_id",
+            "kind",
+            "reference",
+            "created_at"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -3753,6 +3793,42 @@
         "relationship_id",
         "archived",
         "revision"
+      ],
+      "additionalProperties": false
+    },
+    "ReadAllNotificationsRequest": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "NotificationCountDTO": {
+      "type": "object",
+      "properties": {
+        "notifications": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assignments": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "notifications",
+        "assignments"
       ],
       "additionalProperties": false
     }

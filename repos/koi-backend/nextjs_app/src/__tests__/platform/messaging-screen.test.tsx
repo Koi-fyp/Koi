@@ -1,4 +1,5 @@
 import React from 'react';
+import { markActivity } from '@/lib/platform/messaging/activity';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MessagesScreen from '@/components/messaging/MessagesScreen';
 import { PlatformClientError, professionalApi } from '@/lib/platform/client';
@@ -158,6 +159,7 @@ describe('access, unread and polling', () => {
   });
   it('polls the open conversation on the configured interval', async () => {
     jest.useFakeTimers();
+    jest.spyOn(document, 'hasFocus').mockReturnValue(true); markActivity(Date.now() + 10 * 60000);
     try {
       const api = makeApi(threadHandler());
       render(<MessagesScreen api={api} role="patient" patientRelationships={relationships} onError={jest.fn()} />);
@@ -186,7 +188,21 @@ describe('idempotency key reuse in the real client', () => {
 });
 
 describe('open-thread polling (batch 5)', () => {
-  afterEach(() => { jest.useRealTimers(); });
+  // Batch 10: the 4 s cadence applies only while the tab is focused and active in the last 2 minutes.
+  beforeEach(() => { jest.spyOn(document, 'hasFocus').mockReturnValue(true); markActivity(Date.now() + 10 * 60000); });
+  afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
+  it('slows an open thread to 20 s when the tab is not focused (batch 10)', async () => {
+    (document.hasFocus as jest.Mock).mockReturnValue(false);
+    const api = makeApi(threadHandler(() => baseThread));
+    jest.useFakeTimers({ advanceTimers: true });
+    await open(api);
+    const heads = () => api.request.mock.calls.filter(([p]) => String(p).endsWith('/messages/head')).length;
+    const h0 = heads();
+    await act(async () => { await jest.advanceTimersByTimeAsync(12000); });
+    expect(heads() - h0).toBe(0);
+    await act(async () => { await jest.advanceTimersByTimeAsync(9000); });
+    expect(heads() - h0).toBe(1);
+  });
   it('polls only the message count every 4 s and re-reads the thread only when it changes', async () => {
     let list = baseThread;
     const api = makeApi(threadHandler(() => list));

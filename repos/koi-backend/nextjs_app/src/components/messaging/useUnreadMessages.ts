@@ -4,11 +4,10 @@ import { professionalApi } from '@/lib/platform/client';
 import type { CareNotification } from '@/lib/platform/community-types';
 import { desktopEnabled, notifyDesktop } from '@/lib/platform/messaging/desktop';
 import { desktopNoticeText, noticeMessageId, titleWithCount, unreadMessageNotices, unreadOtherNotices, type MessagingRole } from '@/lib/platform/messaging/model';
-import { unreadPollMs } from '@/lib/platform/messaging/poll-config';
-import { createPoller } from '@/lib/platform/messaging/poller';
+import { createNotificationClient } from '@/lib/platform/messaging/notification-client';
 import { unreadStore } from '@/lib/platform/messaging/unread-store';
 
-const PAGE = 100, MAX_PAGES = 3, MAX_MARK = 20, TOAST_MS = 6000;
+const PAGE = 100, MAX_PAGES = 3, MAX_MARK = 100, TOAST_MS = 6000;
 const status = (e: unknown) => (e as { status?: number } | null)?.status;
 const fatal = (e: unknown) => status(e) === 401 || status(e) === 403;
 
@@ -42,9 +41,21 @@ export function useUnreadMessages(uid: string | null | undefined, currentUser: (
       setToast(true); if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(() => { if (alive) setToast(false); }, TOAST_MS);
       if (desktopEnabled()) notifyDesktop(desktopNoticeText(roleRef.current));
     };
-    const poller = createPoller({
-      intervalMs: unreadPollMs(),
-      run: async () => {
+    const deliver = (found: CareNotification[]) => {
+      if (!alive) return;
+      const fresh = unreadMessageNotices(found).filter(n => !seen.has(n.id)), freshOther = unreadOtherNotices(found).filter(n => !seen.has(n.id));
+      for (const n of found) seen.add(n.id);
+      unreadStore.publish(uid, found);
+      // Every tab receives the list; only a visible tab shows the toast (deduplicated by id per tab).
+      if (!first && !document.hidden && fresh.length) void announce(fresh);
+      if (!first && !document.hidden && freshOther.length) announceNotice();
+      first = false;
+    };
+    const applyPatch = (next: CareNotification[]) => { for (const n of next) { seen.add(n.id); if (unreadStore.get().notices.some(item => item.id === n.id)) unreadStore.patch(n.id, n); } };
+    const client = createNotificationClient({
+      uid,
+      fetchCount: () => api.request<{ notifications: number; assignments: number }>('/api/v1/notifications/count'),
+      fetchList: async () => {
         const found: CareNotification[] = []; let cursor: string | null = null;
         for (let page = 0; page < MAX_PAGES; page++) {
           const result: { items?: CareNotification[]; next_cursor?: string | null } = await api.request(`/api/v1/notifications?limit=${PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
@@ -52,26 +63,28 @@ export function useUnreadMessages(uid: string | null | undefined, currentUser: (
           found.push(...result.items);
           cursor = result.next_cursor ?? null; if (!cursor) break;
         }
-        if (!alive) return;
-        const fresh = unreadMessageNotices(found).filter(n => !seen.has(n.id)), freshOther = unreadOtherNotices(found).filter(n => !seen.has(n.id));
-        for (const n of found) seen.add(n.id);
-        unreadStore.publish(uid, found);
-        if (!first && fresh.length) void announce(fresh);
-        if (!first && freshOther.length) announceNotice();
-        first = false;
+        return found;
       },
+      onNotices: found => deliver(found),
+      onPatch: applyPatch,
       isFatal: fatal,
       onFatal: () => { unreadStore.clear(); setToast(false); setNoticeToast(false); },
     });
-    unreadStore.refresh = () => poller.trigger();
+    unreadStore.refresh = () => client.refresh();
+    // Mark read = ONE batched write (POST /notifications/read-all), optimistic here and in every other tab.
     unreadStore.markRead = async ids => {
-      for (const id of ids.slice(0, MAX_MARK)) {
-        try { const next = await api.request<CareNotification>(`/api/v1/notifications/${encodeURIComponent(id)}/read`, 'POST', {}); if (next?.id === id) unreadStore.patch(id, next); }
-        catch (e) { if (fatal(e)) { poller.stop(); unreadStore.clear(); return; } /* already read / gone: ignore */ }
-      }
+      const unread = ids.filter(id => unreadStore.get().notices.some(n => n.id === id && !n.read_at)).slice(0, MAX_MARK);
+      if (!unread.length) return;
+      const at = new Date().toISOString();
+      const optimistic = unreadStore.get().notices.filter(n => unread.includes(n.id)).map(n => ({ ...n, read_at: at }));
+      applyPatch(optimistic); client.broadcastPatch(optimistic);
+      try {
+        const result = await api.request<{ items: CareNotification[] }>('/api/v1/notifications/read-all', 'POST', { ids: unread });
+        if (Array.isArray(result?.items) && result.items.length) { applyPatch(result.items); client.broadcastPatch(result.items); }
+      } catch (e) { if (fatal(e)) { client.stop(); unreadStore.clear(); return; } client.refresh(); }
     };
-    poller.start();
-    return () => { alive = false; poller.stop(); api.dispose(); if (toastTimer) clearTimeout(toastTimer); if (noticeTimer) clearTimeout(noticeTimer); unreadStore.refresh = null; unreadStore.markRead = null; leading.current = false; unreadStore.release(token); setLeader(false); setToast(false); setNoticeToast(false); };
+    client.start();
+    return () => { alive = false; client.stop(); api.dispose(); if (toastTimer) clearTimeout(toastTimer); if (noticeTimer) clearTimeout(noticeTimer); unreadStore.refresh = null; unreadStore.markRead = null; leading.current = false; unreadStore.release(token); setLeader(false); setToast(false); setNoticeToast(false); };
   }, [uid, enabled, canClaim, token]);
   useEffect(() => {
     if (!leader) return;

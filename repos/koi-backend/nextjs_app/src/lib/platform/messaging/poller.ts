@@ -4,6 +4,8 @@ export interface PollerEnv { visible(): boolean; online(): boolean }
 export interface PollerOptions {
   run: () => Promise<void>;
   intervalMs: number;
+  /** Batch 10: optional per-tick interval (e.g. slower when the user is idle). Error backoff still applies. */
+  intervalFn?: () => number;
   /** An error for which polling must stop for good (access lost). */
   isFatal?: (error: unknown) => boolean;
   onFatal?: (error: unknown) => void;
@@ -19,7 +21,7 @@ export function createPoller(options: PollerOptions) {
   const env = options.env ?? browserEnv;
   let timer: ReturnType<typeof setTimeout> | null = null, started = false, inFlight = false, delay = options.intervalMs;
   const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
-  const schedule = () => { clear(); if (started && env.visible() && env.online()) timer = setTimeout(tick, delay); };
+  const schedule = () => { clear(); if (started && env.visible() && env.online()) timer = setTimeout(tick, delay === options.intervalMs && options.intervalFn ? options.intervalFn() : delay); };
   async function tick() {
     timer = null;
     if (!started || inFlight || !env.visible() || !env.online()) return;

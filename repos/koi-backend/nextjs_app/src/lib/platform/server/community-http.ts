@@ -6,7 +6,7 @@ import type { CommunityService } from './community';
 import { checkSchema } from './contract';
 import { readBody } from './http';
 import { invalid, PlatformError } from './errors';
-const methods = { patientHistory: 'GET', archive: 'POST', getArchive: 'GET', submissionNotices: 'GET', experts: 'GET', expert: 'GET', profile: 'PUT', ownProfile: 'GET', analytics: 'GET', message: 'POST', messages: 'GET', messageHead: 'GET', appointment: 'POST', appointments: 'GET', transitionAppointment: 'POST', notifications: 'GET', readNotification: 'POST' } as const;
+const methods = { patientHistory: 'GET', archive: 'POST', getArchive: 'GET', submissionNotices: 'GET', experts: 'GET', expert: 'GET', profile: 'PUT', ownProfile: 'GET', analytics: 'GET', message: 'POST', messages: 'GET', messageHead: 'GET', appointment: 'POST', appointments: 'GET', transitionAppointment: 'POST', notifications: 'GET', readNotification: 'POST', notificationCount: 'GET', readAllNotifications: 'POST' } as const;
 export async function communityRoute(req: NextRequest, op: keyof typeof methods, id?: string, runtime: () => Runtime = getPlatformRuntime) {
   const headers = { 'Cache-Control': 'private, no-store', Vary: 'Authorization', 'Referrer-Policy': 'no-referrer' };
   try {
@@ -38,6 +38,8 @@ export async function communityRoute(req: NextRequest, op: keyof typeof methods,
       case 'messages': case 'appointments': result = await service.conversation(actor, id!, op, limit, cursor); break;
       case 'notifications': result = await service.notifications(actor, limit, cursor); break;
       case 'readNotification': checkSchema('MarkNotificationReadRequest', body); result = await service.notifications(actor, 25, undefined, id!); break;
+      case 'notificationCount': result = await service.notificationCount(actor); break;
+      case 'readAllNotifications': result = await service.readAllNotifications(actor, body); break;
     }
     return NextResponse.json(result, { status: ['message', 'appointment'].includes(op) ? 201 : 200, headers });
   } catch (error) {

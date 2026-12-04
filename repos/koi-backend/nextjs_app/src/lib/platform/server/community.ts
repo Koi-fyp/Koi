@@ -13,7 +13,7 @@ type Notice = CareNotification & { recipient_uid: string; relationship_id: strin
 const messageDTO = (m: HumanMessage): HumanMessage => ({ id: m.id, relationship_id: m.relationship_id, sender_uid: m.sender_uid, body: m.body, created_at: m.created_at });
 const appointmentDTO = (a: Appointment): Appointment => ({ id: a.id, relationship_id: a.relationship_id, state: a.state, revision: a.revision, updated_at: a.updated_at, ...(a.starts_at ? { starts_at: a.starts_at, ends_at: a.ends_at } : {}) });
 const noticeDTO = (n: Notice): CareNotification => {
-  const field = { new_message: 'message_id', appointment_change: 'appointment_id', assignment: 'assignment_id', application_state: 'connection_request_id' }[n.kind];
+  const field = { new_message: 'message_id', appointment_change: 'appointment_id', assignment: 'assignment_id', application_state: 'connection_request_id', submission: 'submission_id' }[n.kind];
   return { id: n.id, event_id: n.event_id, kind: n.kind, reference: { [field]: (n.reference as any)[field] } as CareNotification['reference'], created_at: n.created_at, ...(n.read_at ? { read_at: n.read_at } : {}) };
 };
 
@@ -221,12 +221,49 @@ export class CommunityService extends LifecycleService {
       }
       const after = cursor ? this.cursorAfter(cursor, actor, 'notifications', String(a.authorization_revision)) : null;
       const rows = await tx.query<Notice>('notifications', { recipient_uid: actor.uid }, after, limit + 1), page = rows.slice(0, limit), items = [];
-      for (const n of page) {
-        // Closed relationships and suspended practices never retain communication access.
-        try { await this.noticeAccess(tx, actor, n); } catch (e) { if ((e as { status?: number }).status === 403 || (e as { status?: number }).status === 404) continue; throw e; }
-        items.push(noticeDTO(n));
-      }
+      // Batch 10 (3.1/3.2): one access check per relationship (or application), run in parallel. Before, every notice
+      // re-ran ~7 sequential reads, so a patient inbox of 10 notices took ~28 s and the view looked stuck.
+      const checks = new Map<string, Promise<boolean>>();
+      const allowed = (n: Notice) => {
+        const key = n.kind === 'application_state' ? `a:${(n.reference as { connection_request_id: string }).connection_request_id}:${n.organization_id}` : `r:${n.relationship_id}`;
+        if (!checks.has(key)) checks.set(key, this.noticeAccess(tx, actor, n).then(() => true, e => {
+          // Closed relationships and suspended practices never retain communication access.
+          if ((e as { status?: number }).status === 403 || (e as { status?: number }).status === 404) return false; throw e;
+        }));
+        return checks.get(key)!;
+      };
+      const verdicts = await Promise.all(page.map(allowed));
+      page.forEach((n, i) => { if (verdicts[i]) items.push(noticeDTO(n)); });
       return this.output('NotificationListDTO', { items, next_cursor: rows.length > limit ? this.cursor(actor, 'notifications', String(a.authorization_revision), page[page.length - 1].id) : null });
+    });
+  }
+  /** Batch 10 (3.2): the cheap poll. Two counts (1 read per 1,000 index entries each) + the account read. A change in
+   *  either number means the client fetches the list (which also materializes new assignment notices). */
+  async notificationCount(actor: Actor) {
+    return this.store.transaction(async tx => {
+      const a = await tx.get<{ state: string; general_access?: boolean }>('accounts', actor.uid);
+      if (a?.state !== 'registered') throw denied();
+      const notifications = await tx.count('notifications', { recipient_uid: actor.uid });
+      const assignments = a.general_access ? await tx.count('assignments', { patient_uid: actor.uid }) : 0;
+      return this.output('NotificationCountDTO', { notifications, assignments });
+    });
+  }
+  /** Batch 10 (3.2): mark many notices read in ONE transaction (one batched write). Own notices only; unknown,
+   *  foreign or already-read ids are skipped. Returns the updated notices. */
+  async readAllNotifications(actor: Actor, body: unknown) {
+    checkSchema<{ ids: string[] }>('ReadAllNotificationsRequest', body);
+    return this.store.transaction(async tx => {
+      const a = await tx.get<{ state: string }>('accounts', actor.uid);
+      if (a?.state !== 'registered') throw denied();
+      const rows = await Promise.all(body.ids.map(id => tx.get<Notice>('notifications', id)));
+      const at = this.time(), items: CareNotification[] = [];
+      for (const n of rows) {
+        if (!n || n.recipient_uid !== actor.uid || n.read_at) continue;
+        const next = { ...n, read_at: at };
+        tx.set('notifications', n.id, next);
+        items.push(noticeDTO(next));
+      }
+      return { items };
     });
   }
   private async noticeAccess(tx: PlatformTransaction, actor: Actor, n: Notice) {
@@ -247,12 +284,23 @@ export class CommunityService extends LifecycleService {
         if (account?.state !== 'registered') throw denied();
         if (!account.general_access) return null;
         const rows = await tx.query<any>('assignments', { patient_uid: actor.uid }, after, 200), pending: Notice[] = [];
-        for (const a of rows) {
-          const id = `notice_${hash(['assignment', a.id, actor.uid])}`, previous = await tx.get('notifications', id);
-          if (previous) continue;
-          try { await this.patientRelation(tx, actor, a.relationship_id); } catch (e) { if (e instanceof PlatformError && [403, 404].includes(e.status)) continue; throw e; }
+        // Batch 10: existence reads in parallel; one relationship check per relationship (was sequential per assignment).
+        const ids = rows.map(a => `notice_${hash(['assignment', a.id, actor.uid])}`);
+        const previous = await Promise.all(ids.map(id => tx.get('notifications', id)));
+        const relations = new Map<string, Promise<boolean>>();
+        const related = (rid: string) => {
+          if (!relations.has(rid)) relations.set(rid, this.patientRelation(tx, actor, rid).then(() => true, e => {
+            if (e instanceof PlatformError && [403, 404].includes(e.status)) return false; throw e;
+          }));
+          return relations.get(rid)!;
+        };
+        const fresh = rows.filter((_, i) => !previous[i]);
+        const ok = await Promise.all(fresh.map(a => related(a.relationship_id)));
+        fresh.forEach((a, i) => {
+          if (!ok[i]) return;
+          const id = `notice_${hash(['assignment', a.id, actor.uid])}`;
           pending.push({ id, event_id: a.id, recipient_uid: actor.uid, relationship_id: a.relationship_id, organization_id: a.organization_id, kind: 'assignment', reference: { assignment_id: a.id }, created_at: a.created_at });
-        }
+        });
         for (const n of pending) tx.create('notifications', n.id, n);
         return rows.length === 200 ? rows[rows.length - 1].id : null;
       });

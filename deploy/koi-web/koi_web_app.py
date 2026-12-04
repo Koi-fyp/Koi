@@ -35,8 +35,12 @@ PORT = 3000
 # public-build.json (go_live.bat passes them as overrides); deploy refuses if they are missing or different.
 EXHIBIT_PUBLIC_POLL = {
     "NEXT_PUBLIC_KOI_PLATFORM_NAV_POLL_MS": "60000",
-    "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS": "4000",     # batch 5: count-only head poll (~2 reads), ~1,800 reads/h
-    "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS": "30000",
+    # batch 10: an open thread polls at 4 s only while visible, focused and active in the last 2 min; else 20 s; hidden paused
+    "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS": "4000",     # count-only head poll (~2 reads)
+    "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS": "30000",     # legacy name, no longer read by the client (batch 10)
+    # batch 10: ONE leader tab per user polls the cheap count (2-3 reads) every 12 s while any tab is visible, 60 s hidden,
+    # paused after 5 min idle; the list is fetched only when the count changes or on focus/action
+    "NEXT_PUBLIC_KOI_PLATFORM_NOTIFICATION_POLL_MS": "12000",
 }
 EXHIBIT_ACCESS_POLL_MS = "60000"                    # server-side access re-check (runtime, not inlined)
 

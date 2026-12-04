@@ -286,6 +286,9 @@ export class LifecycleService extends PlatformService {
         const jobRecord = { job, submission_id: sid, attempt_count: 0, idempotency_key: sid, revision: 1 }; checkSchema('AIJobRecord', jobRecord);
         tx.create('submissions', sid, { ...submission, psychologist_uid: a.psychologist_uid });
         tx.create('professional_notifications', `notice_${sid}`, { id: `notice_${sid}`, event_id: sid, submission_id: sid, organization_id: a.organization_id, recipient_uid: a.psychologist_uid, created_at: at });
+        // Batch 10 (3.2): the psychologist's care inbox (bell, toast, badge) reads `notifications`; write it in the SAME transaction.
+        const nid = `notice_${hash(['submission', sid])}`;
+        tx.create('notifications', nid, { id: nid, event_id: sid, recipient_uid: a.psychologist_uid, relationship_id: a.relationship_id, organization_id: a.organization_id, kind: 'submission', reference: { submission_id: sid }, created_at: at });
         tx.create('ai_jobs', jid, jobRecord); tx.create('clinician_evaluations', eid, evaluation);
         result = this.ack(updated);
       } else result = this.output('AutosaveAckDTO', { attempt_id: id, revision: updated.revision, server_updated_at: at, status: 'in_progress' });
@@ -389,10 +392,12 @@ export class LifecycleService extends PlatformService {
       }
       const scope = `${kind}:${org}:${evaluationId ?? ''}`, after = cursor ? this.cursorAfter(cursor, actor, scope, revision) : null;
       const rows = await tx.query<any>(collection, filters, after, limit + 1), items: any[] = [];
-      for (const row of rows.slice(0, limit)) {
+      // Batch 10 (3.1): patient assignment checks run in parallel (were sequential: ~17 s for 5 assignments).
+      const assigned = kind === 'assignments' ? await Promise.all(rows.slice(0, limit).map(row => this.patientAssignment(tx, actor, row.id).then(
+        ({ a, v }) => this.assignmentDTO(a, v), error => { if (error instanceof PlatformError && [403, 404].includes(error.status)) return null; throw error; }))) : [];
+      for (const [index, row] of rows.slice(0, limit).entries()) {
         if (kind === 'assignments') {
-          try { const { a, v } = await this.patientAssignment(tx, actor, row.id); items.push(this.assignmentDTO(a, v)); }
-          catch (error) { if (!(error instanceof PlatformError && [403, 404].includes(error.status))) throw error; }
+          if (assigned[index]) items.push(assigned[index]);
         } else if (kind === 'relationships') items.push(relationDTO(row));
         else if (kind === 'connections') items.push(connectionDTO(row));
         else if (kind === 'submissions') items.push(submissionDTO(await this.scopedSubmission(tx, actor, row.id)));

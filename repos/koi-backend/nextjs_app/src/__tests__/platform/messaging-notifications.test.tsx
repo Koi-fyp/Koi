@@ -9,12 +9,15 @@ const mockRequest = jest.fn(), mockDispose = jest.fn();
 let mockUser: { uid: string } | null = { uid: 'patient' };
 jest.mock('@/lib/platform/professional-auth', () => ({ useProfessionalAuth: () => ({ loading: false, user: mockUser, currentUser: () => mockUser }) }));
 jest.mock('@/lib/platform/client', () => ({ professionalApi: () => ({ request: mockRequest, dispose: mockDispose }) }));
-import PlatformNavigation from '@/components/platform/PlatformNavigation';
+import PlatformNavigationMenu from '@/components/platform/PlatformNavigation';
+import GlobalCareNotifications from '@/components/platform/GlobalCareNotifications';
+// Batch 10 (3.2): the menu shows counts; the one app-wide client (mounted in the app provider) polls and toasts.
+const PlatformNavigation = (props: { expanded?: boolean }) => <><PlatformNavigationMenu {...props} /><GlobalCareNotifications /></>;
 
 const caps = (professional: boolean, patient: boolean): CapabilitiesDTO => ({ uid: 'patient', contract_version: '0.5.0', account_state: 'registered', authorization_revision: 1, capabilities: { expert_directory: true, professional_workspace: professional, companion_account_sync: true, create_organization: false }, professional_organization_ids: professional ? ['org'] : [], active_patient_relationships: patient ? [{ relationship_id: 'rel', organization_id: 'org', psychologist_uid: 'pro' }] : [] });
 const notice = (id: string, read = false): CareNotification => ({ id, event_id: id, kind: 'new_message', reference: { message_id: `message_${id}` }, created_at: '2026-01-01T00:00:00Z', ...(read ? { read_at: '2026-01-02T00:00:00Z' } : {}) });
 let notices: CareNotification[] = [], capabilities = caps(false, true);
-const route = (path: string) => { if (path.startsWith('/api/v1/me/capabilities')) return Promise.resolve(capabilities); if (path.startsWith('/api/v1/notifications')) return Promise.resolve({ items: notices, next_cursor: null }); return Promise.reject(new Error(path)); };
+const route = (path: string) => { if (path.startsWith('/api/v1/me/capabilities')) return Promise.resolve(capabilities); if (path.startsWith('/api/v1/notifications/count')) return Promise.resolve({ notifications: notices.length, assignments: 0 }); if (path.startsWith('/api/v1/notifications')) return Promise.resolve({ items: notices, next_cursor: null }); return Promise.reject(new Error(path)); };
 const poll = async () => { await act(async () => { window.dispatchEvent(new Event('focus')); }); };
 
 beforeEach(() => { mockUser = { uid: 'patient' }; mockRequest.mockReset().mockImplementation(route); notices = []; capabilities = caps(false, true); unreadStore.reset(); document.title = 'KOI'; localStorage.clear(); });
@@ -93,11 +96,26 @@ describe('unread badge, title, toast and desktop notices', () => {
     const calls = mockRequest.mock.calls.filter(c => String(c[0]).startsWith('/api/v1/notifications')).length;
     await poll(); expect(mockRequest.mock.calls.filter(c => String(c[0]).startsWith('/api/v1/notifications')).length).toBe(calls);
   });
-  it('lets the store mark notices read sequentially and updates the badge', async () => {
+  it('lets the store mark notices read in ONE batched write and updates the badge at once', async () => {
     notices = [notice('1'), notice('2')]; render(<PlatformNavigation expanded />); await waitFor(() => expect(document.title).toBe('(2) KOI'));
-    mockRequest.mockImplementation((path: string, method?: string) => method === 'POST' ? Promise.resolve({ ...notices.find(n => path.includes(n.id))!, read_at: 'now' }) : route(path));
-    await act(async () => { await unreadStore.markRead?.(['1']); });
-    await waitFor(() => expect(document.title).toBe('(1) KOI'));
-    expect(mockRequest).toHaveBeenCalledWith('/api/v1/notifications/1/read', 'POST', {});
+    mockRequest.mockImplementation((path: string, method?: string, body?: { ids: string[] }) => method === 'POST' ? Promise.resolve({ items: notices.filter(n => body!.ids.includes(n.id)).map(n => ({ ...n, read_at: 'now' })) }) : route(path));
+    await act(async () => { await unreadStore.markRead?.(['1', '2']); });
+    await waitFor(() => expect(document.title).toBe('KOI'));
+    expect(mockRequest.mock.calls.filter(c => c[1] === 'POST')).toEqual([['/api/v1/notifications/read-all', 'POST', { ids: ['1', '2'] }]]);
+  });
+  it('polls the cheap count endpoint and fetches the list only when the count changes', async () => {
+    jest.useFakeTimers();
+    try {
+      notices = [notice('1')]; render(<PlatformNavigation expanded />);
+      await act(async () => { await jest.advanceTimersByTimeAsync(100); });
+      const lists = () => mockRequest.mock.calls.filter(c => String(c[0]).startsWith('/api/v1/notifications?')).length;
+      const counts = () => mockRequest.mock.calls.filter(c => String(c[0]) === '/api/v1/notifications/count').length;
+      const l0 = lists(), c0 = counts();
+      await act(async () => { await jest.advanceTimersByTimeAsync(12500); });
+      expect(counts()).toBe(c0 + 1); expect(lists()).toBe(l0);
+      notices = [notice('1'), notice('2')];
+      await act(async () => { await jest.advanceTimersByTimeAsync(12500); });
+      expect(lists()).toBe(l0 + 1);
+    } finally { jest.useRealTimers(); }
   });
 });

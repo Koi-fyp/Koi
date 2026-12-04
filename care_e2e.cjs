@@ -135,6 +135,13 @@ function answerFor(q) {
     }
     return { status: submissionId ? 200 : 404, state: submissionId ? 'found' : 'not listed' };
   });
+  // Batch 10 (3.2): the submission must also reach the psychologist's care inbox (bell/toast), same transaction.
+  await step('psychologist notified (care inbox)', async () => {
+    const count = await psy('/api/v1/notifications/count');
+    const r = await psy('/api/v1/notifications?limit=100');
+    const hit = r.data?.items?.some(n => n.kind === 'submission' && n.reference?.submission_id === submissionId);
+    return { status: hit ? r.status : 404, state: `${hit ? 'notice present' : 'no submission notice'}; count endpoint HTTP ${count.status}` };
+  });
   await step(`evaluation (poll <= ${POLL_S}s)`, async () => {
     const end = Date.now() + POLL_S * 1000; let last = '', status = 0, w;
     while (Date.now() < end) {

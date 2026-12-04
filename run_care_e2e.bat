@@ -17,6 +17,16 @@ for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format s"') do set "ST
 echo Care E2E against %KOI_WEB_URL%. Output also goes to %KOI_E2E_OUT%.
 node "%~dp0care_e2e.cjs"
 set "RC=%ERRORLEVEL%"
+rem Batch 10 (3.1): General User role, read-only (sign-in from E:\Koi\private\demo_logins.txt; nothing printed but statuses).
+if exist "E:\Koi\private\demo_logins.txt" (
+  >> "%KOI_E2E_OUT%" echo ----- general user role probe ^(read-only^)
+  set "KOI_PROBE_ROLES=general"
+  node "%~dp0care_role_probe.cjs" >> "%KOI_E2E_OUT%" 2>&1
+  if errorlevel 1 set "RC=1"
+  echo General User probe written to %KOI_E2E_OUT%
+) else (
+  echo General User probe skipped: no E:\Koi\private\demo_logins.txt
+)
 >> "%KOI_E2E_OUT%" echo ===== exit code %RC%
 echo Saved: %KOI_E2E_OUT%  (exit code %RC%)
 endlocal & exit /b %RC%

@@ -107,7 +107,7 @@ echo [4] local reviewed-production configuration check (no cloud writes)
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:KOI_PLATFORM_CURSOR_SIGNING_KEY=(Get-Content -LiteralPath '%KOI_CURSOR_KEY_FILE%' -Raw).Trim(); . .\scripts\web5-cloud-env.ps1 -ServiceAccountFile '%KOI_SA_FILE%' -RulesEvidenceFile '%RUN%\verified-rules.json'" || goto :fail
 
 echo [5] public build env (allowlisted NEXT_PUBLIC_* names only; values not printed)
-node "%REL%\deploy\koi-web\extract_public_env.cjs" "%KOI_ENV_FILE%" "%REL%\deploy\koi-web\public-build.json" "NEXT_PUBLIC_KOI_EMOTION_BASE=%EMO_URL%" "NEXT_PUBLIC_KOI_PLATFORM_NAV_POLL_MS=60000" "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS=4000" "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS=30000" || goto :fail
+node "%REL%\deploy\koi-web\extract_public_env.cjs" "%KOI_ENV_FILE%" "%REL%\deploy\koi-web\public-build.json" "NEXT_PUBLIC_KOI_EMOTION_BASE=%EMO_URL%" "NEXT_PUBLIC_KOI_PLATFORM_NAV_POLL_MS=60000" "NEXT_PUBLIC_KOI_PLATFORM_MESSAGE_POLL_MS=4000" "NEXT_PUBLIC_KOI_PLATFORM_UNREAD_POLL_MS=30000" "NEXT_PUBLIC_KOI_PLATFORM_NOTIFICATION_POLL_MS=12000" || goto :fail
 
 echo [6] deploy koi-web (production build inside the Modal image; one container)
 cd /d "%REL%"

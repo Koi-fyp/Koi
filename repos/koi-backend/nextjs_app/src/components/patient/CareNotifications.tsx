@@ -12,26 +12,28 @@ import { newestFirst } from '@/lib/platform/sort';
 
 export type NotificationWorkspace = 'patient' | 'professional';
 // Generic labels only: a notification never shows message, answer or appointment text.
-const notificationLabels: Record<CareNotification['kind'], string> = { new_message: 'New care message', appointment_change: 'Appointment update', assignment: 'Questionnaire assigned', application_state: 'Application update' };
+const notificationLabels: Record<CareNotification['kind'], string> = { new_message: 'New care message', appointment_change: 'Appointment update', assignment: 'Questionnaire assigned', application_state: 'Application update', submission: 'Questionnaire submitted' };
 const destinations: Record<NotificationWorkspace, Record<CareNotification['kind'], { href: string; label: string }>> = {
   patient: {
     new_message: { href: '/patient?view=messages#messages', label: 'Open messages' },
     appointment_change: { href: '/patient?view=appointments', label: 'Open appointments' },
     assignment: { href: '/patient?view=questionnaires#questionnaires', label: 'Open questionnaires' },
     application_state: { href: '/patient?view=applications#applications', label: 'View current applications' },
+    submission: { href: '/patient?view=questionnaires#questionnaires', label: 'Open questionnaires' },
   },
   professional: {
     new_message: { href: '/professional?view=messages#messages', label: 'Open messages' },
     appointment_change: { href: '/professional?view=appointments', label: 'Open appointments' },
     assignment: { href: '/professional?view=analytics#practice-analytics', label: 'Open assignments' },
     application_state: { href: '/professional?view=patients#patients', label: 'Open applications' },
+    submission: { href: '/professional?view=submissions#submissions', label: 'Review submission' },
   },
 };
 export const notificationDestination = (n: CareNotification, workspace: NotificationWorkspace) => destinations[workspace][n.kind];
 export const notificationLabel = (n: CareNotification) => notificationLabels[n.kind];
 /** Newest first; ties keep a stable id order. */
 export const sortNotifications = (items: CareNotification[]) => newestFirst(items, n => n.created_at);
-export const MAX_MARK_ALL = 50;
+export const MAX_MARK_ALL = 100;
 const fatal = (e: unknown) => e instanceof PlatformClientError ? [401, 403].includes(e.status) : [401, 403].includes((e as { status?: number } | null)?.status ?? 0);
 
 export default function CareNotifications({ api, onError, workspace = 'patient' }: { api: ProfessionalApi; onError: (e: unknown) => void; workspace?: NotificationWorkspace }) {
@@ -52,16 +54,19 @@ export default function CareNotifications({ api, onError, workspace = 'patient' 
   };
   const read = async (id: string) => { setBusy(true); try { await markOne(id); } catch (e) { if (alive.current) { setError('Unable to mark notification read.'); onError(e); } } finally { if (alive.current) setBusy(false); } };
   const readAll = async () => {
-    setBusy(true); setError('');
+    // Batch 10 (3.2): ONE batched write, optimistic UI; the other tabs follow through the shared client.
+    const ids = sortNotifications(items).filter(item => !item.read_at).slice(0, MAX_MARK_ALL).map(n => n.id);
+    if (!ids.length) return;
+    const at = new Date().toISOString(), before = items;
+    setError(''); setItems(old => old.map(n => ids.includes(n.id) && !n.read_at ? { ...n, read_at: at } : n));
     try {
-      // Sequential and capped; an already-read or vanished notice is skipped.
-      for (const n of sortNotifications(items).filter(item => !item.read_at).slice(0, MAX_MARK_ALL)) {
-        try { await markOne(n.id); } catch (e) { if (fatal(e)) throw e; }
-        if (!alive.current) return;
+      if (unreadStore.markRead) await unreadStore.markRead(ids);
+      else {
+        const result = await api.request<{ items: CareNotification[] }>('/api/v1/notifications/read-all', 'POST', { ids });
+        if (alive.current && Array.isArray(result?.items)) setItems(old => old.map(n => result.items.find(x => x.id === n.id) ?? n));
       }
-      snackbar.success('Notifications marked as read');
-    } catch (e) { if (alive.current) { setError('Unable to mark notifications read.'); onError(e); } }
-    finally { if (alive.current) setBusy(false); }
+      if (alive.current) snackbar.success('Notifications marked as read');
+    } catch (e) { if (alive.current) { setItems(before); setError('Unable to mark notifications read.'); onError(e); } }
   };
   const sorted = sortNotifications(items), unread = sorted.filter(n => !n.read_at).length;
   return <NeoCard className="professional-card"><div className="professional-row professional-between"><h3>Notifications</h3>{unread > 0 && <NeoButton variant="secondary" disabled={busy} onClick={() => void readAll()}>Mark all as read</NeoButton>}</div>

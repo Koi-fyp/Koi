@@ -5,7 +5,7 @@ import { professionalApi } from '@/lib/platform/client';
 import { platformLinks } from '@/lib/platform/navigation';
 import { navPollMs } from '@/lib/platform/poll-config';
 import { badgeText } from '@/lib/platform/messaging/model';
-import { useUnreadMessages } from '@/components/messaging/useUnreadMessages';
+import { useUnreadCount, useUnreadNoticeCount } from '@/components/messaging/useUnreadMessages';
 import CareLink from './CareLink';
 import type { CapabilitiesDTO } from '@/lib/platform/types';
 
@@ -39,11 +39,11 @@ export default function PlatformNavigation({ expanded = false, compact = false, 
   // plus Messages so the unread badge stays visible inside the care workspace.
   const menuLinks = platformLinks(caps).filter(link => workspace !== 'care' || ['/?home=1', '/patient', '/professional?view=dashboard#practice-dashboard', '/account'].includes(link.href) || link.href.includes('view=messages') || link.href.includes('view=notifications'));
   // The same single poller also feeds the Notifications badge and its generic toast.
-  const unread = useUnreadMessages(uid, current.current, caps?.account_state === 'registered' && (patient || professional || !!caps?.capabilities.expert_directory), patient && professional ? 'both' : professional ? 'professional' : 'patient');
+  const unread = { count: useUnreadCount(), notices: useUnreadNoticeCount() };
   const toastBox = 'fixed right-4 z-[70] bg-white border-[3px] border-black rounded-2xl shadow-[4px_4px_0_#000] p-3 flex items-center gap-3';
   const messagesLink = platformLinks(caps).find(l => l.href.includes('view=messages')), noticesLink = platformLinks(caps).find(l => l.href.includes('view=notifications'));
-  const toast = <>{unread.toast && <div role="status" aria-live="polite" className={`${toastBox} bottom-4`}><span>New message</span>{messagesLink && <a className="underline" href={messagesLink.href}>Open</a>}<button type="button" className="underline" onClick={unread.dismissToast}>Dismiss</button></div>}
-    {unread.noticeToast && <div role="status" aria-live="polite" className={`${toastBox} ${unread.toast ? 'bottom-24' : 'bottom-4'}`}><span>New notification</span>{noticesLink && <a className="underline" href={noticesLink.href}>Open notifications</a>}<button type="button" className="underline" onClick={unread.dismissNoticeToast}>Dismiss</button></div>}</>;
+  // Batch 10 (3.2): toasts come from the one app-wide client (GlobalCareNotifications); this menu only shows counts.
+  const toast = null;
   const badge = (count: number) => count > 0 && <> <span aria-hidden="true" className="professional-badge">{badgeText(count)}</span><span className="sr-only"> ({count} unread)</span></>;
   const links = <div role={expanded ? 'navigation' : 'group'} aria-label="KOI account navigation" className="flex flex-col gap-2">{menuLinks.map(link => <a key={link.href} href={link.href} className="neo-btn-ghost motion-reduce:!transform-none" style={{ textAlign: 'left', fontSize: '.875rem' }}>{link.label}{link.href.includes('view=messages') && badge(unread.count)}{link.href.includes('view=notifications') && badge(unread.notices)}</a>)}{auth.loading || uid && !caps && !error ? <span role="status"><span className="neo-spinner" aria-hidden="true" /> Checking access…</span> : null}{error && <p role="status">Account access unavailable. Clinical links are locked.</p>}</div>;
   if (overview) {

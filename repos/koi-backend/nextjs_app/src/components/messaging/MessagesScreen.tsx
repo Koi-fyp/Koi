@@ -6,7 +6,8 @@ import type { HumanMessage } from '@/lib/platform/community-types';
 import type { Page, Relationship } from '@/lib/platform/patient-types';
 import { desktopPermission, disableDesktop, enableDesktop, desktopEnabled } from '@/lib/platform/messaging/desktop';
 import { MAX_CONVERSATIONS, badgeText, dayLabel, mergeMessages, noticeMessageId, preview, shortId, timeLabel, unreadForThread, unreadMessageNotices } from '@/lib/platform/messaging/model';
-import { messagePollMs } from '@/lib/platform/messaging/poll-config';
+import { messagePollMs, messageThreadDelay } from '@/lib/platform/messaging/poll-config';
+import { installActivityTracker, lastActivityAt } from '@/lib/platform/messaging/activity';
 import { createPoller } from '@/lib/platform/messaging/poller';
 import { loadThread } from '@/lib/platform/messaging/thread';
 import { unreadStore } from '@/lib/platform/messaging/unread-store';
@@ -127,7 +128,9 @@ export default function MessagesScreen({ api, role, patientRelationships, organi
     if (!openId || !active) return;
     const id = openId;
     unreadStore.activeChat = { hasMessage: m => !!threadsRef.current[id]?.messages.some(x => x.id === m), refresh: () => refresh(id).catch(() => undefined) };
-    const poller = createPoller({ intervalMs: messagePollMs(), run: () => check(id), isFatal: stops });
+    installActivityTracker();
+    const poller = createPoller({ intervalMs: messagePollMs(), run: () => check(id), isFatal: stops,
+      intervalFn: () => messageThreadDelay({ focused: document.hasFocus(), now: Date.now(), lastActivity: lastActivityAt() }) });
     poller.start();
     return () => { poller.stop(); unreadStore.activeChat = null; };
   }, [openId, refresh, check, active]);
