@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../chat/chat_api.dart';
@@ -21,6 +23,18 @@ class ActivitySuggestionFixtureClient extends ChatApiClient {
     'I finished it',
   };
 
+  static const _structured = {
+    'Suggest a saved activity': ('save_task', 'Review one exam topic'),
+    'Suggest a small plan': ('start_plan', 'Sketch a five-minute study plan'),
+    'Suggest go-to support': (
+      'save_go_to',
+      'Set aside two minutes to rest my eyes',
+    ),
+  };
+
+  static bool _hasFixture(Object? message) =>
+      _samples.contains(message) || _structured.containsKey(message);
+
   @override
   bool get isConfigured => true;
 
@@ -36,17 +50,24 @@ class ActivitySuggestionFixtureClient extends ChatApiClient {
   }) async {
     final history = body['session_history']! as List<Map<String, String>>;
     if (audio != null ||
-        !_samples.contains(body['message']) ||
+        !_hasFixture(body['message']) ||
         body['policy_event'] != null ||
         history.any(
           (turn) =>
-              turn['role'] == historyRoleUser &&
-              !_samples.contains(turn['content']),
+              turn['role'] == historyRoleUser && !_hasFixture(turn['content']),
         )) {
       throw const ChatApiException(ChatApiException.notConfigured);
     }
+    final entry = _structured[body['message']];
+    final action = entry == null
+        ? ''
+        : 'event: ui_action\ndata: ${jsonEncode({
+            'name': entry.$1,
+            'args': {'text': entry.$2},
+          })}\n\n';
     final parser = SseChatParser(handlers: handlers)
       ..add(
+        '$action'
         'event: risk\ndata: {"status":"ok","risk_category":"LOW"}\n\n'
         'event: done\ndata: {"full_text":"Local activity suggestion fixture (debug)."}\n\n',
       )

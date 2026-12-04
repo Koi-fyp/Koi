@@ -6,12 +6,15 @@ import '../core/key_value_store.dart';
 const jigsawSize = 25;
 const jigsawMilestones = [5, 10, 15, 20, 25];
 
+enum ActivityKind { task, plan, goTo }
+
 enum ActivityChange { complete, reopen, archive, restore }
 
 class SavedActivity {
   const SavedActivity({
     required this.id,
     required this.title,
+    this.kind = ActivityKind.task,
     this.revision = 0,
     this.completed = false,
     this.everCompleted = false,
@@ -21,6 +24,7 @@ class SavedActivity {
   factory SavedActivity.fromJson(Map<String, dynamic> json) => SavedActivity(
     id: json['id'] as String,
     title: json['title'] as String,
+    kind: ActivityKind.values.byName(json['kind'] as String? ?? 'task'),
     revision: json['revision'] as int,
     completed: json['completed'] as bool,
     everCompleted: json['everCompleted'] as bool,
@@ -29,6 +33,7 @@ class SavedActivity {
 
   final String id;
   final String title;
+  final ActivityKind kind;
   final int revision;
   final bool completed;
   final bool everCompleted;
@@ -37,6 +42,7 @@ class SavedActivity {
   Map<String, Object> toJson() => {
     'id': id,
     'title': title,
+    'kind': kind.name,
     'revision': revision,
     'completed': completed,
     'everCompleted': everCompleted,
@@ -46,6 +52,7 @@ class SavedActivity {
   SavedActivity apply(ActivityChange change) => SavedActivity(
     id: id,
     title: title,
+    kind: kind,
     revision: revision + 1,
     completed: switch (change) {
       ActivityChange.complete => true,
@@ -117,6 +124,7 @@ class ActivityRepository {
 
   static const boxName = 'koi_activities';
   static const titleLimit = 120;
+  static const structuredTextLimit = 2000;
   final KeyValueStore box;
   final MessageCipher cipher;
   final CryptoContextGetter cryptoContext;
@@ -138,9 +146,14 @@ class ActivityRepository {
     return ActivityHistory.decode(await cipher.decrypt(payload, key.secret));
   });
 
-  Future<void> save(String uid, String input, bool Function() allowed) async {
+  Future<void> save(
+    String uid,
+    String input,
+    bool Function() allowed, {
+    ActivityKind kind = ActivityKind.task,
+  }) async {
     final title = input.trim();
-    if (title.isEmpty || title.length > titleLimit) {
+    if (title.isEmpty || title.length > structuredTextLimit) {
       throw ArgumentError('Invalid activity title length');
     }
     await _write(
@@ -148,7 +161,7 @@ class ActivityRepository {
       allowed,
       (history) => ActivityHistory(
         activities: [
-          SavedActivity(id: uuidV4(), title: title),
+          SavedActivity(id: uuidV4(), title: title, kind: kind),
           ...history.activities,
         ],
         receipts: history.receipts,

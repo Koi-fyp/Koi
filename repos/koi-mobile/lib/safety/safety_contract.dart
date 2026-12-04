@@ -272,9 +272,6 @@ class UiAction {
   static const String stopBreathing = 'stop_breathing';
   static const String pauseBreathing = 'pause_breathing';
 
-  // TODO(exercises): start_grounding, start_plan, save_task, save_go_to are
-  // also ui_actions; nothing on mobile handles them yet.
-
   static UiAction? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final name = raw['name'];

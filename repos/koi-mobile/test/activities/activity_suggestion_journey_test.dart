@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koi_mobile/activities/activity_providers.dart';
+import 'package:koi_mobile/activities/activity_repository.dart';
 import 'package:koi_mobile/activities/activity_suggestion_fixture.dart';
 import 'package:koi_mobile/app/providers.dart';
 import 'package:koi_mobile/chat/chat_api.dart';
@@ -297,7 +298,98 @@ void main() {
     expect(find.text('1 of 25 pieces unlocked'), findsOneWidget);
   });
 
+  testWidgets('an unsafe structured event stays hidden and cannot save', (
+    tester,
+  ) async {
+    final api = _LocalChat()
+      ..risk =
+          'event: ui_action\ndata: {"name":"save_task","args":{"text":"Review notes"}}\n\n'
+          'event: risk\ndata: {"status":"unavailable"}\n\n';
+    final container = await openChat(tester, api);
+    await send(tester, 'A fixture turn');
+    expect(
+      find.byKey(const Key('structured-activity-suggestion')),
+      findsNothing,
+    );
+    expect(
+      (await container.read(activityRepositoryProvider).load(uid)).activities,
+      isEmpty,
+    );
+  });
+
   if (const bool.fromEnvironment('KOI_ACTIVITY_SUGGESTION_FIXTURE')) {
+    testWidgets(
+      'web structured save and My activities use the shared daily receipt',
+      (tester) async {
+        final container = await openChat(
+          tester,
+          createChatApiClient(),
+          token: null,
+        );
+        final repository = container.read(activityRepositoryProvider);
+        final card = find.byKey(const Key('structured-activity-suggestion'));
+        await send(tester, 'Suggest go-to support');
+        expect(card, findsOneWidget);
+        await tap(tester, 'Dismiss');
+        expect((await repository.load(uid)).activities, isEmpty);
+        await send(tester, 'Suggest a small plan');
+        expect(find.text('Sketch a five-minute study plan'), findsOneWidget);
+        await tap(tester, 'Dismiss');
+        await send(tester, 'Suggest a saved activity');
+        expect(card, findsOneWidget);
+        expect(find.text('Review one exam topic'), findsOneWidget);
+        expect((await repository.load(uid)).activities, isEmpty);
+        await tap(tester, 'Save activity');
+        expect((await repository.load(uid)).pieceCount, 0);
+
+        await tap(tester, 'My activities');
+        final menu = find.widgetWithText(AlertDialog, 'My activities');
+        await tester.tap(
+          find.descendant(
+            of: menu,
+            matching: find.text('Plan a small activity'),
+          ),
+        );
+        await animate(tester);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Activity title'),
+          'Water the plant',
+        );
+        await tester.pump();
+        await tap(tester, 'Save activity');
+        await tester.tap(
+          find.descendant(
+            of: menu,
+            matching: find.text('Review one exam topic'),
+          ),
+        );
+        await animate(tester);
+        expect((await repository.load(uid)).pieceCount, 0);
+        await tap(tester, 'I completed it');
+        expect(menu, findsNothing);
+        final saved = await repository.load(uid);
+        expect(
+          saved.activities.singleWhere((a) => a.completed).kind,
+          ActivityKind.task,
+        );
+        expect(saved.pieceCount, 1);
+
+        await tester.tap(find.byKey(const Key('nav-tab-progress')));
+        await animate(tester);
+        await tap(tester, 'Activities');
+        await tap(tester, 'Mark complete');
+        await tap(tester, 'Confirm completion');
+        expect(
+          (await repository.load(uid)).activities.every((a) => a.completed),
+          isTrue,
+        );
+        await tester.pageBack();
+        await animate(tester);
+        await tap(tester, 'Jigsaw');
+        expect(find.text('1 of 25 pieces unlocked'), findsOneWidget);
+      },
+    );
+
     testWidgets(
       'Android fixture saves and confirms with Modal endpoints disabled',
       (tester) async {

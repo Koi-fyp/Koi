@@ -111,6 +111,8 @@ Future<bool> planSmallActivity(
   WidgetRef ref,
   String uid, {
   String initialTitle = '',
+  ActivityKind kind = ActivityKind.task,
+  bool structured = false,
   bool review = true,
   bool Function()? stillAllowed,
 }) async {
@@ -119,10 +121,18 @@ Future<bool> planSmallActivity(
     context,
     ref,
     uid,
-    dialog: review ? (_) => _PlanDialog(initialTitle: initialTitle) : null,
+    dialog: review
+        ? (_) => _PlanDialog(
+            initialTitle: initialTitle,
+            limit: structured
+                ? ActivityRepository.structuredTextLimit
+                : ActivityRepository.titleLimit,
+          )
+        : null,
     initialValue: initialTitle,
     stillAllowed: stillAllowed,
-    commit: (title, allowed) => repository.save(uid, title!, allowed),
+    commit: (title, allowed) =>
+        repository.save(uid, title!, allowed, kind: kind),
   );
   if (title != null &&
       context.mounted &&
@@ -147,8 +157,9 @@ void _closeActivityDialog<T>(BuildContext context, [T? result]) {
 }
 
 class _PlanDialog extends StatefulWidget {
-  const _PlanDialog({required this.initialTitle});
+  const _PlanDialog({required this.initialTitle, required this.limit});
   final String initialTitle;
+  final int limit;
 
   @override
   State<_PlanDialog> createState() => _PlanDialogState();
@@ -171,7 +182,7 @@ class _PlanDialogState extends State<_PlanDialog> {
     content: TextField(
       controller: _controller,
       decoration: const InputDecoration(labelText: 'Activity title'),
-      maxLength: ActivityRepository.titleLimit,
+      maxLength: widget.limit,
       textCapitalization: TextCapitalization.sentences,
       onChanged: (value) => setState(() => _title = value.trim()),
     ),
@@ -265,6 +276,143 @@ class _ActivityConfirmationDialog extends StatelessWidget {
       ),
     ],
   );
+}
+
+void showMyActivities(BuildContext context, WidgetRef ref, String uid) {
+  final safety = ref.read(safetyControllerProvider);
+  final crisisCount = safety.crisisCount;
+  if (!ref.read(chatControllerProvider(uid)).activityMenuAllowed) return;
+  showDialog<void>(
+    context: context,
+    builder: (_) => _MyActivitiesDialog(uid: uid, crisisCount: crisisCount),
+  );
+}
+
+class _MyActivitiesDialog extends ConsumerStatefulWidget {
+  const _MyActivitiesDialog({required this.uid, required this.crisisCount});
+  final String uid;
+  final int crisisCount;
+
+  @override
+  ConsumerState<_MyActivitiesDialog> createState() =>
+      _MyActivitiesDialogState();
+}
+
+class _MyActivitiesDialogState extends ConsumerState<_MyActivitiesDialog> {
+  String? _selected;
+  bool _busy = false;
+
+  bool get _permitted =>
+      mounted &&
+      ref.read(authServiceProvider).user?.uid == widget.uid &&
+      ref.read(safetyControllerProvider).crisisCount == widget.crisisCount &&
+      ref.read(chatControllerProvider(widget.uid)).activityMenuAllowed;
+
+  Future<void> _act(SavedActivity? activity) async {
+    if (_busy || !_permitted) return;
+    setState(() => _busy = true);
+    try {
+      if (activity == null) {
+        await planSmallActivity(
+          context,
+          ref,
+          widget.uid,
+          stillAllowed: () => _permitted,
+        );
+      } else {
+        final completed = await completeSavedActivity(
+          context,
+          ref,
+          widget.uid,
+          activity,
+          confirmInDialog: false,
+          stillAllowed: () => _permitted,
+        );
+        if (completed && mounted && _permitted) _closeActivityDialog(context);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(activityOwnerProvider);
+    ref.watch(safetyControllerProvider);
+    ref.watch(
+      chatControllerProvider(widget.uid).select((c) => c.activityMenuAllowed),
+    );
+    final permitted = _permitted;
+    return AlertDialog(
+      title: const Text('My activities'),
+      scrollable: true,
+      content: !permitted
+          ? const Text('Activities paused. Close and reopen when ready.')
+          : ref
+                .watch(activityHistoryProvider)
+                .when(
+                  skipLoadingOnRefresh: false,
+                  skipLoadingOnReload: false,
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (_, _) => ActivityReadError(
+                    onRetry: () => ref.invalidate(activityHistoryProvider),
+                  ),
+                  data: (history) {
+                    final pending =
+                        history?.activities
+                            .where(
+                              (activity) =>
+                                  !activity.completed && !activity.archived,
+                            )
+                            .toList() ??
+                        [];
+                    final selected = pending
+                        .where((activity) => activity.id == _selected)
+                        .firstOrNull;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextButton(
+                          onPressed: _busy ? null : () => _act(null),
+                          child: const Text('Plan a small activity'),
+                        ),
+                        if (selected != null) ...[
+                          const Text('You saved this activity earlier.'),
+                          Text(selected.title),
+                          FilledButton(
+                            onPressed: _busy ? null : () => _act(selected),
+                            child: const Text('I completed it'),
+                          ),
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() => _selected = null),
+                            child: const Text('Back to pending'),
+                          ),
+                        ] else if (pending.isEmpty)
+                          const Text('No pending activities.')
+                        else
+                          for (final activity in pending)
+                            ListTile(
+                              title: Text(activity.title),
+                              onTap: _busy
+                                  ? null
+                                  : () =>
+                                        setState(() => _selected = activity.id),
+                            ),
+                      ],
+                    );
+                  },
+                ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => _closeActivityDialog(context),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  }
 }
 
 enum _ActivityFilter { pending, completed, archived }

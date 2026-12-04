@@ -9,6 +9,7 @@ import '../activities/activity_providers.dart';
 import '../activities/activity_repository.dart';
 import '../activities/activity_screens.dart';
 import '../activities/activity_suggestions.dart';
+import '../activities/structured_activity_suggestion.dart';
 import '../app/providers.dart';
 import '../checkins/checkin_models.dart' show dayKey;
 import '../checkins/checkin_providers.dart';
@@ -74,7 +75,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final turn = chat.activityActionTurn;
     ActivitySuggestion? suggestion;
     List<SavedActivity> completions = const [];
-    if (turn != null) {
+    final structured = chat.structuredActivity;
+    if (turn != null && structured == null) {
       final recent = chat.messages.reversed.where((m) => m.isUser);
       final latest = recent.firstOrNull;
       final reference = latest?.id == turn
@@ -140,6 +142,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               isTyping: chat.isTyping && !chat.isStreaming,
               footer: turn == null
                   ? null
+                  : structured != null
+                  ? _StructuredSuggestionCard(
+                      suggestion: structured,
+                      onSave: _activityBusy
+                          ? null
+                          : () => _saveStructured(uid, structured, turn),
+                      onDismiss: _activityBusy
+                          ? null
+                          : () => chat.hideActivityCard(turn),
+                    )
                   : completions.isNotEmpty
                   ? _CompletionCard(
                       key: ValueKey(('activity-completion', turn)),
@@ -176,13 +188,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               children: [
                 if (chat.backendStatus == BackendStatus.waking)
                   const WakingLine(),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => planSmallActivity(context, ref, uid),
-                    icon: const Icon(Icons.add_task),
-                    label: const Text('Plan a small activity'),
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: TextButton.icon(
+                        onPressed: chat.activityMenuAllowed
+                            ? () => showMyActivities(context, ref, uid)
+                            : null,
+                        icon: const Icon(Icons.checklist),
+                        label: const Text('My activities'),
+                      ),
+                    ),
+                    Flexible(
+                      child: TextButton.icon(
+                        onPressed: chat.activityMenuAllowed
+                            ? () => planSmallActivity(
+                                context,
+                                ref,
+                                uid,
+                                stillAllowed: () => chat.activityMenuAllowed,
+                              )
+                            : null,
+                        icon: const Icon(Icons.add_task),
+                        label: const Text('Plan a small activity'),
+                      ),
+                    ),
+                  ],
                 ),
                 InputBar(
                   onSend: (text) {
@@ -201,6 +232,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _saveStructured(
+    String uid,
+    StructuredActivitySuggestion suggestion,
+    String turn,
+  ) async {
+    if (_activityBusy) return;
+    final chat = ref.read(chatControllerProvider(uid));
+    bool allowed() => chat.activityActionTurn == turn;
+    if (!allowed()) return;
+    setState(() => _activityBusy = true);
+    try {
+      final saved = await planSmallActivity(
+        context,
+        ref,
+        uid,
+        initialTitle: suggestion.text,
+        kind: suggestion.kind,
+        structured: true,
+        review: suggestion.text.isEmpty,
+        stillAllowed: allowed,
+      );
+      if (saved && mounted) chat.hideActivityCard(turn);
+    } finally {
+      if (mounted) setState(() => _activityBusy = false);
+    }
   }
 
   Future<void> _confirmCompletion(
@@ -264,6 +322,48 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _input.requestFocus();
     }
   }
+}
+
+class _StructuredSuggestionCard extends StatelessWidget {
+  const _StructuredSuggestionCard({
+    required this.suggestion,
+    required this.onSave,
+    required this.onDismiss,
+  });
+
+  final StructuredActivitySuggestion suggestion;
+  final VoidCallback? onSave, onDismiss;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    child: Card(
+      key: const Key('structured-activity-suggestion'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              suggestion.heading,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (suggestion.text.isNotEmpty) Text(suggestion.text),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilledButton(
+                  onPressed: onSave,
+                  child: const Text('Save activity'),
+                ),
+                TextButton(onPressed: onDismiss, child: const Text('Dismiss')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _CompletionCard extends StatefulWidget {

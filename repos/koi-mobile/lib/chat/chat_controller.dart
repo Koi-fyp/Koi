@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../activities/structured_activity_suggestion.dart';
 import '../avatar/avatar_state.dart';
 import '../core/emotion.dart';
 import '../safety/safety_contract.dart' show RiskCategory, RiskResult, UiAction;
@@ -109,6 +110,20 @@ class ChatController extends ChangeNotifier {
   String? _latestTextTurn;
   String? _activityApprovedTurn;
   int? _activityCrisisCount;
+  StructuredActivitySuggestion? _structuredActivity;
+
+  StructuredActivitySuggestion? get structuredActivity =>
+      activityActionTurn == null ? null : _structuredActivity;
+
+  bool get activityMenuAllowed {
+    final safety = this.safety;
+    return !_disposed &&
+        !_isTyping &&
+        safety != null &&
+        safety.crisis == null &&
+        !safety.resolutionPending &&
+        !safety.breathingActive;
+  }
 
   String? get activityActionTurn {
     final safety = this.safety;
@@ -257,6 +272,7 @@ class ChatController extends ChangeNotifier {
     String liveId, {
     void Function(RiskResult)? observeRisk,
     VoidCallback? blockActivity,
+    ValueChanged<StructuredActivitySuggestion>? offerActivity,
   }) => ChatHandlers(
     onEvent: (_) => backend?.chatAnswered(),
     onCompanionState: (s) {
@@ -273,8 +289,12 @@ class ChatController extends ChangeNotifier {
       _notify();
     },
     onUiAction: (action, urgent) {
-      if (exerciseActions.contains(action.name)) blockActivity?.call();
-      if (exerciseStartActions.contains(action.name)) blockActivity?.call();
+      final suggestion = StructuredActivitySuggestion.fromAction(action);
+      if (suggestion != null) {
+        offerActivity?.call(suggestion);
+      } else if (exerciseActions.contains(action.name)) {
+        blockActivity?.call();
+      }
       _noteUiAction(action);
       safety?.handleUiAction(action);
     },
@@ -374,6 +394,7 @@ class ChatController extends ChangeNotifier {
     Future<void> doSend() async {
       var blocked = alreadyInterrupted;
       var lowRisk = false;
+      StructuredActivitySuggestion? suggestion;
       final liveId = _newId();
       final warmup = service.isConfigured ? backend : null;
       _isTyping = true;
@@ -389,6 +410,7 @@ class ChatController extends ChangeNotifier {
           handlers: _handlers(
             liveId,
             blockActivity: () => blocked = true,
+            offerActivity: (value) => suggestion = value,
             observeRisk: (risk) {
               lowRisk =
                   risk.status == 'ok' && risk.riskCategory == RiskCategory.low;
@@ -411,6 +433,7 @@ class ChatController extends ChangeNotifier {
             _latestTextTurn == userTurn &&
             safety?.crisisCount == crisisCount) {
           _activityApprovedTurn = userTurn;
+          _structuredActivity = suggestion;
           _activityCrisisCount = crisisCount;
         }
         warmup?.chatFinished(
