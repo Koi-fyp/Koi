@@ -110,7 +110,7 @@ class ChatController extends ChangeNotifier {
   String? _activityApprovedTurn;
   int? _activityCrisisCount;
 
-  String? get activitySuggestionTurn {
+  String? get activityActionTurn {
     final safety = this.safety;
     if (_disposed ||
         _isTyping ||
@@ -126,8 +126,8 @@ class ChatController extends ChangeNotifier {
     return _activityApprovedTurn;
   }
 
-  void hideActivitySuggestion(String turn, {bool dismissed = false}) {
-    if (activitySuggestionTurn != turn) return;
+  void hideActivityCard(String turn, {bool dismissed = false}) {
+    if (activityActionTurn != turn) return;
     session.dismissedActivityTurn = turn;
     if (dismissed) session.activitySuggestionDismissed = true;
     _notify();

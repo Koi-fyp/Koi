@@ -103,6 +103,9 @@ Future<T?> _runActivityIntent<T>(
   }
 }
 
+// Clear both the Chat composer and its manual activity action.
+const _chatFeedbackMargin = EdgeInsets.fromLTRB(16, 0, 16, 136);
+
 Future<bool> planSmallActivity(
   BuildContext context,
   WidgetRef ref,
@@ -128,6 +131,8 @@ Future<bool> planSmallActivity(
       ..removeCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: _chatFeedbackMargin,
           content: Text('Activity saved. Find it in Progress → Activities.'),
         ),
       );
@@ -185,6 +190,83 @@ class _PlanDialogState extends State<_PlanDialog> {
   );
 }
 
+/// The button in Chat is already a confirmation. Activities obtains that
+/// same explicit consent in a dialog before running this write.
+Future<bool> completeSavedActivity(
+  BuildContext context,
+  WidgetRef ref,
+  String uid,
+  SavedActivity activity, {
+  bool confirmInDialog = true,
+  bool Function()? stillAllowed,
+}) async {
+  final repository = ref.read(activityRepositoryProvider);
+  var awarded = false;
+  final confirmed = await _runActivityIntent<bool>(
+    context,
+    ref,
+    uid,
+    dialog: confirmInDialog
+        ? (_) => _ActivityConfirmationDialog(
+            heading: 'Mark activity complete?',
+            title: activity.title,
+            action: 'Confirm completion',
+          )
+        : null,
+    initialValue: true,
+    stillAllowed: stillAllowed,
+    commit: (_, allowed) async {
+      awarded = await repository.change(
+        uid,
+        activity,
+        ActivityChange.complete,
+        allowed,
+      );
+    },
+  );
+  if (confirmed == true &&
+      awarded &&
+      context.mounted &&
+      ref.read(authServiceProvider).user?.uid == uid) {
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: confirmInDialog ? null : SnackBarBehavior.floating,
+          margin: confirmInDialog ? null : _chatFeedbackMargin,
+          content: const Text('Activity completed. You earned a puzzle piece.'),
+        ),
+      );
+  }
+  return confirmed == true;
+}
+
+class _ActivityConfirmationDialog extends StatelessWidget {
+  const _ActivityConfirmationDialog({
+    required this.heading,
+    required this.title,
+    required this.action,
+  });
+
+  final String heading, title, action;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(heading),
+    content: Text(title),
+    actions: [
+      TextButton(
+        onPressed: () => _closeActivityDialog(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => _closeActivityDialog(context, true),
+        child: Text(action),
+      ),
+    ],
+  );
+}
+
 enum _ActivityFilter { pending, completed, archived }
 
 class ActivitiesScreen extends ConsumerStatefulWidget {
@@ -202,55 +284,27 @@ class _ActivitiesScreenState extends ConsumerState<ActivitiesScreen> {
   Future<void> _change(SavedActivity activity, ActivityChange change) async {
     if (_busy) return;
     setState(() => _busy = true);
-    var awarded = false;
-    final repository = ref.read(activityRepositoryProvider);
-    final confirmation = change == ActivityChange.complete
-        ? ('Mark activity complete?', 'Confirm completion')
-        : change == ActivityChange.archive
-        ? ('Archive activity?', 'Confirm archive')
-        : null;
     try {
-      final confirmed = await _runActivityIntent<bool>(
+      if (change == ActivityChange.complete) {
+        await completeSavedActivity(context, ref, widget.uid, activity);
+        return;
+      }
+      final repository = ref.read(activityRepositoryProvider);
+      await _runActivityIntent<bool>(
         context,
         ref,
         widget.uid,
-        dialog: confirmation == null
-            ? null
-            : (context) => AlertDialog(
-                title: Text(confirmation.$1),
-                content: Text(activity.title),
-                actions: [
-                  TextButton(
-                    onPressed: () => _closeActivityDialog(context),
-                    child: const Text('Cancel'),
-                  ),
-                  FilledButton(
-                    onPressed: () => _closeActivityDialog(context, true),
-                    child: Text(confirmation.$2),
-                  ),
-                ],
-              ),
+        dialog: change == ActivityChange.archive
+            ? (_) => _ActivityConfirmationDialog(
+                heading: 'Archive activity?',
+                title: activity.title,
+                action: 'Confirm archive',
+              )
+            : null,
         commit: (_, allowed) async {
-          awarded = await repository.change(
-            widget.uid,
-            activity,
-            change,
-            allowed,
-          );
+          await repository.change(widget.uid, activity, change, allowed);
         },
       );
-      if (confirmed == true &&
-          awarded &&
-          mounted &&
-          ref.read(authServiceProvider).user?.uid == widget.uid) {
-        ScaffoldMessenger.of(context)
-          ..removeCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('Activity completed. You earned a puzzle piece.'),
-            ),
-          );
-      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -15,7 +15,11 @@ ChatApiClient createChatApiClient() {
 class ActivitySuggestionFixtureClient extends ChatApiClient {
   ActivitySuggestionFixtureClient._() : super(baseUrl: '');
 
-  static const _sample = 'Kal exam hai aur sirf 5 minutes hain';
+  static const _samples = {
+    'Kal exam hai aur sirf 5 minutes hain',
+    'I finished Exam ka ek topic dekho',
+    'I finished it',
+  };
 
   @override
   bool get isConfigured => true;
@@ -32,11 +36,12 @@ class ActivitySuggestionFixtureClient extends ChatApiClient {
   }) async {
     final history = body['session_history']! as List<Map<String, String>>;
     if (audio != null ||
-        body['message'] != _sample ||
+        !_samples.contains(body['message']) ||
         body['policy_event'] != null ||
         history.any(
           (turn) =>
-              turn['role'] == historyRoleUser && turn['content'] != _sample,
+              turn['role'] == historyRoleUser &&
+              !_samples.contains(turn['content']),
         )) {
       throw const ChatApiException(ChatApiException.notConfigured);
     }

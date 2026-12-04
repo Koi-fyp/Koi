@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../activities/activity_completion_match.dart';
+import '../activities/activity_providers.dart';
+import '../activities/activity_repository.dart';
 import '../activities/activity_screens.dart';
 import '../activities/activity_suggestions.dart';
 import '../app/providers.dart';
@@ -39,7 +42,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final FocusNode _input = FocusNode();
-  bool _savingSuggestion = false;
+  bool _activityBusy = false;
   bool _mounted = false; // page.tsx `mounted` (drives the entry animation)
 
   @override
@@ -68,13 +71,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         (s) => (s.crisisCount, s.crisis != null, s.breathingActive),
       ),
     );
-    final turn = chat.activitySuggestionTurn;
+    final turn = chat.activityActionTurn;
     ActivitySuggestion? suggestion;
+    List<SavedActivity> completions = const [];
     if (turn != null) {
       final recent = chat.messages.reversed.where((m) => m.isUser);
-      if (recent.firstOrNull?.id == turn &&
+      final latest = recent.firstOrNull;
+      final reference = latest?.id == turn
+          ? activityCompletionReference(latest!.content)
+          : null;
+      if (reference != null) {
+        final history = ref.watch(activityHistoryProvider);
+        if (!history.isLoading &&
+            !history.hasError &&
+            history.valueOrNull != null) {
+          completions = pendingCompletionMatches(
+            reference,
+            history.valueOrNull!.activities,
+          );
+        }
+      } else if (latest?.id == turn &&
           (!chat.session.activitySuggestionDismissed ||
-              asksForActivity(recent.first.content))) {
+              asksForActivity(latest!.content))) {
         final cutoff = recent.first.timestamp.subtract(
           const Duration(minutes: 30),
         );
@@ -120,22 +138,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: MessageList(
               messages: chat.messages,
               isTyping: chat.isTyping && !chat.isStreaming,
-              footer: card == null || turn == null
+              footer: turn == null
+                  ? null
+                  : completions.isNotEmpty
+                  ? _CompletionCard(
+                      key: ValueKey(('activity-completion', turn)),
+                      matches: completions,
+                      onConfirm: _activityBusy
+                          ? null
+                          : (activity) =>
+                                _confirmCompletion(uid, activity, turn),
+                      onDismiss: _activityBusy
+                          ? null
+                          : () => chat.hideActivityCard(turn),
+                    )
+                  : card == null
                   ? null
                   : _SuggestionCard(
                       suggestion: card,
-                      onSave: _savingSuggestion
+                      onSave: _activityBusy
                           ? null
                           : () => _saveSuggestion(uid, card, turn, edit: false),
-                      onEdit: _savingSuggestion
+                      onEdit: _activityBusy
                           ? null
                           : () => _saveSuggestion(uid, card, turn, edit: true),
-                      onDismiss: _savingSuggestion
+                      onDismiss: _activityBusy
                           ? null
-                          : () => chat.hideActivitySuggestion(
-                              turn,
-                              dismissed: true,
-                            ),
+                          : () => chat.hideActivityCard(turn, dismissed: true),
                     ),
             ),
           ),
@@ -156,7 +185,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 ),
                 InputBar(
-                  onSend: chat.send,
+                  onSend: (text) {
+                    ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+                    unawaited(chat.send(text));
+                  },
                   // One message at a time; typing stays possible.
                   disabled: chat.isTyping,
                   keepTypingEnabled: true,
@@ -171,17 +203,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
+  Future<void> _confirmCompletion(
+    String uid,
+    SavedActivity activity,
+    String turn,
+  ) async {
+    if (_activityBusy) return;
+    final chat = ref.read(chatControllerProvider(uid));
+    bool allowed() => chat.activityActionTurn == turn;
+    if (!allowed()) return;
+    setState(() => _activityBusy = true);
+    try {
+      final completed = await completeSavedActivity(
+        context,
+        ref,
+        uid,
+        activity,
+        confirmInDialog: false,
+        stillAllowed: allowed,
+      );
+      if (completed && mounted) chat.hideActivityCard(turn);
+    } finally {
+      if (mounted) setState(() => _activityBusy = false);
+    }
+  }
+
   Future<void> _saveSuggestion(
     String uid,
     ActivitySuggestion suggestion,
     String turn, {
     required bool edit,
   }) async {
-    if (_savingSuggestion) return;
+    if (_activityBusy) return;
     final chat = ref.read(chatControllerProvider(uid));
-    bool allowed() => chat.activitySuggestionTurn == turn;
+    bool allowed() => chat.activityActionTurn == turn;
     if (!allowed()) return;
-    setState(() => _savingSuggestion = true);
+    setState(() => _activityBusy = true);
     try {
       final saved = await planSmallActivity(
         context,
@@ -191,9 +248,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         review: edit,
         stillAllowed: allowed,
       );
-      if (saved && mounted) chat.hideActivitySuggestion(turn);
+      if (saved && mounted) chat.hideActivityCard(turn);
     } finally {
-      if (mounted) setState(() => _savingSuggestion = false);
+      if (mounted) setState(() => _activityBusy = false);
     }
   }
 
@@ -206,6 +263,95 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } else {
       _input.requestFocus();
     }
+  }
+}
+
+class _CompletionCard extends StatefulWidget {
+  const _CompletionCard({
+    super.key,
+    required this.matches,
+    required this.onConfirm,
+    required this.onDismiss,
+  });
+
+  final List<SavedActivity> matches;
+  final ValueChanged<SavedActivity>? onConfirm;
+  final VoidCallback? onDismiss;
+
+  @override
+  State<_CompletionCard> createState() => _CompletionCardState();
+}
+
+class _CompletionCardState extends State<_CompletionCard> {
+  String? _selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = widget.matches;
+    final selected = matches.length == 1
+        ? matches.single
+        : matches.where((row) => row.id == _selectedId).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Card(
+        key: const Key('activity-completion'),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Mark activity complete?',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (matches.length == 1)
+                Text(matches.single.title)
+              else
+                DropdownButton<String>(
+                  isExpanded: true,
+                  hint: const Text('Choose a pending activity'),
+                  value: selected?.id,
+                  items: [
+                    for (final (index, activity) in matches.indexed)
+                      DropdownMenuItem(
+                        value: activity.id,
+                        child: Text(
+                          matches
+                                      .where(
+                                        (row) => row.title == activity.title,
+                                      )
+                                      .length >
+                                  1
+                              ? '${activity.title} (${index + 1})'
+                              : activity.title,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: widget.onConfirm == null
+                      ? null
+                      : (id) => setState(() => _selectedId = id),
+                ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: selected == null || widget.onConfirm == null
+                        ? null
+                        : () => widget.onConfirm!(selected),
+                    child: const Text('Confirm completion'),
+                  ),
+                  TextButton(
+                    onPressed: widget.onDismiss,
+                    child: const Text('Dismiss'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
