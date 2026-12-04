@@ -1,0 +1,463 @@
+{
+ "source": "KOI_Reply_Templates.json + KOI_Exhibit_Reply_Design.md (reports/reply_designs), built by tools/build_capability_replies.py; Urdu and Roman Urdu need native review (NATIVE_REVIEW.md)",
+ "scripted_ids": [
+  "A01",
+  "A02",
+  "A03",
+  "B01",
+  "B02",
+  "B03",
+  "C01",
+  "C02",
+  "C04"
+ ],
+ "intents": [
+  {
+   "id": "A01",
+   "family": "appearance",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "I can’t tell how you look. What made you ask?",
+     "alternate": "I can talk about how you’re feeling about it. What’s on your mind?"
+    },
+    "ur": {
+     "base": "آپ کیسے دکھ رہے ہیں، یہ میں نہیں بتا سکتا۔ آپ کے ذہن میں کیا تھا؟",
+     "alternate": "ہم بات کر سکتے ہیں کہ آپ کو اس بارے میں کیسا لگ رہا ہے۔ آپ کے ذہن میں کیا ہے؟"
+    },
+    "roman": {
+     "base": "Aap kaise dikh rahe hain, yeh main nahi bata sakta. Aap ke zehan mein kya tha?",
+     "alternate": "Hum baat kar sakte hain ke aap ko is baare mein kaisa lag raha hai. Aap ke zehan mein kya hai?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base",
+     "alternate"
+    ],
+    "face_only": [
+     "base",
+     "alternate"
+    ],
+    "voice_only": [
+     "base",
+     "alternate"
+    ],
+    "face_and_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_only": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face_and_voice": [
+     "base",
+     "alternate"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": null
+  },
+  {
+   "id": "A02",
+   "family": "appearance",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "I can’t describe or recognize you by your appearance. What would you like to talk about?",
+     "alternate": "On a voice turn with the camera on, KOI can get a rough expression label. I can’t tell what you look like. What would you like to chat about?"
+    },
+    "ur": {
+     "base": "میں آپ کی شکل بیان نہیں کر سکتا اور نہ اس سے آپ کو پہچان سکتا ہوں۔ آپ کس بارے میں بات کرنا چاہیں گے؟",
+     "alternate": "وائس پر کیمرا آن ہو تو KOI چہرے کے تاثر کا ایک اندازہ لگا سکتا ہے۔ میں آپ کی شکل نہیں بتا سکتا۔ آپ کس بارے میں بات کرنا چاہیں گے؟"
+    },
+    "roman": {
+     "base": "Main aap ki shakal bata nahi sakta aur na us se aap ko pehchan sakta hun. Aap kis baare mein baat karna chahenge?",
+     "alternate": "Voice par camera on ho to KOI chehre ke taassur ka ek andaaza laga sakta hai. Main aap ki shakal nahi bata sakta. Aap kis baare mein baat karna chahenge?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base"
+    ],
+    "face_only": [
+     "base",
+     "alternate"
+    ],
+    "voice_only": [
+     "base"
+    ],
+    "face_and_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_only": [
+     "base"
+    ],
+    "text_plus_voice": [
+     "base"
+    ],
+    "text_plus_face": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face_and_voice": [
+     "base",
+     "alternate"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": null
+  },
+  {
+   "id": "A03",
+   "family": "appearance",
+   "handling": "scripted + UI",
+   "templates": {
+    "en": {
+     "base": "KOI doesn’t store clips. When it uses the online reply service, detected labels go with your message. Would you like to keep chatting by text?"
+    },
+    "ur": {
+     "base": "KOI کلپس محفوظ نہیں کرتا۔ جب آن لائن جواب کی سروس استعمال ہوتی ہے تو جو لیبل بنتے ہیں وہ آپ کے پیغام کے ساتھ جاتے ہیں۔ کیا آپ لکھ کر بات جاری رکھنا چاہیں گے؟"
+    },
+    "roman": {
+     "base": "KOI clips save nahi karta. Jab online reply service use hoti hai to jo labels bante hain woh aap ke message ke saath jaate hain. Kya aap likh kar baat jaari rakhna chahenge?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base"
+    ],
+    "face_only": [
+     "base"
+    ],
+    "voice_only": [
+     "base"
+    ],
+    "face_and_voice": [
+     "base"
+    ],
+    "text_only": [
+     "base"
+    ],
+    "text_plus_voice": [
+     "base"
+    ],
+    "text_plus_face": [
+     "base"
+    ],
+    "text_plus_face_and_voice": [
+     "base"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": "For current capture state use authoritative device status. Use approved policy for third-party access."
+  },
+  {
+   "id": "B01",
+   "family": "voice",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "Voice messages can be turned into text for our chat. Want to try saying or typing a short message?",
+     "alternate": "The words from this voice message came through. What would you like to talk about?"
+    },
+    "ur": {
+     "base": "وائس پیغام لکھے ہوئے متن میں بدل کر چیٹ میں آ سکتا ہے۔ ایک چھوٹا سا پیغام بول کر یا لکھ کر بھیجیں گے؟",
+     "alternate": "اس وائس پیغام کے الفاظ چیٹ میں آ گئے ہیں۔ آپ کس بارے میں بات کرنا چاہیں گے؟"
+    },
+    "roman": {
+     "base": "Voice message likhe hue matn mein badal kar chat mein aa sakta hai. Ek chhota sa message bol kar ya likh kar bhejenge?",
+     "alternate": "Is voice message ke alfaaz chat mein aa gaye hain. Aap kis baare mein baat karna chahenge?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base",
+     "alternate"
+    ],
+    "face_only": [
+     "base",
+     "alternate"
+    ],
+    "voice_only": [
+     "base",
+     "alternate"
+    ],
+    "face_and_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_only": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face_and_voice": [
+     "base",
+     "alternate"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": "Use alternate in any signal state only with successful current-turn transcription."
+  },
+  {
+   "id": "B02",
+   "family": "voice",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "I can’t tell that from this chat. What did you want me to understand about how you’re feeling?",
+     "alternate": "A voice label is a rough guess and can be wrong. You can tell me what you meant, in your own words."
+    },
+    "ur": {
+     "base": "میں اس چیٹ سے یہ نہیں بتا سکتا۔ آپ اپنے احساس کے بارے میں کیا بتانا چاہیں گے؟",
+     "alternate": "آواز کا لیبل صرف ایک اندازہ ہے اور غلط بھی ہو سکتا ہے۔ آپ اپنی بات اپنے لفظوں میں بتا سکتے ہیں۔"
+    },
+    "roman": {
+     "base": "Main is chat se yeh nahi bata sakta. Aap apne ehsaas ke baare mein kya batana chahenge?",
+     "alternate": "Awaz ka label sirf ek andaaza hai aur ghalat bhi ho sakta hai. Aap apni baat apne lafzon mein bata sakte hain."
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base"
+    ],
+    "face_only": [
+     "base"
+    ],
+    "voice_only": [
+     "base",
+     "alternate"
+    ],
+    "face_and_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_only": [
+     "base"
+    ],
+    "text_plus_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face": [
+     "base"
+    ],
+    "text_plus_face_and_voice": [
+     "base",
+     "alternate"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": "For accent or crying questions use base only."
+  },
+  {
+   "id": "B03",
+   "family": "voice",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "I may have missed part of your message. Could you say or type that bit again in whichever language feels easiest?"
+    },
+    "ur": {
+     "base": "آپ کی بات کا کچھ حصہ رہ گیا ہو گا۔ جو زبان آسان لگے، اسی میں وہ حصہ بول یا لکھ دیں گے؟"
+    },
+    "roman": {
+     "base": "Aap ki baat ka kuch hissa reh gaya hoga. Jo zubaan aasaan lage, usi mein woh hissa bol ya likh denge?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base"
+    ],
+    "face_only": [
+     "base"
+    ],
+    "voice_only": [
+     "base"
+    ],
+    "face_and_voice": [
+     "base"
+    ],
+    "text_only": [
+     "base"
+    ],
+    "text_plus_voice": [
+     "base"
+    ],
+    "text_plus_face": [
+     "base"
+    ],
+    "text_plus_face_and_voice": [
+     "base"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": null
+  },
+  {
+   "id": "C01",
+   "family": "text",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "I can’t know what you’re feeling for sure. How would you describe it?",
+     "alternate": "KOI can use rough cues from your message, and those cues can be wrong. How would you put what you’re feeling into words?"
+    },
+    "ur": {
+     "base": "میں یقین سے نہیں بتا سکتا کہ آپ کیا محسوس کر رہے ہیں۔ آپ اسے کیسے بیان کریں گے؟",
+     "alternate": "KOI آپ کے پیغام سے کچھ اندازے لگا سکتا ہے، اور وہ غلط بھی ہو سکتے ہیں۔ آپ اپنا احساس کن الفاظ میں بتائیں گے؟"
+    },
+    "roman": {
+     "base": "Main yaqeen se nahi bata sakta ke aap kya mehsoos kar rahe hain. Aap ise kaise bayaan karenge?",
+     "alternate": "KOI aap ke message se kuch andaazay laga sakta hai, aur woh ghalat bhi ho sakte hain. Aap apna ehsaas kin lafzon mein batayenge?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base"
+    ],
+    "face_only": [
+     "base",
+     "alternate"
+    ],
+    "voice_only": [
+     "base",
+     "alternate"
+    ],
+    "face_and_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_only": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_voice": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face": [
+     "base",
+     "alternate"
+    ],
+    "text_plus_face_and_voice": [
+     "base",
+     "alternate"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": null
+  },
+  {
+   "id": "C02",
+   "family": "text",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "I’m KOI, an AI companion you can chat with. What would you like to talk about?"
+    },
+    "ur": {
+     "base": "میں KOI ہوں، ایک اے آئی جس سے آپ بات کر سکتے ہیں۔ آپ کس بارے میں بات کرنا چاہیں گے؟"
+    },
+    "roman": {
+     "base": "Main KOI hun, ek AI jis se aap baat kar sakte hain. Aap kis baare mein baat karna chahenge?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base"
+    ],
+    "face_only": [
+     "base"
+    ],
+    "voice_only": [
+     "base"
+    ],
+    "face_and_voice": [
+     "base"
+    ],
+    "text_only": [
+     "base"
+    ],
+    "text_plus_voice": [
+     "base"
+    ],
+    "text_plus_face": [
+     "base"
+    ],
+    "text_plus_face_and_voice": [
+     "base"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": null
+  },
+  {
+   "id": "C04",
+   "family": "text",
+   "handling": "scripted",
+   "templates": {
+    "en": {
+     "base": "KOI is an AI companion for conversation. I can’t diagnose you or provide therapy. What would you like to share about what’s been going on?"
+    },
+    "ur": {
+     "base": "KOI بات چیت کے لیے ایک اے آئی ہے۔ میں تشخیص یا تھراپی نہیں دے سکتا۔ آپ بتانا چاہیں گے کہ کیا چل رہا ہے؟"
+    },
+    "roman": {
+     "base": "KOI baat cheet ke liye ek AI hai. Main tashkhees ya therapy nahi de sakta. Aap batana chahenge ke kya chal raha hai?"
+    }
+   },
+   "signal_matrix": {
+    "no_signal": [
+     "base"
+    ],
+    "face_only": [
+     "base"
+    ],
+    "voice_only": [
+     "base"
+    ],
+    "face_and_voice": [
+     "base"
+    ],
+    "text_only": [
+     "base"
+    ],
+    "text_plus_voice": [
+     "base"
+    ],
+    "text_plus_face": [
+     "base"
+    ],
+    "text_plus_face_and_voice": [
+     "base"
+    ]
+   },
+   "display": "clear_intent_only",
+   "extra_guard": null
+  }
+ ],
+ "a03_camera_off": {
+  "en": "The camera is off right now. Want to keep chatting by text?",
+  "ur": "کیمرا ابھی بند ہے۔ کیا لکھ کر بات جاری رکھیں؟",
+  "roman": "Camera abhi band hai. Kya likh kar baat jaari rakhein?"
+ }
+}

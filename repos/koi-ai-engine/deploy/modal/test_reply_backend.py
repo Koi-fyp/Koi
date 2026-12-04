@@ -7,6 +7,7 @@ import time
 import httpx
 import pytest
 
+import chat_core
 import reply_api
 from chat_core import CHAT_JSON_SCHEMA, SYSTEM_PROMPT, _clamp_state, build_app
 from crisis_client import FakeCrisisClient
@@ -315,7 +316,7 @@ def test_payload_contains_only_prompt_history_message(env, provider):
     if provider == "gemini":
         assert call["headers"]["x-goog-api-key"] == KEY and "Authorization" not in call["headers"]
         assert "User-Agent" not in call["headers"]                       # Gemini: unchanged, no custom UA
-        assert call["body"]["systemInstruction"]["parts"][0]["text"] == SYSTEM_PROMPT
+        assert call["body"]["systemInstruction"]["parts"][0]["text"] == chat_core.system_prompt(None)
         assert [(c["role"], c["parts"][0]["text"]) for c in call["body"]["contents"]] == [
             ("user", "My name is Sam."), ("model", "Nice to meet you, Sam."), ("user", "What is my name?")]
         gen = call["body"]["generationConfig"]

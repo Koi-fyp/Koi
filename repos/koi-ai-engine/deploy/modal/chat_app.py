@@ -21,7 +21,9 @@ app = modal.App("koi-chat-api")
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(VLLM_VERSION, "transformers", "torch", "fastapi", "firebase-admin")
-    .add_local_python_source("chat_core", "stream_extract", "crisis_client", "reply_api")
+    .add_local_python_source("chat_core", "stream_extract", "crisis_client", "reply_api", "capability_intercept")
+    .add_local_file(str(Path(__file__).with_name("capability_replies.json")), "/root/capability_replies.json")
+    .add_local_file(str(Path(__file__).with_name("intercept_veto_terms.json")), "/root/intercept_veto_terms.json")
     .add_local_dir(str(REPO_ROOT / "koi_policy"), remote_path="/root/koi_policy")
 )
 volume = modal.Volume.from_name("koi-merged-model")
@@ -50,6 +52,10 @@ def llm_secrets(env=os.environ):
         "KOI_REPLY_BACKEND": reply_backend(),
         # Optional override of the voice-turn transcript wait; empty means chat_core's default.
         "KOI_AUDIO_WAIT_S": os.environ.get("KOI_AUDIO_WAIT_S", ""),
+        # Batch 10: capability rules block (default on) and scripted capability replies (default all ids/langs).
+        "KOI_CAPABILITY_RULES": os.environ.get("KOI_CAPABILITY_RULES", "1"),
+        "KOI_SCRIPTED_IDS": os.environ.get("KOI_SCRIPTED_IDS", ""),
+        "KOI_SCRIPTED_LANGS": os.environ.get("KOI_SCRIPTED_LANGS", ""),
     },
     scaledown_window=300, min_containers=int(os.environ.get("KOI_MIN_CONTAINERS", "0")),
     timeout=600,

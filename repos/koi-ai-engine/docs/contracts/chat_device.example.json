@@ -1,0 +1,9 @@
+{
+  "note": "Batch 10 (2.7): optional `device` on POST /api/v1/chat. Authoritative capture status from the web client (camera window open in a video mode, mic mode on). Booleans only; any other shape is ignored (treated as absent). Used ONLY by the scripted A03 reply: a camera-state question with camera=false gets the verified off-state copy.",
+  "request": {
+    "message": "Is the camera on?",
+    "session_history": [],
+    "device": {"camera": false, "mic": false}
+  },
+  "expected_done": {"reply_backend": "scripted", "scripted_id": "A03", "full_text": "The camera is off right now. Want to keep chatting by text?"}
+}

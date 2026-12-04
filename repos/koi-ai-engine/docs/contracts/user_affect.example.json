@@ -10,5 +10,5 @@
     "turn_id": "turn-0001",
     "stale": false
   },
-  "expected_system_line": "Experimental signals about the user's current state (may be wrong): text: sadness, voice: sadness, face: sadness. Use them to adjust tone, empathy and your companion_state expression. You may acknowledge this once, gently and in everyday words. Never mention cameras, recordings, models, scores, detection or diagnoses."
+  "expected_system_line": "Experimental signals about the user's current state (may be wrong): text: sadness, voice: sadness, face: sadness. Use them to adjust tone, empathy and your companion_state expression. You may acknowledge this once, gently and in everyday words. Never mention cameras, recordings, models, scores, detection or diagnoses. Do not comment on appearance."
 }

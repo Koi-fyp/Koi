@@ -12,6 +12,16 @@ GOLDEN = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "doc
                                      "user_affect.example.json"), encoding="utf-8"))
 
 
+@pytest.fixture(autouse=True)
+def _rules_off(monkeypatch):
+    """These tests pin the affect line alone; the batch 10 capability-rules block is covered in test_capability_replies."""
+    monkeypatch.setenv("KOI_CAPABILITY_RULES", "0")
+
+
+def test_affect_line_forbids_appearance_comments():
+    assert affect_line(_normalize_affect(GOLDEN["user_affect"])).endswith("Do not comment on appearance.")
+
+
 def test_absent_is_byte_identical():
     assert system_prompt(None) is SYSTEM_PROMPT
     assert system_prompt(_normalize_affect(None)) == SYSTEM_PROMPT
