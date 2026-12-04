@@ -80,6 +80,7 @@ function useChatState() {
   // Outside a ConversationProvider (isolated page renders) there is no chat: render nothing. The provider is fixed for
   // the component's lifetime, so this never changes hook order.
   let manager: ReturnType<typeof useSharedConversation> | null = null;
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- always called once per render; the try only catches "no provider"
   try { manager = useSharedConversation(); } catch { manager = null; }
   const recovery = useSyncExternalStore(manager ? manager.subscribe : noSubscribe, manager ? manager.getSnapshot : noRecovery, manager ? manager.getSnapshot : noRecovery);
   const session = manager?.session ?? null;

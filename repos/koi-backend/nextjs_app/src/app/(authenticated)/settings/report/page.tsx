@@ -125,7 +125,7 @@ export default function WellnessReportPage() {
         <button type="button" className="neo-btn-secondary" disabled={!report} onClick={() => window.print()}>Print / Save as PDF</button>
       </div>
       <p className="text-xs mt-2">The PDF is made on this device and saved by your browser. It is not uploaded, emailed or shared by link.</p>
-      {pdf === 'failed' && <p role="alert" className="text-sm font-bold mt-2">The PDF could not be made on this device. Use "Print / Save as PDF" instead.</p>}
+      {pdf === 'failed' && <p role="alert" className="text-sm font-bold mt-2">The PDF could not be made on this device. Use &ldquo;Print / Save as PDF&rdquo; instead.</p>}
     </form>
     {/* The report itself is a white "paper" document under the controls card; it prints as a plain page. */}
     <div className="koi-paper" data-testid="report-paper" ref={paperRef}>
