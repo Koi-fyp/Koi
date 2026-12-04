@@ -767,3 +767,22 @@ select.neo-input {
 html[lang="ur"] body, html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3, html[lang="ur"] button, html[lang="ur"] input, html[lang="ur"] textarea { font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Segoe UI", serif !important; }
 html[lang="ur"] p, html[lang="ur"] label, html[lang="ur"] button { line-height: 1.9; }
 html[dir="rtl"] input[type="email"], html[dir="rtl"] input[type="time"], html[dir="rtl"] input[type="date"] { direction: ltr; text-align: start; }
+
+/* ── Batch 10 (4.2): shared responsive and accessibility rules ───────────────── */
+/* Dynamic viewport units: mobile browser toolbars no longer cut off full-height pages. */
+@supports (min-height: 100dvh) { .min-h-screen { min-height: 100dvh; } }
+/* One visible focus ring for every interactive element that has none of its own (low specificity via :where). */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--neo-blue); outline-offset: 2px;
+}
+/* Touch screens: every small control reaches the 44 px tap target. */
+@media (pointer: coarse) {
+  .koi-snackbar-dismiss { min-width: 44px; min-height: 44px; }
+  .professional-shell .professional-link, .professional-shell .care-link--compact, .koi-tap { min-height: 44px; }
+}
+/* Short CSS-only fade for view and mode changes; off for reduced motion. */
+.koi-view-enter { animation: koi-view-in 160ms ease-out both; }
+@keyframes koi-view-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .koi-view-enter { animation: none; } }
+/* Bottom safe area for fixed bottom docks (0 unless the page is drawn under the home indicator). */
+.koi-safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }

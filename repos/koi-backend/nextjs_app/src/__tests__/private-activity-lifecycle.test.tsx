@@ -203,13 +203,13 @@ it('rejects invalid encrypted payload history', () => {
 it('safety or an active chat operation suppresses the local card without sending private data or exercise events', async () => {
   await save();
   const request = jest.fn(), queue = jest.fn();
-  const view = render(<ExerciseDirector events={[]} onRequest={request} onQueueClientEvent={queue} />);
+  const view = render(<ExerciseDirector showActivityPicker events={[]} onRequest={request} onQueueClientEvent={queue} />);
   fireEvent.click(screen.getByRole('button', { name: 'My activities' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Synthetic activity task' }));
   expect(screen.getByText('You saved this activity earlier.')).toBeInTheDocument();
-  view.rerender(<ExerciseDirector events={[]} disabled onRequest={request} onQueueClientEvent={queue} />);
+  view.rerender(<ExerciseDirector showActivityPicker events={[]} disabled onRequest={request} onQueueClientEvent={queue} />);
   expect(screen.queryByText('You saved this activity earlier.')).not.toBeInTheDocument();
-  view.rerender(<ExerciseDirector events={[{ id: 1, event: { event: 'handoff', data: { to: 'crisis', reason: 'Synthetic safety fixture' } } }]} onRequest={request} onQueueClientEvent={queue} />);
+  view.rerender(<ExerciseDirector showActivityPicker events={[{ id: 1, event: { event: 'handoff', data: { to: 'crisis', reason: 'Synthetic safety fixture' } } }]} onRequest={request} onQueueClientEvent={queue} />);
   expect(screen.getByRole('button', { name: 'My activities' })).toBeDisabled();
   expect(request).not.toHaveBeenCalled(); expect(queue).not.toHaveBeenCalled();
   expect(await db.activityEvents.count()).toBe(0);
@@ -228,4 +228,9 @@ it('key loss or owner change while decrypting prevents completion', async () => 
   switchOwner(uid); localStorage.removeItem('koi_anon_secret');
   await expect(completePrivateActivity(uid, 'task')).rejects.toMatchObject({ reason: 'locked' });
   expect(await db.rewardReceipts.count()).toBe(0);
+});
+
+it('keeps the avatar page layout: no "My activities" control unless asked for (batch 10)', () => {
+  render(<ExerciseDirector events={[]} onRequest={jest.fn()} onQueueClientEvent={jest.fn()} />);
+  expect(screen.queryByRole('button', { name: 'My activities' })).not.toBeInTheDocument();
 });

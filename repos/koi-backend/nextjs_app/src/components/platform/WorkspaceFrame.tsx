@@ -108,7 +108,7 @@ export default function WorkspaceFrame({ base, views, view, children, secondaryV
       {secondaryViews.length > 0 && <details className="care-disclosure" open={secondaryViews.some(item => item.id === view) || undefined}><summary>Additional care options</summary>{secondaryViews.map(item => <a key={item.id} href={workspaceHref(base, item, contextParams)} aria-current={view === item.id ? 'page' : undefined}>{item.label}</a>)}</details>}
       <a href="/account">{base === '/patient' ? 'Account & Access' : 'Account & access'}</a>
     </nav>
-    <div className="care-content"><header className="care-view-heading">{role && <p className="care-role-badge" data-role={role}><span className="sr-only">Your role: </span>{role}</p>}<h1 id="workspace-heading" tabIndex={-1}>{selected?.label ?? 'Care workspace'}</h1><p className="professional-muted">{selected?.description}</p></header>{children}</div>
+    <div className="care-content koi-view-enter"><header className="care-view-heading">{role && <p className="care-role-badge" data-role={role}><span className="sr-only">Your role: </span>{role}</p>}<h1 id="workspace-heading" tabIndex={-1}>{selected?.label ?? 'Care workspace'}</h1><p className="professional-muted">{selected?.description}</p></header>{children}</div>
     <ScrollButtons />
   </div>;
 }

@@ -1,6 +1,8 @@
 import { reportMic } from '@/lib/capture/captureStatus';
 import copy from '@/lib/chat/capabilityCopy.json';
 /** Batch 10 trusted-event notices (reply design B06/B05); English here, Urdu via the ur dictionary. */
+/** Batch 10 (4.3): no MediaRecorder, or none of webm/ogg/mp4 (Safari records audio/mp4 and is supported). */
+export const VOICE_UNSUPPORTED_MESSAGE = 'Voice is not supported on this browser. Please use text instead.';
 export const MIC_DENIED_MESSAGE = copy.events.B06.en;
 export const CAPTURE_FAILED_MESSAGE = copy.events.B05.en;
 export type CaptureState = 'idle' | 'requesting' | 'recording' | 'stopping' | 'ready' | 'error' | 'disposed';
@@ -76,7 +78,7 @@ export class MicrophoneCapture {
    if (version !== this.version || this.disposed) return;
    const name = error instanceof Error ? error.name : '';
    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') this.publish({ permission: 'denied' });
-   this.fail(error instanceof Error && error.message === 'insecure-context' ? 'Microphone access requires localhost or HTTPS.' : name === 'NotAllowedError' || name === 'PermissionDeniedError' ? MIC_DENIED_MESSAGE : name === 'NotFoundError' ? 'No microphone was found.' : name === 'NotReadableError' ? 'The microphone is busy or could not be opened. Close other apps using it and retry.' : name === 'OverconstrainedError' ? 'The selected microphone is unavailable. Choose another input and retry.' : 'The microphone or recording format is unavailable.');
+   this.fail(error instanceof Error && error.message === 'insecure-context' ? 'Microphone access requires localhost or HTTPS.' : name === 'NotAllowedError' || name === 'PermissionDeniedError' ? MIC_DENIED_MESSAGE : name === 'NotFoundError' ? 'No microphone was found.' : name === 'NotReadableError' ? 'The microphone is busy or could not be opened. Close other apps using it and retry.' : name === 'OverconstrainedError' ? 'The selected microphone is unavailable. Choose another input and retry.' : error instanceof Error && (error.message === 'unsupported' || error.message === 'format') ? VOICE_UNSUPPORTED_MESSAGE : 'The microphone or recording format is unavailable.');
   }
  }
  stop() { if (this.disposed || this.recorder?.state !== 'recording') return; clearTimeout(this.timer); this.publish({ state: 'stopping', durationMs: this.startedAt ? Math.max(0, Date.now() - this.startedAt) : 0 }); this.recorder.stop(); }

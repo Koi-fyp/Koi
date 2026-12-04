@@ -48,7 +48,7 @@ export default function InputBar({ onSend, disabled = false, inputRef, extra }: 
   const canSend = !disabled && value.trim().length > 0;
 
   return (
-    <div className="w-full max-w-4xl mx-auto" style={{ padding: '10px 16px 14px', background: 'transparent', flexShrink: 0 }}>
+    <div className="w-full max-w-4xl mx-auto koi-safe-bottom" data-testid="chat-input-dock" style={{ marginTop: 'var(--koi-reply-input-gap, 12px)', padding: '0 16px 14px', background: 'transparent', flexShrink: 0 }}>
       <div
         style={{
           display: 'flex',

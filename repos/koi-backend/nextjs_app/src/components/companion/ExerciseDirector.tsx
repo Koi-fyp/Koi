@@ -107,10 +107,12 @@ function PacedBreathingPanel({ runId, pattern, command, onComplete, onStop, regi
   </section>;
 }
 
-export default function ExerciseDirector({ events, activityScopeId, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
+export default function ExerciseDirector({ events, activityScopeId, showActivityPicker = false, disabled = false, interruptKey = 0, onRequest, onQueueClientEvent, consumeEvent, onBreathingResult, onActivityChange }: {
   events: SessionEvent[];
   /** Existing durable conversation ID; never adds private activity data to snapshots or transport. */
   activityScopeId?: string;
+  /** Batch 10: show the "My activities" picker here (default off; the avatar page leaves it off). */
+  showActivityPicker?: boolean;
   onBreathingResult?: (result: BreathingResult) => void;
   /** Passive presentation observer; does not control exercise or client events. */
   onActivityChange?: (active: boolean) => void;
@@ -259,8 +261,10 @@ export default function ExerciseDirector({ events, activityScopeId, disabled = f
     || events.some(({ event }) => event.event === 'handoff' || (event.event === 'risk' && event.data.status === 'ok'
       && (event.data.risk_category === 'HIGH' || event.data.risk_category === 'CRITICAL')));
   return <section className={styles.exerciseDirector} aria-label={t("KOI activity controls")}>
-    <button type="button" className="neo-btn-secondary" disabled={requestButtonsDisabled} onClick={() => setShowActivities(value => !value)}>{t("My activities")}</button>
-    {showActivities && !requestButtonsDisabled && <PrivateActivityPicker />}
+    {/* Batch 10 (4.4): off by default so the protected avatar page keeps its release layout; the same private
+        activities are on the Activities page (nav tab). */}
+    {showActivityPicker && <button type="button" className="neo-btn-secondary" disabled={requestButtonsDisabled} onClick={() => setShowActivities(value => !value)}>{t("My activities")}</button>}
+    {showActivityPicker && showActivities && !requestButtonsDisabled && <PrivateActivityPicker />}
     <details>
       <summary>{t("Request an activity")}</summary>
       <div className={styles.exerciseButtons}>

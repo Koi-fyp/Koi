@@ -21,7 +21,7 @@ export default function PrivacyPage() {
   });
 
   return (
-    <div style={{ minHeight: '100vh', background: '#FAFAFA' }}>
+    <div style={{ minHeight: '100dvh', background: '#FAFAFA' }}>
       <div className="mx-auto w-full max-w-6xl p-6 lg:px-8">
         <BackButton />
 

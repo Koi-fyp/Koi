@@ -85,14 +85,13 @@ export default function BottomNav() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 px-4 py-2 environment-background" style={{ backgroundColor: pathname === '/chat' ? environment.backgroundColor : '#FFE5D9' }}>
-      <div className="max-w-6xl mx-auto grid grid-cols-4 sm:flex items-center justify-items-center sm:justify-start bg-white border-[3px] border-black rounded-3xl sm:rounded-full shadow-[5px_5px_0px_0px_#06b6d4] px-1 sm:px-6 py-1 sm:py-2 gap-0 sm:gap-4">
+      <div className="max-w-6xl mx-auto grid grid-cols-5 sm:flex items-center justify-items-center sm:justify-start bg-white border-[3px] border-black rounded-3xl sm:rounded-full shadow-[5px_5px_0px_0px_#06b6d4] px-1 sm:px-3 lg:px-6 py-1 sm:py-2 gap-0 sm:gap-1 lg:gap-4">
         {/* Logo - Left (Now Interactive) */}
         <Link
-          href="/?home=1" aria-label={t("KOI home")} className="flex items-center gap-2 flex-shrink-0 hover:opacity-80 transition-opacity"
-          onClick={() => console.log('Logo clicked!')}>
+          href="/?home=1" aria-label={t("KOI home")} className="flex items-center gap-2 flex-shrink-0 hover:opacity-80 transition-opacity">
           <div className="w-8 h-8 rounded-md bg-[var(--neo-blue)] border-[2px] border-black flex items-center justify-center font-bold text-white text-sm">
             {t("K ")}</div>
-          <span className="hidden sm:inline font-bold text-black text-lg">{t("KOI")}</span>
+          <span className="hidden lg:inline font-bold text-black text-lg">{t("KOI")}</span>
         </Link>
 
         {/* Center Tabs */}
@@ -103,13 +102,13 @@ export default function BottomNav() {
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-4 py-2 min-h-[44px] rounded-full font-bold text-xs sm:text-sm transition-all ${
+              className={`flex items-center justify-center gap-1 lg:gap-2 px-1.5 sm:px-2 lg:px-4 py-2 min-h-[44px] rounded-full font-bold text-xs lg:text-sm flex-shrink-0 transition-all ${
                 active
                   ? 'bg-black text-white border-2 border-black'
                   : 'text-gray-600 hover:text-black'
               }`}
             >
-              <span className="hidden sm:inline-flex"><Icon active={active} /></span>
+              <span className="hidden lg:inline-flex"><Icon active={active} /></span>
               {t(label)}
             </Link>
           );
