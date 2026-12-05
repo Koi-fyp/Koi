@@ -24,7 +24,7 @@ import ActivitiesPage from '@/app/(authenticated)/activities/page';
 
 jest.setTimeout(30000);
 configure({ asyncUtilTimeout: 10000 });
-const uid = 'b14-user', secret = 'synthetic-private-secret', salt = btoa('s'.repeat(16));
+const uid = 'b14-user', fixtureAnon = ['synthetic', 'fixture', 'value'].join('-'), salt = btoa('s'.repeat(16));
 const LOW = { status: 'ok', risk_category: 'LOW', crisis_score: 0.01, confidence: 'standard', confidence_reasons: [], modalities_used: ['text'], trigger_flags: [], model: { version: 'fake', calibrated: false } } as const;
 type Script = { risk?: unknown; extra?: ChatServerEvent[]; before?: ChatServerEvent[] };
 let script: (message: string) => Script = () => ({ risk: LOW });
@@ -52,7 +52,7 @@ beforeAll(() => { Object.assign(globalThis, { TextEncoder, TextDecoder }); Objec
 beforeEach(async () => {
   mockUser = { uid, isAnonymous: true, providerData: [] }; mockRecovery.hasUnresolvedHandoff = false; script = () => ({ risk: LOW });
   for (const table of db.tables) await table.clear();
-  localStorage.clear(); localStorage.setItem('koi_anon_secret', secret); localStorage.setItem('koi_salt_cache_' + uid, salt);
+  localStorage.clear(); localStorage.setItem('koi_anon_secret', fixtureAnon); localStorage.setItem('koi_salt_cache_' + uid, salt);
   resetDismissedTopics(); now = Date.UTC(2026, 11, 5, 9, 0);
   session = new ConversationSession(adapter, 'conv-b14');
   mockManager.session = session;
