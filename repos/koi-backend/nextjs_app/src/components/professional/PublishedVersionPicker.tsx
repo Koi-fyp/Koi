@@ -6,6 +6,14 @@ import { PlatformClientError, type ProfessionalApi } from '@/lib/platform/client
 import { localeNames } from '@/lib/platform/content';
 import type { VersionDTO } from '@/lib/platform/types';
 
+const versionTime = (snapshot: VersionDTO & { updated_at?: string; created_at?: string }) => {
+  for (const value of [snapshot.updated_at, snapshot.published_at, snapshot.created_at]) { const time = value ? Date.parse(value) : NaN; if (Number.isFinite(time)) return time; }
+  return 0;
+};
+/** Newest first by last-updated time (fallback created); ties: higher revision, then id. */
+export function sortVersionsNewestFirst<T extends VersionDTO>(versions: T[]): T[] {
+  return [...versions].sort((a, b) => versionTime(b) - versionTime(a) || b.source_revision - a.source_revision || a.id.localeCompare(b.id));
+}
 /** Existing activity lists used version IDs; there is no complete version-list API. */
 export default function PublishedVersionPicker({ api, organizationId, knownVersions = [], value, onChange, onError, disabled, active = true }: {
   api: ProfessionalApi; organizationId: string; knownVersions?: VersionDTO[]; value: string;
@@ -43,7 +51,8 @@ export default function PublishedVersionPicker({ api, organizationId, knownVersi
       } finally { if (alive.current) setLoading(false); }
     })();
   }, [active, api, organizationId]);
-  const choices = [...knownVersions, ...loaded].filter((snapshot, index, all) => snapshot.organization_id === organizationId && all.findIndex(other => other.id === snapshot.id) === index);
+  // B14 C1: newest first by last-updated time (a version's published_at; each edit + publish is a new version). Client-side only.
+  const choices = sortVersionsNewestFirst([...knownVersions, ...loaded].filter((snapshot, index, all) => snapshot.organization_id === organizationId && all.findIndex(other => other.id === snapshot.id) === index));
   const chosen = choices.find(snapshot => snapshot.id === value), useId = manual || (!!value && !chosen);
   return <div className="care-version-picker">
     <label className="professional-label">Published questionnaire<select className="neo-input" aria-label="Published questionnaire" aria-describedby="published-version-guidance" value={useId ? '__manual__' : chosen?.id ?? ''} disabled={disabled} onChange={event => {

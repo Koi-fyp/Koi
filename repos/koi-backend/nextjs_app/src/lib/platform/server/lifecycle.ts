@@ -14,7 +14,12 @@ import { isAiFeedbackRequest, type AiFeedbackNote } from '../ai-feedback';
 interface Invitation { id: string; organization_id: string; psychologist_uid: string; intended_uid?: string; nonce: string; token_hash: string; state: 'open' | 'redeemed' | 'revoked'; expires_at: string; revision: number; redeemed_by?: string }
 interface Assignment { id: string; organization_id: string; relationship_id: string; patient_uid: string; psychologist_uid: string; questionnaire_version_id: string; attempt_id: string; state: 'assigned' | 'in_progress' | 'submitted' | 'revoked'; created_at: string; due_at?: string; idempotency_key: string }
 interface Attempt { id: string; assignment_id: string; patient_uid: string; organization_id: string; relationship_id: string; version_id: string; status: 'not_started' | 'in_progress' | 'submitted'; answers: Answer[]; revision: number; server_updated_at: string; submitted_at?: string; submission_id?: string }
-interface RequestRecord extends Connection { consent_version: string }
+/** B14 C4: `consented_at`, `application_cycle` and `history` are server-only record fields (not in the frozen DTO). */
+interface RequestRecord extends Connection {
+  consent_version: string; consented_at?: string; application_cycle?: number;
+  history?: Array<{ cycle: number; state: Connection['state']; revision: number; consent_version: string; consented_at: string; created_at: string; updated_at: string }>;
+}
+const demoPaymentId = (r: RequestRecord) => (r.application_cycle ?? 1) > 1 ? `demo_${r.id}_c${r.application_cycle}` : `demo_${r.id}`;
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const relationshipId = (organization: string, patient: string) => `relationship_${hash([organization, patient])}`;
 const pick = <T>(record: T, keys: string[]): T => Object.fromEntries(keys.filter(k => (record as any)[k] !== undefined).map(k => [k, (record as any)[k]])) as T;
@@ -162,12 +167,26 @@ export class LifecycleService extends PlatformService {
       const relation = await tx.get<Relationship>('patient_relationships', relationshipId(owner.organization_id, actor.uid));
       if (relation) throw conflict();
       const id = `request_${hash([actor.uid, owner.organization_id])}`, existing = await tx.get<RequestRecord>('connection_requests', id);
+      if (existing?.state === 'withdrawn') {
+        // B14 C4: reapplying after a WITHDRAWN application reopens the same id (one application per account per practice)
+        // as a new pending application with a fresh consent record and timestamp; the withdrawn cycle stays in `history`.
+        // Rejected, accepted and ended relationships are unchanged (returned as before / conflict above).
+        const at = this.time(), cycle = (existing.application_cycle ?? 1) + 1;
+        const history = [...(existing.history ?? []), { cycle: existing.application_cycle ?? 1, state: existing.state, revision: existing.revision, consent_version: existing.consent_version,
+          consented_at: existing.consented_at ?? existing.created_at, created_at: existing.created_at, updated_at: existing.updated_at }];
+        const reopened: RequestRecord = { ...existing, state: 'requested', demo_payment_state: 'demo_pending', revision: existing.revision + 1, created_at: at, updated_at: at,
+          consent_version: body.consent_version, consented_at: at, application_cycle: cycle, history };
+        tx.set('connection_requests', id, reopened);
+        tx.create('notifications', `notice_${hash([id, reopened.revision])}`, { id: `notice_${hash([id, reopened.revision])}`, event_id: `${id}_${reopened.revision}`, recipient_uid: body.psychologist_uid, organization_id: owner.organization_id, kind: 'application_state', reference: { connection_request_id: id }, created_at: at });
+        this.record(tx, rid, actor, op, body.psychologist_uid, body, connectionDTO(reopened), at, owner.organization_id);
+        return this.output('ConnectionRequestDTO', connectionDTO(reopened));
+      }
       if (existing) {
         if (existing.consent_version !== body.consent_version) throw conflict();
         this.record(tx, rid, actor, op, body.psychologist_uid, body, connectionDTO(existing), this.time(), owner.organization_id);
         return this.output('ConnectionRequestDTO', connectionDTO(existing));
       }
-      const at = this.time(), record: RequestRecord = { id, organization_id: owner.organization_id, applicant_uid: actor.uid, psychologist_uid: body.psychologist_uid, state: 'requested', demo_payment_state: 'demo_pending', revision: 1, created_at: at, updated_at: at, consent_version: body.consent_version };
+      const at = this.time(), record: RequestRecord = { id, organization_id: owner.organization_id, applicant_uid: actor.uid, psychologist_uid: body.psychologist_uid, state: 'requested', demo_payment_state: 'demo_pending', revision: 1, created_at: at, updated_at: at, consent_version: body.consent_version, consented_at: at, application_cycle: 1 };
       tx.create('connection_requests', id, record);
       tx.create('notifications', `notice_${hash([id, 1])}`, { id: `notice_${hash([id, 1])}`, event_id: `${id}_1`, recipient_uid: body.psychologist_uid, organization_id: owner.organization_id, kind: 'application_state', reference: { connection_request_id: id }, created_at: at });
       this.record(tx, rid, actor, op, body.psychologist_uid, body, connectionDTO(record), at, owner.organization_id);
@@ -196,7 +215,7 @@ export class LifecycleService extends PlatformService {
       if (plan && !plan.existing) { tx.create('patient_relationships', plan.relationship.id, plan.relationship); this.bump(tx, plan.account, r.organization_id, rid); }
       tx.set('connection_requests', id, result);
       tx.create('notifications', `notice_${hash([id, result.revision])}`, { id: `notice_${hash([id, result.revision])}`, event_id: `${id}_${result.revision}`, recipient_uid: applicant ? r.psychologist_uid : r.applicant_uid, organization_id: r.organization_id, kind: 'application_state', reference: { connection_request_id: id }, created_at: this.time() });
-      if (demo) tx.create('demo_payments', `demo_${id}`, { id: `demo_${id}`, connection_request_id: id, organization_id: r.organization_id, applicant_uid: r.applicant_uid, state: 'demo_completed', created_at: this.time() });
+      if (demo) tx.create('demo_payments', demoPaymentId(r), { id: demoPaymentId(r), connection_request_id: id, organization_id: r.organization_id, applicant_uid: r.applicant_uid, state: 'demo_completed', created_at: this.time() });
       this.record(tx, rid, actor, op, id, body, connectionDTO(result), this.time(), r.organization_id);
       return this.output('ConnectionRequestDTO', connectionDTO(result));
     });

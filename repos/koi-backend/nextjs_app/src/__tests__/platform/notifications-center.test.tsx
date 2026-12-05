@@ -37,18 +37,39 @@ it('sorts newest first and routes each kind to the matching screen per role', ()
   expect(notificationDestination(notice('m', 'new_message', 'x'), 'professional').href).toBe('/professional?view=messages#messages');
   expect(notificationDestination(items[2], 'professional').href).toBe('/professional?view=patients#patients');
 });
-it('marks New items, marks one as read and opening an item marks it read', async () => {
+it('marks New items, marks one as read and opening an item marks it read (B14: per-type tabs over the same feed)', async () => {
   const client = api(); render(<CareNotifications api={client} onError={jest.fn()} workspace="professional" />);
-  const list = await screen.findByRole('list');
+  const list = await screen.findByRole('tabpanel');
+  // Default tab = the first tab with unread items (Appointments); counts per tab.
+  expect(screen.getByRole('tab', { name: 'Appointments (1)' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('tab', { name: 'Questionnaires (1)' })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'Applications' })).toBeInTheDocument();
   const rows = within(list).getAllByRole('listitem');
+  expect(rows).toHaveLength(1);
   expect(rows[0]).toHaveTextContent('Appointment update'); expect(within(rows[0]).getByText('New')).toBeInTheDocument();
-  expect(within(rows[1]).queryByText('New')).not.toBeInTheDocument();
-  fireEvent.click(within(rows[2]).getByRole('button', { name: 'Mark as read' }));
-  await waitFor(() => expect(within(screen.getAllByRole('listitem')[2]).queryByText('New')).not.toBeInTheDocument());
+  fireEvent.click(screen.getByRole('tab', { name: 'Applications' }));
+  expect(within(screen.getByRole('tabpanel')).queryByText('New')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Questionnaires (1)' }));
+  fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: 'Mark as read' }));
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Questionnaires' })).toBeInTheDocument());
+  expect(within(screen.getByRole('tabpanel')).queryByText('New')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Appointments (1)' }));
   const open = within(screen.getAllByRole('listitem')[0]).getByRole('link', { name: 'Open appointments' });
   expect(open).toHaveAttribute('href', '/professional?view=appointments');
   fireEvent.click(open);
   await waitFor(() => expect(client.request).toHaveBeenCalledWith('/api/v1/notifications/newest/read', 'POST', {}));
+  // One feed request only (no extra listener/query per tab).
+  expect(client.request.mock.calls.filter(([path, method]) => path.startsWith('/api/v1/notifications') && (method ?? 'GET') === 'GET')).toHaveLength(1);
+});
+it('B14: tabs shown per role are identical for every user of the role', async () => {
+  const client = api();
+  const view = render(<CareNotifications api={client} onError={jest.fn()} role="general" />);
+  await screen.findByRole('tabpanel');
+  expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Applications']);
+  view.unmount();
+  render(<CareNotifications api={api()} onError={jest.fn()} role="patient" />);
+  await screen.findByRole('tabpanel');
+  expect(screen.getAllByRole('tab').map(t => t.textContent!.replace(/ \(\d+\)$/, ''))).toEqual(['Appointments', 'Messages', 'Questionnaires', 'Applications']);
 });
 it('marks all unread in ONE batched write (capped), optimistically, with a generic snackbar', async () => {
   items = Array.from({ length: MAX_MARK_ALL + 5 }, (_, i) => notice('n' + i, 'appointment_change', `2026-10-${String(1 + (i % 28)).padStart(2, '0')}T00:00:00Z`));
