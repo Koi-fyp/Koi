@@ -86,6 +86,19 @@ describe('B14 chat card gating (fake stream)', () => {
     await waitFor(() => expect(session.getSnapshot().pending).toBe(false));
     expect(card()).toBeNull();
   });
+  it('LIVE shape: the idle exercise_state token sent on every turn does not block the card', async () => {
+    script = () => ({ risk: LOW, extra: [{ event: 'state', data: { exercise_state: 'eyJleCI6bnVsbCwiZ29fdG8iOm51bGwsImxhbmciOiJlbiIsInBvbGljeSI6eyJhcm1lZCI6dHJ1ZSwiY2J0X2RlY2xpbmVzIjowfX0=' } }] }) as Script;
+    render(<Harness />);
+    await say('I need help organizing my desk');
+    expect(await screen.findByRole('button', { name: 'Save activity' })).toBeInTheDocument();
+  });
+  it('LIVE shape: a token naming an exercise blocks the card', async () => {
+    script = () => ({ risk: LOW, extra: [{ event: 'state', data: { exercise_state: 'eyJleCI6ImJyZWF0aGluZyIsImdvX3RvIjpudWxsLCJsYW5nIjoiZW4ifQ==' } }] }) as Script;
+    render(<Harness />);
+    await say('I need help organizing my desk');
+    await waitFor(() => expect(session.getSnapshot().pending).toBe(false));
+    expect(card()).toBeNull();
+  });
   it('no card while a handoff is unresolved or after a safety interruption', async () => {
     mockRecovery.hasUnresolvedHandoff = true;
     const view = render(<Harness />);

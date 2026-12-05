@@ -1,6 +1,6 @@
 import { selectActivitySuggestion, normalizeText, timeBudget, recentUserTurns, CATALOGUE } from '@/lib/activities/suggestions/selectSuggestion';
 import { activityCompletionReference, pendingCompletionMatches } from '@/lib/activities/suggestions/completionMatch';
-import { turnEligibility, type TurnView } from '@/lib/activities/suggestions/turnEligibility';
+import { exerciseActive, turnEligibility, type TurnView } from '@/lib/activities/suggestions/turnEligibility';
 
 const pick = (...newestFirst: string[]) => selectActivitySuggestion(newestFirst);
 
@@ -116,6 +116,13 @@ describe('B14 turn eligibility', () => {
     expect(turnEligibility(view(ok), true).eligible).toBe(false);
     expect(turnEligibility(view([...ok, { id: 3, event: { event: 'handoff', data: { to: 'crisis', reason: 'r' } } }]), false).eligible).toBe(false);
     expect(turnEligibility(view(ok, { exerciseState: 'plan:1' }), false).eligible).toBe(false);
+    // Live chat server sends an opaque continuation token on EVERY turn; idle ({"ex":null,...}) must not block the card.
+    expect(turnEligibility(view(ok, { exerciseState: 'eyJleCI6bnVsbCwiZ29fdG8iOm51bGwsImxhbmciOiJlbiIsInBvbGljeSI6eyJhcm1lZCI6dHJ1ZSwiY2J0X2RlY2xpbmVzIjowfX0=' }), false).eligible).toBe(true);
+    expect(turnEligibility(view(ok, { exerciseState: 'eyJleCI6ImJyZWF0aGluZyIsImdvX3RvIjpudWxsLCJsYW5nIjoiZW4ifQ==' }), false).eligible).toBe(false);
+    expect(exerciseActive('eyJleCI6bnVsbCwiZ29fdG8iOm51bGwsImxhbmciOiJlbiIsInBvbGljeSI6eyJhcm1lZCI6dHJ1ZSwiY2J0X2RlY2xpbmVzIjowfX0=')).toBe(false);
+    expect(exerciseActive('eyJleCI6ImJyZWF0aGluZyIsImdvX3RvIjpudWxsLCJsYW5nIjoiZW4ifQ==')).toBe(true);
+    expect(exerciseActive('not base64 !')).toBe(true);
+    expect(exerciseActive(null)).toBe(false);
     expect(turnEligibility(view(ok, { safetyOpen: true }), false).eligible).toBe(false);
     expect(turnEligibility(view([{ id: 0, event: { event: 'ui_action', data: { name: 'save_task', args: { text: 'x' } } } }, ...ok]), false)).toMatchObject({ eligible: false, hostedAction: true });
     expect(turnEligibility(view(ok, { pending: true }), false).eligible).toBe(false);
