@@ -44,6 +44,6 @@ export const urActivities: Record<string, string> = {
   'You can stop at any time. Saving does not award a piece. Explicitly completing a saved activity may earn one piece per day.': 'آپ کسی بھی وقت رک سکتے ہیں۔ محفوظ کرنے پر ٹکڑا نہیں ملتا۔ محفوظ سرگرمی کی واضح تکمیل پر روزانہ ایک ٹکڑا مل سکتا ہے۔',
   // B15 live analytics (interface copy only).
   'Latest check-in:': 'تازہ ترین چیک اِن:', 'Recorded puzzle board': 'محفوظ شدہ پزل بورڈ', 'Close recorded puzzle board': 'محفوظ شدہ پزل بورڈ بند کریں',
-  'of 25 pieces recorded on this device ': '/ 25 ٹکڑے اس آلے پر محفوظ ',
-  'pieces recorded on this device · Tap to see your board ': 'ٹکڑے اس آلے پر محفوظ · اپنا بورڈ دیکھنے کے لیے ٹیپ کریں ',
+  'of 25 pieces recorded on this device': '/ 25 ٹکڑے اس آلے پر محفوظ',
+  'pieces recorded on this device · Tap to see your board': 'ٹکڑے اس آلے پر محفوظ · اپنا بورڈ دیکھنے کے لیے ٹیپ کریں',
 };
