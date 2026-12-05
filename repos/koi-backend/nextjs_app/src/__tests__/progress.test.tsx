@@ -138,10 +138,10 @@ it('shows unavailable activities and zero inferred unlocks without inventing rat
 
 it('opens and closes the labelled puzzle preview from the keyboard', async () => {
   const view = render(<ProgressPage />);
-  const puzzle = await view.findByRole('button', { name: 'Puzzle preview' });
+  const puzzle = await view.findByRole('button', { name: 'Recorded puzzle board' });
   expect(puzzle).toHaveAttribute('tabindex', '0');
   fireEvent.keyDown(puzzle, { key: 'Enter' });
   expect(puzzle).toHaveAttribute('aria-expanded', 'true');
-  fireEvent.keyDown(view.getByRole('button', { name: 'Close puzzle preview' }), { key: ' ' });
+  fireEvent.keyDown(view.getByRole('button', { name: 'Close recorded puzzle board' }), { key: ' ' });
   expect(puzzle).toHaveAttribute('aria-expanded', 'false');
 });

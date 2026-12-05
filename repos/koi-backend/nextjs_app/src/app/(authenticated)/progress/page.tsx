@@ -7,6 +7,11 @@ import { useProgress } from '@/hooks/useProgress';
 import NeoCard from '@/components/ui/NeoCard';
 import NeoButton from '@/components/ui/NeoButton';
 import ActivityAvailability from '@/components/progress/ActivityAvailability';
+import dynamic from 'next/dynamic';
+import { Icon } from '@/components/progress/ProgressIcon';
+import { recordedBoardPieces } from '@/lib/progress/recordedBoardPieces';
+// B15: sample-data design previews are development-only; production shows recorded data only.
+const DesignPreviews = process.env.NODE_ENV === 'production' ? null : dynamic(() => import('@/components/progress/DesignPreviews'), { ssr: false });
 
 function activateWithKeyboard(event: KeyboardEvent<HTMLElement>) {
   if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
@@ -17,145 +22,8 @@ function activateWithKeyboard(event: KeyboardEvent<HTMLElement>) {
 
 
 
-const EMOTION_COLORS = {
-  calm: '#A5D6A7',
-  happy: '#FFD100',
-  anxious: '#FF8A65',
-  sad: '#90CAF9',
-  growth: '#845EC2',
-};
 
-// Jigsaw piece data with achievements
-const JIGSAW_ACHIEVEMENTS = [
-  { id: 0, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 1, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 2, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 3, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 4, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 5, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 6, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 7, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 8, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 9, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 10, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 11, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 12, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 13, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 14, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 15, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 16, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 17, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 18, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 19, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 20, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 21, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 22, filled: false, color: '#f0f0f0', achievement: 'Locked', description: 'Complete more activities to unlock', emotion: 'locked' },
-  { id: 23, filled: true, color: '#2DD36F', achievement: 'First Task Done', description: 'Looking in the mirror and calling yourself beautiful', emotion: 'calm' },
-  { id: 24, filled: true, color: '#FFD100', achievement: 'Daily Check-in', description: 'Shared how you felt today with courage', emotion: 'happy' },
-];
 
-// Simple SVG Icons
-const Icon = ({ type, color = '#000', size = 16 }: { type: string; color?: string; size?: number }) => {
-  const icons: Record<string, JSX.Element> = {
-    flame: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-      </svg>
-    ),
-    chat: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-      </svg>
-    ),
-    smile: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-        <line x1="9" y1="9" x2="9.01" y2="9" />
-        <line x1="15" y1="9" x2="15.01" y2="9" />
-      </svg>
-    ),
-    lock: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-      </svg>
-    ),
-    check: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-    ),
-    arrow: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <line x1="12" y1="5" x2="12" y2="19" />
-        <polyline points="19 12 12 19 5 12" />
-      </svg>
-    ),
-    sparkles: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-        <path d="M5 3v4" />
-        <path d="M19 17v4" />
-        <path d="M3 5h4" />
-        <path d="M17 19h4" />
-      </svg>
-    ),
-    puzzle: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
-      </svg>
-    ),
-    star: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-      </svg>
-    ),
-    heart: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-      </svg>
-    ),
-    download: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="7 10 12 15 17 10" />
-        <line x1="12" y1="15" x2="12" y2="3" />
-      </svg>
-    ),
-    share: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="18" cy="5" r="3" />
-        <circle cx="6" cy="12" r="3" />
-        <circle cx="18" cy="19" r="3" />
-        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-      </svg>
-    ),
-    calendar: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-        <line x1="16" y1="2" x2="16" y2="6" />
-        <line x1="8" y1="2" x2="8" y2="6" />
-        <line x1="3" y1="10" x2="21" y2="10" />
-      </svg>
-    ),
-    trendingUp: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-        <polyline points="17 6 23 6 23 12" />
-      </svg>
-    ),
-    brain: (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z" />
-        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" />
-      </svg>
-    ),
-  };
-
-  return icons[type] || null;
-};
 
 export default function ProgressPage() {
   const { t } = useI18n();
@@ -164,7 +32,6 @@ export default function ProgressPage() {
   const [jigsawExpanded, setJigsawExpanded] = useState(false);
   const [hoveredStat, setHoveredStat] = useState<string | null>(null);
   const [hoveredPiece, setHoveredPiece] = useState<number | null>(null);
-  const [selectedMoodDay, setSelectedMoodDay] = useState<number | null>(null);
 
   if (loading || progress.status === 'loading') return <p role="status" className="p-6">{t("Loading your progress...")}</p>;
   if (progress.status === 'signed-out') return <p role="status" className="p-6">{t("Sign in to view your progress.")}</p>;
@@ -179,37 +46,11 @@ export default function ProgressPage() {
     { label: 'Conversations With Replies', value: String(progress.summary.conversationsWithReplies), unit: 'conversations', color: '#2DD36F', icon: 'chat' },
     { label: 'Recorded Milestones', value: String(new Set(recorded?.milestones_reached ?? []).size), unit: 'milestones', color: '#2D63EB', icon: 'star' },
   ];
-  const filledCount = JIGSAW_ACHIEVEMENTS.filter((p) => p.filled).length;
+  // B15: the board grid and completion % come from the recorded piece count (Dexie read model, live).
+  const boardPieces = recordedBoardPieces(totalPieces);
+  const filledCount = boardPieces.filter((p) => p.filled).length;
   const filledPercentage = (filledCount / 25) * 100;
 
-  // Mock mood data for the chart (last 7 days)
-  const moodData = [
-    { day: 'Mon', mood: 6.5, color: '#90CAF9' },
-    { day: 'Tue', mood: 7.2, color: '#A5D6A7' },
-    { day: 'Wed', mood: 5.8, color: '#FF8A65' },
-    { day: 'Thu', mood: 7.8, color: '#FFD100' },
-    { day: 'Fri', mood: 8.2, color: '#2DD36F' },
-    { day: 'Sat', mood: 7.5, color: '#A5D6A7' },
-    { day: 'Sun', mood: 7.9, color: '#FFD100' },
-  ];
-
-  const maxMood = 10;
-
-  // Activity heatmap data (last 8 weeks)
-  const generateHeatmapData = () => {
-    const weeks = 8;
-    const days = 7;
-    const data = [];
-    for (let w = 0; w < weeks; w++) {
-      for (let d = 0; d < days; d++) {
-        const intensity = (w + d) % 5; // Stable preview, never inferred user activity.
-        data.push({ week: w, day: d, intensity });
-      }
-    }
-    return data;
-  };
-
-  const heatmapData = generateHeatmapData();
 
   return (
     <div className="relative mx-auto w-full max-w-6xl px-6 pt-6 pb-8 lg:px-8">
@@ -263,8 +104,8 @@ export default function ProgressPage() {
         </details>
       </NeoCard>
 
-      {/* Recorded total; expanded puzzle illustration remains an explicitly labelled preview. */}
-      <div className="min-w-0 lg:col-start-1 lg:row-start-2" role="button" tabIndex={0} aria-label={t("Puzzle preview")} aria-expanded={jigsawExpanded} onKeyDown={activateWithKeyboard}
+      {/* Recorded total; the expanded board fills one slot per recorded piece (B15). */}
+      <div className="min-w-0 lg:col-start-1 lg:row-start-2" role="button" tabIndex={0} aria-label={t("Recorded puzzle board")} aria-expanded={jigsawExpanded} onKeyDown={activateWithKeyboard}
         style={{
           background: jigsawExpanded ? '#1a54b8' : '#2D63EB',
           border: '2.5px solid #000',
@@ -351,7 +192,7 @@ export default function ProgressPage() {
                 color: 'rgba(255,255,255,0.6)',
               }}
             >
-              {t("pieces recorded on this device · Tap for a puzzle preview ")}</p>
+              {t("pieces recorded on this device · Tap to see your board ")}</p>
           </>
         ) : (
           // Expanded view - Jigsaw puzzle
@@ -401,7 +242,7 @@ export default function ProgressPage() {
                   transform: 'rotate(180deg)',
                   cursor: 'pointer',
                 }}
-                role="button" tabIndex={0} aria-label={t("Close puzzle preview")} onKeyDown={activateWithKeyboard}
+                role="button" tabIndex={0} aria-label={t("Close recorded puzzle board")} onKeyDown={activateWithKeyboard}
                 onClick={(e) => {
                   e.stopPropagation();
                   setJigsawExpanded(false);
@@ -425,7 +266,7 @@ export default function ProgressPage() {
                 position: 'relative',
               }}
             >
-              {JIGSAW_ACHIEVEMENTS.map((piece, i) => (
+              {boardPieces.map((piece, i) => (
                 <div
                   key={i}
                   style={{
@@ -643,7 +484,7 @@ export default function ProgressPage() {
                   textAlign: 'center',
                 }}
               >
-                {filledCount} {t("of 25 sample pieces · Preview, not your unlocked pieces ")}</p>
+                {filledCount} {t("of 25 pieces recorded on this device ")}</p>
             </div>
           </div>
         ))}
@@ -719,376 +560,7 @@ export default function ProgressPage() {
       </div>
 
       <ActivityAvailability legacyTotal={recorded?.jigsaw_pieces} totals={{ completedExchanges: progress.summary.completedExchanges, conversations: progress.summary.conversationsWithReplies }} />
-      <details className="mt-5"><summary className="font-bold cursor-pointer mb-5">{t("Design previews (sample data, not your activity)")}</summary>
-      <p role="note" className="text-sm mb-5">{t("The puzzle illustration, sample mood chart and sample heatmap are previews. They do not represent your saved activities or mood.")}</p>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 items-start min-w-0">
-      {/* Sample mood data is not read from sensitive check-in ratings. */}
-      <div
-        style={{
-          background: '#fff',
-          border: '2.5px solid #000',
-          borderRadius: '1.25rem',
-          boxShadow: '6px 6px 0 0 #000',
-          padding: '1.25rem',
-          marginBottom: '1.25rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1.1rem', color: '#000', letterSpacing: '-0.02em' }}>
-            {t("Mood Trends (Preview) ")}</h3>
-          <Icon type="trendingUp" color="#2DD36F" size={20} />
-        </div>
-
-        {/* Simple bar chart */}
-        <div role="img" aria-label={t("Sample mood chart (preview only)")} style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', height: '120px', marginBottom: '0.75rem' }}>
-          {moodData.map((data, i) => (
-            <div
-              key={i}
-              style={{
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.375rem',
-                cursor: 'pointer',
-              }}
-              onMouseEnter={() => setSelectedMoodDay(i)}
-              onMouseLeave={() => setSelectedMoodDay(null)}
-            >
-              <div
-                style={{
-                  width: '100%',
-                  height: `${(data.mood / maxMood) * 96}px`,
-                  background: `linear-gradient(180deg, ${data.color} 0%, ${data.color}aa 100%)`,
-                  border: '2px solid #000',
-                  borderRadius: '6px 6px 0 0',
-                  transition: 'all 0.3s ease',
-                  transform: selectedMoodDay === i ? 'scale(1.05)' : 'scale(1)',
-                  boxShadow: selectedMoodDay === i ? '0 4px 0 #000' : 'none',
-                  position: 'relative',
-                }}
-              >
-                {selectedMoodDay === i && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '100%',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      background: '#000',
-                      color: '#fff',
-                      padding: '0.25rem 0.5rem',
-                      borderRadius: '6px',
-                      fontSize: '0.7rem',
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                      marginBottom: '4px',
-                    }}
-                  >
-                    {data.mood.toFixed(1)}
-                  </div>
-                )}
-              </div>
-              <span
-                style={{
-                  fontFamily: 'var(--font-body)',
-                  fontSize: '0.7rem',
-                  color: selectedMoodDay === i ? '#000' : '#999',
-                  fontWeight: selectedMoodDay === i ? 700 : 500,
-                }}
-              >
-                {data.day}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.75rem', color: '#666', textAlign: 'center', lineHeight: 1.5 }}>
-          {t("Sample mood values for the preview, not your mood history. ")}</p>
-      </div>
-
-      {/* Activity Heatmap */}
-      <div
-        style={{
-          background: '#fff',
-          border: '2.5px solid #000',
-          borderRadius: '1.25rem',
-          boxShadow: '6px 6px 0 0 #000',
-          padding: '1.25rem',
-          marginBottom: '1.5rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1.1rem', color: '#000', letterSpacing: '-0.02em' }}>
-            {t("Activity Heatmap (Preview) ")}</h3>
-          <Icon type="calendar" color="#2D63EB" size={20} />
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          {[0, 1, 2, 3, 4, 5, 6].map((day) => (
-            <div key={day} style={{ display: 'flex', gap: '3px' }}>
-              {heatmapData
-                .filter((d) => d.day === day)
-                .map((d, i) => {
-                  const intensityColors = ['#f0f0f0', '#c8e6c9', '#81c784', '#4caf50', '#2e7d32'];
-                  return (
-                    <div
-                      key={i}
-                      style={{
-                        width: '100%',
-                        aspectRatio: '1',
-                        background: intensityColors[d.intensity],
-                        border: '1px solid rgba(0,0,0,0.1)',
-                        borderRadius: '3px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'scale(1.2)';
-                        e.currentTarget.style.zIndex = '10';
-                        e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'scale(1)';
-                        e.currentTarget.style.zIndex = '1';
-                        e.currentTarget.style.boxShadow = 'none';
-                      }}
-                      title={`${d.intensity} activities`}
-                    />
-                  );
-                })}
-            </div>
-          ))}
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem' }}>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: '#999' }}>{t("Less")}</p>
-          <div style={{ display: 'flex', gap: '3px' }}>
-            {[0, 1, 2, 3, 4].map((i) => {
-              const colors = ['#f0f0f0', '#c8e6c9', '#81c784', '#4caf50', '#2e7d32'];
-              return (
-                <div
-                  key={i}
-                  style={{
-                    width: '12px',
-                    height: '12px',
-                    background: colors[i],
-                    border: '1px solid rgba(0,0,0,0.1)',
-                    borderRadius: '2px',
-                  }}
-                />
-              );
-            })}
-          </div>
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: '#999' }}>{t("More")}</p>
-        </div>
-      </div>
-
-      {/* Emotional Growth Card */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #A5D6A7 0%, #81C784 100%)',
-          border: '2.5px solid #000',
-          borderRadius: '1.25rem',
-          boxShadow: '6px 6px 0 0 #000',
-          padding: '1.25rem',
-          marginBottom: '1.5rem',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            top: '-40px',
-            right: '-40px',
-            width: '120px',
-            height: '120px',
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,0.15)',
-            border: '2px solid rgba(255,255,255,0.2)',
-          }}
-        />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-          <Icon type="brain" color="#1B5E20" size={24} />
-          <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1rem', color: '#1B5E20' }}>
-            {t("Emotional Growth (Preview) ")}</h3>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-          {Object.entries(EMOTION_COLORS).map(([emotion, color]) => (
-            <div
-              key={emotion}
-              style={{
-                background: color,
-                border: '2px solid rgba(0,0,0,0.15)',
-                borderRadius: '8px',
-                padding: '0.375rem 0.625rem',
-                fontSize: '0.7rem',
-                fontWeight: 600,
-                color: '#000',
-                textTransform: 'capitalize',
-                cursor: 'pointer',
-                transition: 'transform 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'scale(1.05)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'scale(1)';
-              }}
-            >
-              {emotion}
-            </div>
-          ))}
-        </div>
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.75rem', color: '#2E7D32', lineHeight: 1.5 }}>
-          {t("Example colors for the puzzle preview, not an assessment of your emotions. ")}</p>
-      </div>
-
-      {/* Shareable Progress Card */}
-      <div
-        style={{
-          background: '#000',
-          border: '2.5px solid #000',
-          borderRadius: '1.25rem',
-          boxShadow: '6px 6px 0 0 #FFD100',
-          padding: '1.5rem',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            top: '-60px',
-            right: '-60px',
-            width: '180px',
-            height: '180px',
-            borderRadius: '50%',
-            background: 'rgba(255,209,0,0.1)',
-            border: '2px solid rgba(255,209,0,0.2)',
-          }}
-        />
-
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-            <Icon type="sparkles" color="#FFD100" size={24} />
-            <h3 style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '1.1rem', color: '#fff' }}>
-              {t("Progress Card Preview ")}</h3>
-          </div>
-
-          <div
-            style={{
-              background: 'rgba(255,255,255,0.08)',
-              border: '2px solid rgba(255,255,255,0.15)',
-              borderRadius: '12px',
-              padding: '1rem',
-              marginBottom: '1rem',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-              <div>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '2rem', fontWeight: 800, color: '#FFD100', lineHeight: 1 }}>
-                  {totalPieces}
-                </p>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>{t("pieces collected")}</p>
-              </div>
-              <div>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '2rem', fontWeight: 800, color: '#2DD36F', lineHeight: 1 }}>{progress.summary.completedExchanges}</p>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>{t("completed exchanges")}</p>
-              </div>
-              <div>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '2rem', fontWeight: 800, color: '#2D63EB', lineHeight: 1 }}>{progress.summary.conversationsWithReplies}</p>
-                <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.7rem', color: 'rgba(255,255,255,0.6)' }}>{t("conversations with replies")}</p>
-              </div>
-            </div>
-            <p
-              style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: '0.75rem',
-                color: 'rgba(255,255,255,0.7)',
-                textAlign: 'center',
-                fontStyle: 'italic',
-              }}
-            >
-              {t("Recorded activity only. No streak or mood score is inferred. ")}</p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button disabled title={t("Progress card export is not available")}
-              style={{
-                flex: 1,
-                background: '#FFD100',
-                border: '2px solid #000',
-                borderRadius: '12px',
-                padding: '0.75rem',
-                fontFamily: 'var(--font-body)',
-                fontSize: '0.875rem',
-                fontWeight: 700,
-                color: '#000',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                boxShadow: '3px 3px 0 #000',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = '4px 4px 0 #000';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '3px 3px 0 #000';
-              }}
-            >
-              <Icon type="download" color="#000" size={18} />
-              {t("Download (Unavailable) ")}</button>
-            <button disabled title={t("Progress card export is not available")}
-              style={{
-                flex: 1,
-                background: 'transparent',
-                border: '2px solid #fff',
-                borderRadius: '12px',
-                padding: '0.75rem',
-                fontFamily: 'var(--font-body)',
-                fontSize: '0.875rem',
-                fontWeight: 700,
-                color: '#fff',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'transparent';
-              }}
-            >
-              <Icon type="share" color="#fff" size={18} />
-              {t("Share (Unavailable) ")}</button>
-          </div>
-
-          <p
-            style={{
-              fontFamily: 'var(--font-body)',
-              fontSize: '0.65rem',
-              color: 'rgba(255,255,255,0.5)',
-              textAlign: 'center',
-              marginTop: '0.75rem',
-            }}
-          >
-            {t("Preview only · Download and sharing are unavailable ")}</p>
-        </div>
-      </div>
-      </div>
-      </details>
+      {DesignPreviews && <DesignPreviews totalPieces={totalPieces} completedExchanges={progress.summary.completedExchanges} conversationsWithReplies={progress.summary.conversationsWithReplies} />}
     </div>
   );
 }
