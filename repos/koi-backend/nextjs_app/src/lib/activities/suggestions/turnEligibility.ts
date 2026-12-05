@@ -19,6 +19,21 @@ export function turnRisk(events: TurnView['serverEvents']): RiskResult | null {
 }
 
 /**
+ * The chat server returns an opaque `exercise_state` continuation token on EVERY turn (live: base64 JSON such as
+ * {"ex":null,"go_to":null,"lang":"en","policy":{...}}). An exercise is active only when that token names one (`ex` or
+ * `go_to` set). Anything that cannot be read is treated as active, so the card stays suppressed (fail closed).
+ */
+export function exerciseActive(state: string | null | undefined): boolean {
+  if (!state) return false;
+  try {
+    const part = state.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
+    if (!decoded || typeof decoded !== 'object' || !('ex' in decoded)) return true;
+    return decoded.ex != null || decoded.go_to != null;
+  } catch { return true; }
+}
+
+/**
  * ELIGIBLE = stream ended normally AND risk band positively LOW AND no handoff open/arriving AND no exercise active
  * or exercise/ui action this turn AND no safety interruption. (Suppression by dismissal is checked by the caller.)
  */
@@ -35,6 +50,6 @@ export function turnEligibility(view: TurnView, hasUnresolvedHandoff: boolean): 
   if (hasUnresolvedHandoff || view.safetyOpen || events.some(({ event }) => event.event === 'handoff') || done.data.handoff) return no('safety');
   const risk = turnRisk(events);
   if (!risk || risk.status !== 'ok' || risk.risk_category !== 'LOW') return no('risk-not-low');
-  if (view.exerciseState) return no('exercise-active');
+  if (exerciseActive(view.exerciseState)) return no('exercise-active');
   return { eligible: true, turnId: user.id, hostedAction: false };
 }
