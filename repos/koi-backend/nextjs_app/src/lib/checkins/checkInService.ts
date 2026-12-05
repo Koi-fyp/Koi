@@ -16,7 +16,10 @@ const ownerGuard = (uid: string) => { if (!uid || auth?.currentUser?.uid !== uid
 async function existingContext(uid: string) {
   ownerGuard(uid);
   try {
-    const isLinked = !auth!.currentUser!.isAnonymous;
+    // B15 live fix: same linked-account rule as chat, private activities and history (password provider).
+    // A non-anonymous guest session without a password provider keeps using the device key, as its chat does.
+    const user = auth!.currentUser!;
+    const isLinked = !user.isAnonymous && !!user.providerData?.some(provider => provider.providerId === 'password');
     const linkedSecret = linkedSessionSecret(uid);
     if (!(isLinked ? linkedSecret : localStorage.getItem('koi_anon_secret')) || !localStorage.getItem(`koi_salt_cache_${uid}`)) throw new CheckInError('locked');
     const context = await getActiveCryptoContext(uid, { isLinked, linkedSecret });
