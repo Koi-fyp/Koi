@@ -4,6 +4,7 @@ import { useI18n } from '@/lib/i18n/I18n';
 import { useState, type KeyboardEvent } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProgress } from '@/hooks/useProgress';
+import { useActivityData } from '@/hooks/useActivityData';
 import NeoCard from '@/components/ui/NeoCard';
 import NeoButton from '@/components/ui/NeoButton';
 import ActivityAvailability from '@/components/progress/ActivityAvailability';
@@ -29,6 +30,8 @@ export default function ProgressPage() {
   const { t } = useI18n();
   const { user, loading } = useAuth();
   const { state: progress, retry } = useProgress(loading ? undefined : user?.uid);
+  // B15: piece/milestone totals come from the activity ledger (same live source as the recorded board), not the legacy total.
+  const activity = useActivityData(loading ? undefined : user?.uid);
   const [jigsawExpanded, setJigsawExpanded] = useState(false);
   const [hoveredStat, setHoveredStat] = useState<string | null>(null);
   const [hoveredPiece, setHoveredPiece] = useState<number | null>(null);
@@ -40,11 +43,12 @@ export default function ProgressPage() {
     <NeoButton onClick={retry}>{t("Try again")}</NeoButton>
   </div>;
   const recorded = progress.summary.recordedProgress;
-  const totalPieces = recorded?.jigsaw_pieces ?? 0;
+  const ledger = activity.status === 'ready' ? activity.ledger : null;
+  const totalPieces = ledger ? ledger.rewards.length : 0;
   const STATS = [
     { label: 'Completed Exchanges', value: String(progress.summary.completedExchanges), unit: 'exchanges', color: '#FFD100', icon: 'chat' },
     { label: 'Conversations With Replies', value: String(progress.summary.conversationsWithReplies), unit: 'conversations', color: '#2DD36F', icon: 'chat' },
-    { label: 'Recorded Milestones', value: String(new Set(recorded?.milestones_reached ?? []).size), unit: 'milestones', color: '#2D63EB', icon: 'star' },
+    { label: 'Recorded Milestones', value: ledger ? String(ledger.milestones.length) : '…', unit: 'milestones', color: '#2D63EB', icon: 'star' },
   ];
   // B15: the board grid and completion % come from the recorded piece count (Dexie read model, live).
   const boardPieces = recordedBoardPieces(totalPieces);

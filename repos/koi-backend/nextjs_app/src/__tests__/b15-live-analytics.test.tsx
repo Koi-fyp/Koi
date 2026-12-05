@@ -26,6 +26,7 @@ import EmotionChip, { EMOTION_CAPTION_TEXT } from '@/components/emotion/EmotionC
 import CheckInChart from '@/components/progress/CheckInChart';
 import { I18nProvider } from '@/lib/i18n/I18n';
 import { recordedBoardPieces } from '@/lib/progress/recordedBoardPieces';
+import ProgressPage from '@/app/(authenticated)/progress/page';
 
 const DAY1 = Date.parse('2026-12-05T06:00:00.000Z'); // 11:00 PKT
 let fetchSpy: jest.SpyInstance;
@@ -110,6 +111,18 @@ describe('B15 live analytics (real local stores, no reload)', () => {
     first.unmount();
     render(<Activities />);
     await waitFor(() => expect(readout()).toHaveTextContent('Mood 3 · Connection 2 · Energy 5'));
+  });
+});
+
+describe('B15 Progress hero uses the ledger, not the legacy total', () => {
+  it('a real check-in updates the hero piece count and milestone tile without reload; legacy total is ignored', async () => {
+    await db.jigsawProgress.put({ uid: mockUid, jigsaw_pieces: 9, pieces_by_source: { conversations: 9, check_ins: 0, breathing: 0, tasks: 0, bonuses: 0 }, milestones_reached: [5], last_updated: new Date(DAY1) } as never);
+    render(<ProgressPage />);
+    const hero = async () => (await screen.findByRole('button', { name: 'Recorded puzzle board' }));
+    await waitFor(async () => expect(await hero()).toHaveTextContent(/^\D*0\D/));
+    await act(async () => { await checkIn(3, 3, 3); });
+    await waitFor(async () => expect(await hero()).toHaveTextContent(/^\D*1\D/));
+    expect(screen.getByText('Recorded Milestones').parentElement).toHaveTextContent('0');
   });
 });
 
