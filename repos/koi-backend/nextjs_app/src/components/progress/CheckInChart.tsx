@@ -33,10 +33,12 @@ export default function CheckInChart({ entries, from, to, title = 'Check-in rati
   const x = (ms: number) => entries.length === 1 && from === null ? LEFT + (W - LEFT - RIGHT) / 2 : LEFT + ((ms - start) / (end - start)) * (W - LEFT - RIGHT);
   const y = (value: number) => TOP + (5 - value) * ((H - TOP - BOTTOM) / 4);
   const visible = CHECK_IN_SERIES.filter(series => !hidden.has(series.key));
-  const last = entries[entries.length - 1];
+  // B15: latest = newest saved time (not array order), so a second check-in the same day visibly changes the readout.
+  const last = entries.reduce((newest, entry) => Date.parse(entry.completedAt) >= Date.parse(newest.completedAt) ? entry : newest, entries[0]);
   const hovered = hover === null ? null : entries[hover];
   return <figure className="my-3">
     <figcaption className="font-bold">{title}</figcaption>
+    <p data-testid="latest-check-in" className="text-sm my-1" aria-live="polite"><strong>{t("Latest check-in:")}</strong> {t("Mood")} {last.mood} · {t("Connection")} {last.connection} · {t("Energy")} {last.energy}, <time dateTime={last.completedAt}>{formatTime(last.completedAt)}</time></p>
     <fieldset className="flex flex-wrap gap-3 my-2 text-sm"><legend className="sr-only">{t("Show series")}</legend>
       {CHECK_IN_SERIES.map(series => <label key={series.key} className="flex items-center gap-1">
         <input type="checkbox" checked={!hidden.has(series.key)} onChange={() => setHidden(previous => { const next = new Set(previous); if (next.has(series.key)) next.delete(series.key); else next.add(series.key); return next; })} />
