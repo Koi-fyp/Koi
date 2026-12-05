@@ -2,7 +2,8 @@ import { webcrypto } from 'crypto';
 import { TextEncoder, TextDecoder } from 'util';
 jest.mock('dexie', () => jest.requireActual('../../node_modules/dexie/dist/dexie.js'));
 let mockUid = 'synthetic-checkin-owner', mockAnonymous = true;
-jest.mock('@/lib/firebase', () => ({ auth: { get currentUser() { return { uid: mockUid, isAnonymous: mockAnonymous }; } }, firestore: null }));
+let mockProviders: { providerId: string }[] = [];
+jest.mock('@/lib/firebase', () => ({ auth: { get currentUser() { return { uid: mockUid, isAnonymous: mockAnonymous, providerData: mockProviders }; } }, firestore: null }));
 jest.mock('firebase/auth', () => ({ onAuthStateChanged: () => () => {} }));
 jest.mock('@/lib/firestore/sync', () => ({ syncQueue: { enqueue: jest.fn() } }));
 import { db } from '@/lib/db';
@@ -12,7 +13,7 @@ import { syncQueue } from '@/lib/firestore/sync';
 const draft = () => ({ ownerUid: mockUid, entryId: 'check-in-synthetic-stable-id', occurredAt: '2026-10-18T12:00:00.000Z', consent: true, ratings: { mood: 2, connection: 3, energy: 4 } });
 beforeAll(() => { Object.defineProperty(globalThis, 'crypto', { configurable: true, value: webcrypto }); Object.assign(globalThis, { TextEncoder, TextDecoder }); });
 beforeEach(async () => {
-  mockUid = 'synthetic-checkin-owner'; mockAnonymous = true; localStorage.clear();
+  mockUid = 'synthetic-checkin-owner'; mockAnonymous = true; mockProviders = []; localStorage.clear();
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-18T12:00:00.000Z'));
   localStorage.setItem('koi_anon_secret', 'synthetic-existing-secret-not-exported'); localStorage.setItem(`koi_salt_cache_${mockUid}`, btoa('s'.repeat(16)));
   await db.activityEvents.clear(); await db.rewardReceipts.clear(); await db.milestoneReceipts.clear(); jest.clearAllMocks();
@@ -36,7 +37,7 @@ it.each([{ consent: false }, { ratings: { mood: 0, connection: 3, energy: 4 } },
   await expect(saveCheckIn({ ...draft(), ...patch } as ReturnType<typeof draft>)).rejects.toThrow(); expect(await db.activityEvents.count()).toBe(0); expect(await db.rewardReceipts.count()).toBe(0);
 });
 it.each(['key', 'salt', 'linked'])('stays locked without existing context, never regenerates key/salt: %s', async missing => {
-  if (missing === 'key') localStorage.removeItem('koi_anon_secret'); else if (missing === 'salt') localStorage.removeItem(`koi_salt_cache_${mockUid}`); else mockAnonymous = false;
+  if (missing === 'key') localStorage.removeItem('koi_anon_secret'); else if (missing === 'salt') localStorage.removeItem(`koi_salt_cache_${mockUid}`); else { mockAnonymous = false; mockProviders = [{ providerId: 'password' }]; }
   const before = { ...localStorage }; await expect(checkInAvailable(mockUid)).rejects.toMatchObject({ reason: 'locked' }); await expect(saveCheckIn(draft())).rejects.toMatchObject({ reason: 'locked' });
   expect({ ...localStorage }).toEqual(before); expect(await db.activityEvents.count()).toBe(0);
 });
@@ -64,4 +65,12 @@ it('account switching while an encrypted save is starting cannot persist under e
  const saving=saveCheckIn(draft());mockUid='new-owner-during-save';
  await expect(saving).rejects.toMatchObject({reason:'owner-changed'});
  expect(await db.activityEvents.count()).toBe(0);expect(await db.rewardReceipts.count()).toBe(0);
+});
+
+it('B15: a non-anonymous guest session without a password provider uses the device key like its chat (not locked)', async () => {
+  mockAnonymous = false; mockProviders = [];
+  await expect(checkInAvailable(mockUid)).resolves.toBeUndefined();
+  expect((await saveCheckIn(draft())).outcome).toBe('awarded');
+  mockProviders = [{ providerId: 'password' }];
+  await expect(checkInAvailable(mockUid)).rejects.toThrow('Check-in locked.');
 });
