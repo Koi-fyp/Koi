@@ -25,50 +25,12 @@ export const LINES = {
     memoryOnly: 'This exercise cannot be saved on this device right now, so it will be lost if you reload the page.',
   },
 
+  // B14: the in-chat therapist referral flow was removed; only the crisis-dialog links remain.
   referral: {
-    title: 'Talk to a therapist',
-    offer: 'Some of your recent check-ins were low. Talking to a trained professional can help. Would you like to see how to reach one?',
-    intro: 'KOI is a companion, not a therapist. A psychologist can offer support that KOI cannot. What would help most right now?',
-    optDirectory: 'Find a psychologist',
-    optHelpline: 'Call a helpline now',
-    optLater: 'Not now',
-    directory: 'The care directory lists psychologists you can apply to. Care sign-in is a separate account from this KOI chat: your KOI conversations are not shared with a psychologist unless you choose to share something yourself.',
     directoryLink: 'Open the care directory',
     signInLink: 'Care sign-in (separate account)',
-    helpline: `If you feel unsafe or need to talk to someone now, you can call the ${HELPLINE.name} on ${HELPLINE.number}.`,
     helplineLink: `Call ${HELPLINE.number}`,
-    later: 'That is okay. You can find "Talk to a therapist" in the exercises row whenever you want it.',
-    done: 'Thank you for looking at this with me. Reaching out is a strong step.',
     crisisModal: 'You can also talk to a psychologist. Care sign-in is a separate account from this KOI chat.',
-  },
-
-  ladder: {
-    title: 'Social ladder',
-    offer: 'It sounds like some social situations feel hard. Would you like to build a step-by-step ladder, from easiest to hardest?',
-    intro: 'A social ladder is a list of 10 small social steps, from the easiest to the hardest. You try them one at a time, at your own pace. Shall we build yours?',
-    optBuild: 'Build my ladder',
-    optLater: 'Not now',
-    askStep: (n: number) => n === 1
-      ? 'Step 1: what is a social step that feels only a little uncomfortable? For example, saying hello to a shopkeeper.'
-      : n === 10 ? 'Step 10: what is the hardest step on your ladder?' : `Step ${n}: what comes next, a little harder than step ${n - 1}?`,
-    built: (steps: string[]) => `Here is your ladder:\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\nWe will start with step 1 whenever you are ready.`,
-    current: (n: number, total: number, step: string) => `Step ${n} of ${total}: "${step}". What would you like to do?`,
-    optTry: 'I will try this step',
-    optSplit: 'This step is too big, split it',
-    before: 'Before you try it: how distressed do you feel thinking about it, from 0 (none) to 100 (the most)?',
-    go: 'Take your time. Come back here when you have tried the step, even if it did not go to plan. You can use "Save and stop" below and continue later.',
-    optDone: 'I tried it',
-    after: 'How distressed did you feel while doing it, from 0 to 100?',
-    afterNote: (before: number, after: number) => after < before
-      ? `Your distress went from ${before} to ${after}. Noticing that change is worth doing.`
-      : `Your distress went from ${before} to ${after}. That is common at first; repeating a step often makes it easier.`,
-    optNext: 'Move to the next step',
-    optRepeat: 'Repeat this step another time',
-    splitFirst: 'Let us make it smaller. What is an easier first part of this step?',
-    splitSecond: 'And what is the second part?',
-    splitDone: 'Done. The step is now two smaller steps on your ladder.',
-    complete: 'You have worked through every step on your ladder. That took courage. You can build a new ladder whenever you like.',
-    later: 'That is okay. You can build a ladder from the exercises row any time.',
   },
 
   cbt: {

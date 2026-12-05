@@ -1,8 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { readCheckIns } from '@/lib/checkins/checkInService';
 import { flowEngine } from './index';
-import { lowMoodReferralDue, REFERRAL_ID } from './defs/referral';
 import { OUTREACH_ID, outreachStep } from './defs/outreach';
 
 /** Rule-based offers (they offer flows, never start them). Each rule reads saved local data only. */
@@ -16,12 +14,6 @@ export const FLOW_RULES: Array<(uid: string) => Promise<void> | void> = [
       // busy or crisis: do not show it and do not count it as ignored
       const { pendingSince: _, ...rest } = meta.outreach!; flowEngine.updateMeta({ ...meta, outreach: { ...rest, stage: 0 } });
     } else flowEngine.updateMeta(meta);
-  },
-  // C1: three new check-ins with mood <= 2 -> offer "Talk to a therapist".
-  async uid => {
-    const { entries } = await readCheckIns(uid);           // throws when ratings are locked: rule is skipped
-    const due = lowMoodReferralDue(entries, flowEngine.getMeta());
-    if (due && flowEngine.offerFlow(REFERRAL_ID, 'low-mood-check-ins')) flowEngine.updateMeta({ ...flowEngine.getMeta(), lowMoodCheckIns: due.lowMoodCheckIns });
   },
 ];
 

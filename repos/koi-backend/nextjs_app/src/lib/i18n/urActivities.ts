@@ -36,5 +36,10 @@ export const urActivities: Record<string, string> = {
   'Available after eligible completion': 'اہل تکمیل کے بعد دستیاب',
   'Jigsaw pieces earned': 'حاصل کردہ پزل کے ٹکڑے', 'pieces remaining': 'ٹکڑے باقی ہیں',
   'Your board is complete. Your earned pieces stay with you.': 'آپ کا پزل مکمل ہے۔ حاصل کردہ ٹکڑے برقرار رہیں گے۔',
+  // B14 chat activity suggestions (interface copy only).
+  'Plan a small activity': 'ایک چھوٹی سرگرمی کا منصوبہ بنائیں', 'Title': 'عنوان', 'Not now': 'ابھی نہیں',
+  'Activity saved. Find it in Progress → Activities.': 'سرگرمی محفوظ ہو گئی۔ اسے پیش رفت ← سرگرمیاں میں دیکھیں۔',
+  'Did you complete this activity?': 'کیا آپ نے یہ سرگرمی مکمل کر لی؟', 'Which activity did you complete?': 'آپ نے کون سی سرگرمی مکمل کی؟',
+  'Mark as completed': 'مکمل کے طور پر نشان لگائیں', 'Pending activities': 'باقی سرگرمیاں', 'Complete an activity': 'سرگرمی مکمل کریں',
   'You can stop at any time. Saving does not award a piece. Explicitly completing a saved activity may earn one piece per day.': 'آپ کسی بھی وقت رک سکتے ہیں۔ محفوظ کرنے پر ٹکڑا نہیں ملتا۔ محفوظ سرگرمی کی واضح تکمیل پر روزانہ ایک ٹکڑا مل سکتا ہے۔',
 };

@@ -18,6 +18,9 @@ import ConsentScreen, { useSessionConsent } from '@/components/consent/ConsentSc
 import EmotionChip from '@/components/emotion/EmotionChip';
 import ChatWakeNotice, { useChatHealthPing } from '@/components/chat/ChatWakeNotice';
 import { CAMERA_DISCLOSURE, useTurnAffect } from '@/components/emotion/useTurnAffect';
+import ChatActivitySuggestions, { type ActivityPanel } from '@/components/chat/ChatActivitySuggestions';
+import { SnackbarProvider } from '@/components/ui/feedback';
+import { useI18n } from '@/lib/i18n/I18n';
 
 function OfflineBanner() {
   const [offline, setOffline] = useState(false);
@@ -74,6 +77,9 @@ export default function ChatPage() {
   const hasMessages = messages.length > 0;
   const [mounted, setMounted] = useState(false);
   const [avatarImageFailed, setAvatarImageFailed] = useState(false);
+  const [activityPanel, setActivityPanel] = useState<ActivityPanel>(null);
+  const { t } = useI18n();
+  useEffect(() => { if (crisis) setActivityPanel(null); }, [crisis]);
   const preference = avatarPreference.status === 'ready' ? avatarPreference.preference : null;
   const imageSrc = preference?.status === 'selected' ? preference.imageSrc : null;
   useEffect(() => setAvatarImageFailed(false), [imageSrc]);
@@ -83,6 +89,7 @@ export default function ChatPage() {
   }, []);
 
   return (
+    <SnackbarProvider>
     <div
       className="chatLayout environment-background"
       data-environment={environment.mood}
@@ -104,11 +111,16 @@ export default function ChatPage() {
             Open avatar conversation
           </Link>
           <Link href="/history" className="neo-btn-secondary neo-btn-sm">Browse saved history</Link>
+          <button type="button" className="neo-btn-secondary neo-btn-sm" aria-expanded={activityPanel === 'mine'} disabled={crisis}
+            onClick={() => setActivityPanel(panel => panel === 'mine' ? null : 'mine')}>{t('My activities')}</button>
+          <button type="button" className="neo-btn-secondary neo-btn-sm" aria-expanded={activityPanel === 'plan'} disabled={crisis}
+            onClick={() => setActivityPanel(panel => panel === 'plan' ? null : 'plan')}>{t('Plan a small activity')}</button>
         </ConversationProductControls>
         </div>
         {error && <p role="alert" style={{ padding: '0 16px' }}>{error}</p>}
         <ChatWakeNotice since={connectingSince ?? healthSince} style={{ padding: '0 16px' }} />
-        <MessageList messages={messages} isTyping={isTyping} footer={<FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />} />
+        <MessageList messages={messages} isTyping={isTyping} footer={<><FlowHost companion={preference?.status === 'selected' ? preference.companion : null} />
+          <ChatActivitySuggestions panel={crisis ? null : activityPanel} onPanelClose={() => setActivityPanel(null)} /></>} />
         <KoiDisclosuresFooter />
         <InputBar onSend={(text) => send(text, emotion.affectForText(text))} disabled={isTyping || blocked} inputRef={inputRef}
           extra={micOn ? <MicButton key={user?.uid} variant="inline" disabled={isTyping || blocked} onStart={emotion.onMicStart} onDiscard={emotion.onMicDiscard}
@@ -414,5 +426,6 @@ export default function ChatPage() {
         }
       `}</style>
     </div>
+    </SnackbarProvider>
   );
 }
