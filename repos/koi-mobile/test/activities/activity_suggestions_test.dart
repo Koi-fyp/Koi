@@ -97,6 +97,61 @@ void main() {
     );
   });
 
+  test(
+    'local ratings help only with relevant context and stated energy wins',
+    () {
+      expect(
+        selectActivitySuggestion(
+          ['Hello'],
+          checkInMood: 1,
+          checkInConnection: 1,
+          checkInEnergy: 1,
+        ),
+        isNull,
+      );
+      expect(
+        selectActivitySuggestion([
+          'I feel lonely',
+        ], checkInConnection: 1)?.title,
+        'Send a short check-in',
+      );
+      expect(
+        selectActivitySuggestion([
+          'I feel sad, what should I do?',
+        ], checkInMood: 1)?.title,
+        'Take a seated break',
+      );
+      expect(
+        selectActivitySuggestion([
+          'I feel energetic and want a walk',
+        ], checkInEnergy: 1)?.title,
+        'Take a short walk',
+      );
+      expect(
+        selectActivitySuggestion(['I need help studying'])?.title,
+        'Review one study topic',
+      );
+    },
+  );
+
+  test('an unrelated turn cuts off older topics and constraints', () {
+    expect(
+      selectActivitySuggestion([
+        'I only have a minute',
+        'The weather has been nice',
+        'I need help organizing my desk',
+      ]),
+      isNull,
+    );
+    expect(
+      selectActivitySuggestion([
+        'I need help organizing my desk',
+        'I have an exam tomorrow and no time',
+      ])?.title,
+      'Clear one corner of your desk',
+    );
+  });
+
   test('ambiguous context and refusals stay quiet', () {
     for (final message in [
       'exam',

@@ -35,7 +35,7 @@ class ChatTurnSnapshot {
 class ChatSessionState {
   String? exerciseState;
   String? dismissedActivityTurn;
-  bool activitySuggestionDismissed = false;
+  final dismissedActivityContexts = <String, DateTime>{};
   ClientEvent pendingClientEvent = ClientEvent.none;
   CrisisPath? pendingCrisisPath;
 

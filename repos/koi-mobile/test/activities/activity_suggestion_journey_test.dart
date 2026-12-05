@@ -110,10 +110,13 @@ void main() {
       expect(find.byKey(cardKey), findsOneWidget);
       expect(find.text(suggestedTitle), findsOneWidget);
       expect((await repository.load(uid)).activities, isEmpty);
-      await tap(tester, 'Save');
+      await tap(tester, 'Save activity');
       final saved = await repository.load(uid);
       expect(saved.activities.single.title, suggestedTitle);
       expect(saved.activities.single.completed, isFalse);
+      final ciphertext = container.read(activityBoxProvider).get(uid);
+      expect(ciphertext, isNotNull);
+      expect(ciphertext.toString(), isNot(contains(suggestedTitle)));
       expect(saved.pieceCount, 0);
 
       await tap(tester, 'Plan a small activity');
@@ -149,7 +152,7 @@ void main() {
   );
 
   testWidgets(
-    'dismissal persists across the session and an explicit request can show a card',
+    'dismissal persists across tabs and a different topic can show a card',
     (tester) async {
       final container = await openChat(tester, _LocalChat());
       await send(tester, text);
@@ -162,10 +165,15 @@ void main() {
       await send(tester, text);
       expect(find.byKey(cardKey), findsNothing);
       await send(tester, 'Can you suggest an activity?');
+      expect(find.byKey(cardKey), findsNothing);
+      await send(tester, 'I need help getting started on a task');
       expect(find.byKey(cardKey), findsOneWidget);
 
       await tap(tester, 'Edit');
-      expect(find.widgetWithText(TextField, suggestedTitle), findsOneWidget);
+      expect(
+        find.widgetWithText(TextField, 'Choose one step to get started'),
+        findsOneWidget,
+      );
       final repository = container.read(activityRepositoryProvider);
       expect((await repository.load(uid)).activities, isEmpty);
       await tester.enterText(
@@ -210,6 +218,18 @@ void main() {
       );
     },
   );
+
+  testWidgets('exercise takes precedence even when risk is low', (
+    tester,
+  ) async {
+    final api = _LocalChat();
+    api.risk =
+        'event: ui_action\ndata: {"name":"start_grounding","args":{}}\n\n'
+        '${api.risk}';
+    await openChat(tester, api);
+    await send(tester, 'I need help organizing my desk but I feel lazy');
+    expect(find.byKey(cardKey), findsNothing);
+  });
 
   testWidgets(
     'failure and a successful reply with no safety result keep the card hidden',
@@ -296,6 +316,49 @@ void main() {
     await animate(tester);
     await tap(tester, 'Jigsaw');
     expect(find.text('1 of 25 pieces unlocked'), findsOneWidget);
+  });
+
+  testWidgets('desk, one-minute follow-up, dismissal and new topic', (
+    tester,
+  ) async {
+    final container = await openChat(tester, _LocalChat());
+    final repository = container.read(activityRepositoryProvider);
+    const desk = 'I need help organizing my desk but I feel lazy';
+    await send(tester, desk);
+    expect(find.text('Clear one corner of your desk'), findsOneWidget);
+    await send(tester, 'I only have a minute');
+    expect(find.text('Put away one item from your desk'), findsOneWidget);
+    await tap(tester, 'Dismiss');
+    await send(tester, desk);
+    expect(find.byKey(cardKey), findsNothing);
+    expect((await repository.load(uid)).activities, isEmpty);
+    await send(tester, 'I need a short rest after a long day');
+    expect(find.text('Take a seated break'), findsOneWidget);
+    await send(tester, 'I just want to vent');
+    expect(find.byKey(cardKey), findsNothing);
+  });
+
+  testWidgets('refusal and time constraints take precedence over stream offers', (
+    tester,
+  ) async {
+    final api = _LocalChat();
+    final container = await openChat(tester, api);
+    await send(tester, 'I need help organizing my desk but I feel lazy');
+    api.risk =
+        'event: ui_action\ndata: {"name":"save_task","args":{"text":"Clean the entire office"}}\n\n${api.risk}';
+    await send(tester, 'I only have a minute');
+    expect(find.text('Put away one item from your desk'), findsOneWidget);
+    expect(find.text('Clean the entire office'), findsNothing);
+    await send(tester, 'I just want to vent');
+    expect(find.byKey(cardKey), findsNothing);
+    expect(
+      find.byKey(const Key('structured-activity-suggestion')),
+      findsNothing,
+    );
+    expect(
+      (await container.read(activityRepositoryProvider).load(uid)).activities,
+      isEmpty,
+    );
   });
 
   testWidgets('an unsafe structured event stays hidden and cannot save', (

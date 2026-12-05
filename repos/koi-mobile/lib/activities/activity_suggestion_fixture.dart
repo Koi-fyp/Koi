@@ -17,7 +17,16 @@ ChatApiClient createChatApiClient() {
 class ActivitySuggestionFixtureClient extends ChatApiClient {
   ActivitySuggestionFixtureClient._() : super(baseUrl: '');
 
+  static const _unavailable =
+      'I need help organizing my desk but risk is unavailable';
+
   static const _samples = {
+    _unavailable,
+    'I need help organizing my desk but I feel lazy',
+    'I only have a minute',
+    'I just want to vent',
+    'I need a short rest after a long day',
+    'I need help getting started on a task',
     'Kal exam hai aur sirf 5 minutes hain',
     'I finished Exam ka ek topic dekho',
     'I finished it',
@@ -58,7 +67,11 @@ class ActivitySuggestionFixtureClient extends ChatApiClient {
         )) {
       throw const ChatApiException(ChatApiException.notConfigured);
     }
-    final entry = _structured[body['message']];
+    final message = body['message'];
+    final risk = message == _unavailable
+        ? '{"status":"unavailable"}'
+        : '{"status":"ok","risk_category":"LOW"}';
+    final entry = _structured[message];
     final action = entry == null
         ? ''
         : 'event: ui_action\ndata: ${jsonEncode({
@@ -68,7 +81,7 @@ class ActivitySuggestionFixtureClient extends ChatApiClient {
     final parser = SseChatParser(handlers: handlers)
       ..add(
         '$action'
-        'event: risk\ndata: {"status":"ok","risk_category":"LOW"}\n\n'
+        'event: risk\ndata: $risk\n\n'
         'event: done\ndata: {"full_text":"Local activity suggestion fixture (debug)."}\n\n',
       )
       ..close();

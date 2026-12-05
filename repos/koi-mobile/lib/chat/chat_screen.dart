@@ -19,6 +19,7 @@ import '../avatar/avatar_providers.dart';
 import '../avatar/avatar_view.dart' show AvatarImage, CompanionAvatar;
 import '../avatar/call_icons.dart';
 import 'backend_warmup.dart';
+import 'chat_controller.dart';
 import '../environment/environment_palette.dart';
 import '../environment/environment_providers.dart';
 import '../onboarding/step_layout.dart';
@@ -75,13 +76,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final turn = chat.activityActionTurn;
     ActivitySuggestion? suggestion;
     List<SavedActivity> completions = const [];
-    final structured = chat.structuredActivity;
-    if (turn != null && structured == null) {
+    StructuredActivitySuggestion? structured;
+    String? suggestionContext;
+    if (turn != null) {
       final recent = chat.messages.reversed.where((m) => m.isUser);
-      final latest = recent.firstOrNull;
-      final reference = latest?.id == turn
-          ? activityCompletionReference(latest!.content)
-          : null;
+      final latest = recent.first;
+      final reference = activityCompletionReference(latest.content);
       if (reference != null) {
         final history = ref.watch(activityHistoryProvider);
         if (!history.isLoading &&
@@ -92,29 +92,47 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             history.valueOrNull!.activities,
           );
         }
-      } else if (latest?.id == turn &&
-          (!chat.session.activitySuggestionDismissed ||
-              asksForActivity(latest!.content))) {
-        final cutoff = recent.first.timestamp.subtract(
-          const Duration(minutes: 30),
+      } else {
+        final cutoff = latest.timestamp.subtract(
+          ChatController.activityContextWindow,
         );
-        final day = dayKey(ref.read(checkInClockProvider)());
-        final (loading, energy) = ref.watch(
-          checkInControllerProvider(uid)
-              .select((c) => (c.loading, c.history.morningOn(day)?.energy)),
+        final input = ActivityContext(
+          recent
+              .where((m) => !m.timestamp.isBefore(cutoff))
+              .map((m) => m.content),
         );
-        if (!loading) {
-          suggestion = selectActivitySuggestion(
-            recent
-                .take(3)
-                .where((m) => !m.timestamp.isBefore(cutoff))
-                .map((m) => m.content),
-            checkInEnergy: energy,
+        if (!input.declines) {
+          final day = dayKey(ref.read(checkInClockProvider)());
+          final checkIn = ref.watch(
+            checkInControllerProvider(uid)
+                .select((c) => c.history.morningOn(day)),
           );
+          suggestion = input.select(
+            checkInEnergy: checkIn?.energy,
+            checkInMood: checkIn?.mood,
+            checkInConnection: checkIn?.connection,
+          );
+          final offered = chat.structuredActivity;
+          if (offered != null &&
+              input.allowsStructuredStep(offered.text, suggestion)) {
+            structured = offered;
+          }
+          suggestionContext =
+              input.topic ??
+              suggestion?.topic ??
+              (structured == null
+                  ? null
+                  : '${structured.kind.name}:${structured.text.toLowerCase()}');
+          if (suggestionContext != null &&
+              chat.activityContextDismissed(suggestionContext)) {
+            structured = null;
+            suggestion = null;
+          }
         }
       }
     }
     final card = suggestion;
+    final serverCard = structured;
 
     // Background tint from the companion emotion (Prompt 27).
     return EnvironmentBackground(
@@ -142,15 +160,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               isTyping: chat.isTyping && !chat.isStreaming,
               footer: turn == null
                   ? null
-                  : structured != null
+                  : serverCard != null
                   ? _StructuredSuggestionCard(
-                      suggestion: structured,
+                      suggestion: serverCard,
                       onSave: _activityBusy
                           ? null
-                          : () => _saveStructured(uid, structured, turn),
+                          : () => _saveStructured(uid, serverCard, turn),
                       onDismiss: _activityBusy
                           ? null
-                          : () => chat.hideActivityCard(turn),
+                          : () => chat.hideActivityCard(
+                              turn,
+                              dismissedContext: suggestionContext,
+                            ),
                     )
                   : completions.isNotEmpty
                   ? _CompletionCard(
@@ -176,7 +197,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           : () => _saveSuggestion(uid, card, turn, edit: true),
                       onDismiss: _activityBusy
                           ? null
-                          : () => chat.hideActivityCard(turn, dismissed: true),
+                          : () => chat.hideActivityCard(
+                              turn,
+                              dismissedContext: suggestionContext,
+                            ),
                     ),
             ),
           ),

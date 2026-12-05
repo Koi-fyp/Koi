@@ -141,10 +141,25 @@ class ChatController extends ChangeNotifier {
     return _activityApprovedTurn;
   }
 
-  void hideActivityCard(String turn, {bool dismissed = false}) {
+  bool activityContextDismissed(String key) {
+    final dismissed = session.dismissedActivityContexts[key];
+    return dismissed != null &&
+        _now().difference(dismissed) < activityContextWindow;
+  }
+
+  static const activityContextWindow = Duration(minutes: 30);
+
+  void hideActivityCard(String turn, {String? dismissedContext}) {
     if (activityActionTurn != turn) return;
     session.dismissedActivityTurn = turn;
-    if (dismissed) session.activitySuggestionDismissed = true;
+    if (dismissedContext != null) {
+      final now = _now();
+      session.dismissedActivityContexts
+        ..removeWhere(
+          (_, time) => now.difference(time) >= activityContextWindow,
+        )
+        ..[dismissedContext] = now;
+    }
     _notify();
   }
 
