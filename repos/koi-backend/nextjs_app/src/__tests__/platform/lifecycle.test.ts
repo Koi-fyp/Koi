@@ -221,3 +221,36 @@ it('rejects forged evaluation identities and cross-organization review head refe
   await expect(service.createReview(pro, { organization_id: org, evaluation_id: e.id, expected_review_revision: 0, conclusion: 'Forged head' }, 'forged_head')).rejects.toMatchObject({ status: 404 });
   expect(store.count('review_records')).toBe(0);
 });
+it('B14 C4: reapplying after WITHDRAWN reopens one pending application with fresh consent and keeps history', async () => {
+  const apply = (key: string) => service.createConnection(patient, { psychologist_uid: pro.uid, consent_version: 'care-consent-v1' }, key);
+  let r = await apply('first');
+  r = await service.transitionConnection(patient, r.id, { expected_revision: r.revision, to_state: 'awaiting_demo_payment' }, 'continue1');
+  r = await service.transitionConnection(patient, r.id, { expected_revision: r.revision }, 'demo1', true);
+  const firstNotices = store.count('notifications');
+  r = await service.transitionConnection(patient, r.id, { expected_revision: r.revision, to_state: 'withdrawn' }, 'withdraw1');
+  const withdrawnRevision = r.revision;
+  // Replaying the original request key returns the original receipt (no reopen by replay).
+  expect(await apply('first')).toMatchObject({ id: r.id, state: 'requested', revision: 1 });
+  const again = await apply('second');
+  expect(again).toMatchObject({ id: r.id, state: 'requested', demo_payment_state: 'demo_pending', revision: withdrawnRevision + 1 });
+  expect(Object.keys(again)).not.toContain('history');
+  const stored = store.read<any>('connection_requests', r.id);
+  expect(stored).toMatchObject({ application_cycle: 2, consent_version: 'care-consent-v1', consented_at: expect.any(String) });
+  expect(stored.history).toEqual([expect.objectContaining({ cycle: 1, state: 'withdrawn', revision: withdrawnRevision })]);
+  expect(store.count('notifications')).toBeGreaterThan(firstNotices);
+  // The psychologist sees exactly one application, pending again; a second demo step in the new cycle does not collide.
+  const listed = (await service.list(pro, 'connections')).items as Array<{ id: string; state: string }>;
+  expect(listed.filter(item => item.id === r.id)).toEqual([expect.objectContaining({ state: 'requested' })]);
+  let next = await service.transitionConnection(patient, again.id, { expected_revision: again.revision, to_state: 'awaiting_demo_payment' }, 'continue2');
+  next = await service.transitionConnection(patient, next.id, { expected_revision: next.revision }, 'demo2', true);
+  expect(next).toMatchObject({ state: 'pending_psychologist_review', demo_payment_state: 'demo_completed' });
+  expect(store.count('demo_payments')).toBe(2);
+});
+it('B14 C4: rejected and accepted applications are not reopened by a new application', async () => {
+  let r = await service.createConnection(patient, { psychologist_uid: pro.uid, consent_version: 'care-consent-v1' }, 'app');
+  r = await service.transitionConnection(patient, r.id, { expected_revision: r.revision, to_state: 'awaiting_demo_payment' }, 'c');
+  r = await service.transitionConnection(patient, r.id, { expected_revision: r.revision }, 'd', true);
+  r = await service.transitionConnection(pro, r.id, { expected_revision: r.revision, to_state: 'rejected' }, 'reject');
+  expect(await service.createConnection(patient, { psychologist_uid: pro.uid, consent_version: 'care-consent-v1' }, 'app2')).toMatchObject({ id: r.id, state: 'rejected', revision: r.revision });
+  expect(store.read<any>('connection_requests', r.id).history).toBeUndefined();
+});

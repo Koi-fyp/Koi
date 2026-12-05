@@ -17,6 +17,10 @@ import { navigateWorkspace } from '@/components/platform/WorkspaceFrame';
 import { useConfirm, useConfirmedAction } from '@/components/ui/feedback';
 import { revealCareElement, useCareReveal } from '@/components/platform/care-focus';
 import { newestFirst } from '@/lib/platform/sort';
+export function rosterMatches(p: { patient_uid: string; id: string; display_name?: string; email?: string }, search: string) {
+  const needle = search.trim().toLocaleLowerCase();
+  return !needle || [p.patient_uid, p.id, p.display_name, p.email].some(value => typeof value === 'string' && value.toLocaleLowerCase().includes(needle));
+}
 export default function PatientManagement({ api, organizationId, publishedVersionId, onDenied, onOpenConversation, selectedRelationshipId, selectedSubmissionId, knownVersions, active = true, view = 'patients' }: { knownVersions?: VersionDTO[]; selectedRelationshipId?: string | null; selectedSubmissionId?: string | null; active?: boolean; onOpenConversation?: (patient: Relationship) => void; view?: 'patients' | 'submissions' | 'appointments'; api: ProfessionalApi; organizationId: string; publishedVersionId?: string; onDenied: (error: unknown) => void }) {
   const [history, setHistory] = useState<Relationship | null>(null);
   const [search, setSearch] = useState(''), [stateFilter, setStateFilter] = useState('all');
@@ -70,7 +74,9 @@ export default function PatientManagement({ api, organizationId, publishedVersio
   useEffect(() => { if (active && view === 'submissions' && selectedSubmissionId && selectedSubmissionId !== submission) void inspect(selectedSubmissionId); }, [active, view, selectedSubmissionId]);
   // A result message belongs to the view that produced it.
   useEffect(() => { setMessage(''); }, [view]);
-  const roster = newestFirst(patients, p => p.activated_at).filter(p => p.patient_uid.toLocaleLowerCase().includes(search.toLocaleLowerCase()) && (stateFilter === 'all' || p.state === stateFilter));
+  // B14 C2: case-insensitive partial match on what the loaded roster carries (patient account id, relationship id).
+  // Names and emails are not in the frozen PatientRelationshipRecord contract, so they cannot be matched client-side.
+  const roster = newestFirst(patients, p => p.activated_at).filter(p => rosterMatches(p, search) && (stateFilter === 'all' || p.state === stateFilter));
   return <section className="professional-stack" aria-label="Practice patients and submissions">
     {error && <p role="alert" className="professional-error">{error}</p>}
     <p role="status">{busy ? <><span className="neo-spinner" aria-hidden="true" /> Working...</> : message}</p>

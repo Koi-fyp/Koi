@@ -45,6 +45,9 @@ export default function PracticeApplication({ api, selectedId, initialProfile, c
   const existing = connections.find(connection => connection.psychologist_uid === selectedId);
   const record = result?.psychologist_uid === selectedId && (!existing || result.revision > existing.revision) ? result : existing;
   const alreadyActive = caps.active_patient_relationships.some(r => r.psychologist_uid === selectedId);
+  // B14 C4: after a WITHDRAWN application the account may apply again; consent is asked again (unchecked, required).
+  const withdrawn = record?.state === 'withdrawn', canApply = !record || withdrawn;
+  useEffect(() => { if (withdrawn) setConsent(false); }, [withdrawn, record?.revision]);
   return <NeoCard id="practice-application" tabIndex={-1} className="professional-card">
     <h2>Apply to a psychologist</h2>
     {!selectedId ? <><p>Choose an available psychologist to start your application. Their name and practice profile will appear here.</p><CareLink variant="primary" href="/patient?view=experts#experts">Find a Psychologist</CareLink></> : <>
@@ -52,11 +55,11 @@ export default function PracticeApplication({ api, selectedId, initialProfile, c
       {!ready && !error && <p role="status">Confirming the selected psychologist...</p>}
       <CareLink href="/patient?view=experts#experts">Choose a different psychologist</CareLink>
       {alreadyActive && <p>You already have active care with this psychologist. Open My Psychologist to manage your care.</p>}
-      {record && <div id="application-result" tabIndex={-1} className="professional-question" role="status"><h3>{result?.id === record.id ? 'Application recorded' : 'Application on record'}</h3><p>{applicationLabel(record, caps)}</p><p>Use the application status and available next steps below. Sending an application does not activate patient access.</p>{record.state === 'accepted' && !alreadyActive && <p>No active care relationship is currently available for this practice. Rejoining a previous practice is not supported by this workflow. You can choose another psychologist.</p>}</div>}
+      {record && <div id="application-result" tabIndex={-1} className="professional-question" role="status"><h3>{result?.id === record.id ? 'Application recorded' : 'Application on record'}</h3><p>{applicationLabel(record, caps)}</p>{withdrawn && <p>You withdrew this application. You can apply to this practice again; your consent is asked again.</p>}<p>Use the application status and available next steps below. Sending an application does not activate patient access.</p>{record.state === 'accepted' && !alreadyActive && <p>No active care relationship is currently available for this practice. Rejoining a previous practice is not supported by this workflow. You can choose another psychologist.</p>}</div>}
       {error && <div role="alert" className="professional-error"><p>{error}</p>{!ready && <CareLink variant="secondary" href="/patient?view=experts#experts">Return to the directory</CareLink>}</div>}
       <form className="professional-stack" aria-label="Practice application" onSubmit={async event => {
         event.preventDefault();
-        if (!ready || !profile?.accepting_new_patients || !consent || alreadyActive || record || working.current) return;
+        if (!ready || !profile?.accepting_new_patients || !consent || alreadyActive || !canApply || working.current) return;
         working.current = true;
         if (!(await confirm({ title: `Send your application to ${profile.display_name}?`, description: 'If accepted, you join this practice and share the questionnaires its psychologist assigns. Sending does not activate patient access.', confirmLabel: 'Send application' }))) { working.current = false; return; }
         if (!alive.current || currentApi.current !== api || currentId.current !== selectedId) { working.current = false; return; }
@@ -75,9 +78,9 @@ export default function PracticeApplication({ api, selectedId, initialProfile, c
         }).finally(() => { working.current = false; if (alive.current) setBusy(false); });
       }}>
         <p>By applying, you agree to join this practice if accepted and share the questionnaires assigned by this psychologist with them. Your anonymous KOI Companion history remains separate.</p>
-        <label><input type="checkbox" required checked={consent} disabled={busy || !!record || alreadyActive} onChange={event => setConsent(event.target.checked)} /> I consent to joining this practice and sharing my assigned questionnaire responses.</label>
-        <NeoButton type="submit" loading={busy} disabled={!ready || !profile?.accepting_new_patients || !consent || !!record || alreadyActive}>Send Application</NeoButton>
-        {!consent && !record && <p>Select the consent checkbox to enable Send Application once the profile is confirmed.</p>}
+        <label><input type="checkbox" required checked={consent} disabled={busy || !canApply || alreadyActive} onChange={event => setConsent(event.target.checked)} /> I consent to joining this practice and sharing my assigned questionnaire responses.</label>
+        <NeoButton type="submit" loading={busy} disabled={!ready || !profile?.accepting_new_patients || !consent || !canApply || alreadyActive}>{withdrawn ? 'Apply again' : 'Send Application'}</NeoButton>
+        {!consent && canApply && <p>Select the consent checkbox to enable Send Application once the profile is confirmed.</p>}
       </form>
     </>}
   </NeoCard>;
