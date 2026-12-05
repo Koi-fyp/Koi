@@ -1,0 +1,275 @@
+{
+ "topic_cues": {
+  "study": {
+   "en": [
+    "exam",
+    "assignment",
+    "need to study",
+    "deadline"
+   ],
+   "ur": [
+    "امتحان",
+    "پڑھائی",
+    "اسائنمنٹ",
+    "کوئز"
+   ],
+   "roman_ur": [
+    "paper hai",
+    "parhai",
+    "assignment reh gayi",
+    "syllabus"
+   ]
+  },
+  "space": {
+   "en": [
+    "messy room",
+    "clutter",
+    "need to tidy",
+    "so untidy"
+   ],
+   "ur": [
+    "کمرہ بکھرا",
+    "صفائی",
+    "گندا کمرہ",
+    "سامان پھیلا"
+   ],
+   "roman_ur": [
+    "kamra ganda",
+    "bikhra hua",
+    "safai",
+    "saman phaila"
+   ]
+  },
+  "rest": {
+   "en": [
+    "need a break",
+    "need rest",
+    "eyes hurt",
+    "too much screen"
+   ],
+   "ur": [
+    "آرام چاہیے",
+    "وقفہ",
+    "آنکھیں تھک گئی",
+    "بہت اسکرین"
+   ],
+   "roman_ur": [
+    "aaram chahiye",
+    "break chahiye",
+    "aankhein thak gayi",
+    "screen se thak"
+   ]
+  },
+  "movement": {
+   "en": [
+    "sitting all day",
+    "feel stiff",
+    "want to move",
+    "need to stretch"
+   ],
+   "ur": [
+    "سارا دن بیٹھے",
+    "جسم اکڑ",
+    "چہل قدمی",
+    "ہلنا جلنا"
+   ],
+   "roman_ur": [
+    "sara din betha",
+    "jism akar",
+    "walk karni",
+    "stretch karna"
+   ]
+  },
+  "reach_out": {
+   "en": [
+    "miss my friends",
+    "feel lonely",
+    "no one to talk",
+    "haven't talked to anyone"
+   ],
+   "ur": [
+    "اکیلا پن",
+    "دوست یاد",
+    "بات کرنے والا",
+    "تنہائی"
+   ],
+   "roman_ur": [
+    "akela feel",
+    "dost yaad",
+    "baat karne wala",
+    "tanhai"
+   ]
+  },
+  "express": {
+   "en": [
+    "want to write",
+    "lot on my mind",
+    "can't say it",
+    "no one understands"
+   ],
+   "ur": [
+    "لکھنا چاہوں",
+    "دل میں بہت",
+    "کہہ نہیں سکتے",
+    "کوئی نہیں سمجھتا"
+   ],
+   "roman_ur": [
+    "likhna hai",
+    "dil mein bohat",
+    "keh nahi pata",
+    "koi nahi samajhta"
+   ]
+  }
+ },
+ "subtopic_cues": {
+  "desk": {
+   "_rule": "Replaced in B14 with activity_suggestions.dart (c6b9f3b) lists: _desk, _help, _tidy.",
+   "desk_words": [
+    "desk",
+    "میز",
+    "ڈیسک"
+   ],
+   "help": [
+    "help",
+    "how (?:do|can|should) i",
+    "madad",
+    "kaise",
+    "مدد",
+    "کیسے"
+   ],
+   "tidy": [
+    "organiz(?:e|ing)",
+    "organis(?:e|ing)",
+    "tidy(?:ing)?",
+    "clean(?:ing)?",
+    "clear(?:ing)?",
+    "saaf",
+    "صاف",
+    "ترتیب"
+   ],
+   "regex": true
+  }
+ },
+ "low_energy_cues": {
+  "en": [
+   "so tired",
+   "drained",
+   "no motivation",
+   "exhausted"
+  ],
+  "ur": [
+   "تھکن",
+   "ہمت نہیں",
+   "دل نہیں کر رہا",
+   "توانائی نہیں"
+  ],
+  "roman_ur": [
+   "thak gaya",
+   "thak gayi",
+   "himmat nahi",
+   "dil nahi kar raha"
+  ]
+ },
+ "time_limit_cues": {
+  "1_min": {
+   "en": [
+    "only a minute",
+    "one minute",
+    "1 min",
+    "just a sec"
+   ],
+   "ur": [
+    "ایک منٹ",
+    "صرف ایک منٹ",
+    "۱ منٹ",
+    "بس ایک لمحہ"
+   ],
+   "roman_ur": [
+    "aik minute",
+    "ek minute",
+    "sirf 1 minute",
+    "bas aik min"
+   ]
+  },
+  "2_min": {
+   "en": [
+    "two minutes",
+    "2 min",
+    "couple of minutes",
+    "only two mins"
+   ],
+   "ur": [
+    "دو منٹ",
+    "صرف دو منٹ",
+    "۲ منٹ",
+    "بس دو منٹ"
+   ],
+   "roman_ur": [
+    "do minute",
+    "2 minute",
+    "sirf do min",
+    "bas 2 min"
+   ]
+  }
+ },
+ "refusal_cues": {
+  "en": [
+   "just want to vent",
+   "no advice",
+   "not now",
+   "leave me alone"
+  ],
+  "ur": [
+   "بس سن لیں",
+   "مشورہ نہیں",
+   "ابھی نہیں",
+   "اکیلا چھوڑ دیں"
+  ],
+  "roman_ur": [
+   "bas sun lo",
+   "mashwara nahi chahiye",
+   "abhi nahi",
+   "akela chor do"
+  ]
+ },
+ "refusal_cues_movement": {
+  "en": [
+   "don't want to walk",
+   "no walking",
+   "can't get up",
+   "don't want to move"
+  ],
+  "ur": [
+   "واک نہیں کرنی",
+   "چلنے کا دل نہیں",
+   "اٹھنے کا دل نہیں",
+   "ہلنا نہیں"
+  ],
+  "roman_ur": [
+   "walk nahi karni",
+   "chalne ka dil nahi",
+   "uthne ka dil nahi",
+   "hilna nahi"
+  ]
+ },
+ "refusal_cues_contact": {
+  "en": [
+   "don't want to text",
+   "don't want to message",
+   "don't want to talk",
+   "no contacting anyone"
+  ],
+  "ur": [
+   "میسج نہیں کرنا",
+   "کسی سے بات نہیں",
+   "رابطہ نہیں کرنا",
+   "پیغام نہیں بھیجنا"
+  ],
+  "roman_ur": [
+   "message nahi karna",
+   "kisi se baat nahi",
+   "rabta nahi karna",
+   "text nahi karna"
+  ]
+ }
+}

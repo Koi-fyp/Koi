@@ -1,0 +1,784 @@
+[
+ {
+  "id": "study_review_exam_topic",
+  "topic": "study",
+  "duration_min": 5,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Review one exam topic",
+   "step": "Pick one topic and read its notes for five minutes."
+  },
+  "ur": {
+   "title": "امتحان کا ایک موضوع دہرائیں",
+   "step": "ایک موضوع چنیں اور پانچ منٹ اس کے نوٹس پڑھیں۔"
+  },
+  "roman_ur": {
+   "title": "Exam ka ek topic dekho",
+   "step": "Ek topic chuno aur 5 minute uske notes dekho."
+  },
+  "needs_native_review": false,
+  "dart_name": "review"
+ },
+ {
+  "id": "study_recall_exam_fact",
+  "topic": "study",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Recall one exam fact",
+   "step": "Pick one topic and write down one thing you remember."
+  },
+  "ur": {
+   "title": "امتحان کا ایک نکتہ یاد کریں",
+   "step": "ایک موضوع چنیں اور اس کا ایک نکتہ لکھیں۔"
+  },
+  "roman_ur": {
+   "title": "Exam ka ek point yaad karo",
+   "step": "Ek topic chuno aur uska ek point likho."
+  },
+  "needs_native_review": false,
+  "dart_name": "recall"
+ },
+ {
+  "id": "study_note_next_step",
+  "topic": "study",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Note your next study step",
+   "step": "Write down the first small thing to study next time."
+  },
+  "ur": {
+   "title": "پڑھائی کا اگلا قدم لکھیں",
+   "step": "لکھ لیں کہ اگلی بار سب سے پہلے کیا پڑھنا ہے۔"
+  },
+  "roman_ur": {
+   "title": "Agla study step likho",
+   "step": "Likh lo ke agli baar sab se pehle kya parhna hai."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "study_copy_definition",
+  "topic": "study",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Copy one definition",
+   "step": "Choose one definition or formula from your notes and copy it out."
+  },
+  "ur": {
+   "title": "ایک تعریف نقل کریں",
+   "step": "اپنے نوٹس سے ایک تعریف یا فارمولا چن کر لکھیں۔"
+  },
+  "roman_ur": {
+   "title": "Aik definition likho",
+   "step": "Apne notes se aik definition ya formula dekh kar likho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "study_solved_example",
+  "topic": "study",
+  "duration_min": 5,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Go through a solved example",
+   "step": "Pick one solved example and follow its steps slowly."
+  },
+  "ur": {
+   "title": "ایک حل شدہ مثال دیکھیں",
+   "step": "کوئی ایک حل شدہ مثال چنیں اور اس کے مراحل آہستہ دیکھیں۔"
+  },
+  "roman_ur": {
+   "title": "Aik solved example dekho",
+   "step": "Aik solved example chuno aur uske steps aaram se dekho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "study_list_deadlines",
+  "topic": "study",
+  "duration_min": 5,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "List your coming deadlines",
+   "step": "Write down the study deadlines you know about, with their dates."
+  },
+  "ur": {
+   "title": "آنے والی ڈیڈ لائنز لکھیں",
+   "step": "پڑھائی کی جو ڈیڈ لائنز معلوم ہیں، تاریخ کے ساتھ لکھ لیں۔"
+  },
+  "roman_ur": {
+   "title": "Deadlines ki list banao",
+   "step": "Jo study deadlines pata hain, unhein date ke saath likh lo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "space_desk_corner",
+  "topic": "space",
+  "subtopic": "desk",
+  "duration_min": 2,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Clear one corner of your desk",
+   "step": "Choose one corner and put away what is on it."
+  },
+  "ur": {
+   "title": "میز کا ایک کونا صاف کریں",
+   "step": "میز کا ایک کونا چنیں اور اس پر رکھی چیزیں ہٹا دیں۔"
+  },
+  "roman_ur": {
+   "title": "Desk ka ek kona saaf karo",
+   "step": "Ek kona chuno aur us par rakhi cheezein hata do."
+  },
+  "needs_native_review": false,
+  "dart_name": "desk"
+ },
+ {
+  "id": "space_desk_one_item",
+  "topic": "space",
+  "subtopic": "desk",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Put away one item from your desk",
+   "step": "Pick up one item and put it where it belongs."
+  },
+  "ur": {
+   "title": "میز سے ایک چیز ہٹائیں",
+   "step": "میز سے ایک چیز اٹھا کر اس کی جگہ پر رکھ دیں۔"
+  },
+  "roman_ur": {
+   "title": "Desk se ek cheez hatao",
+   "step": "Ek cheez uthao aur uski jagah par rakh do."
+  },
+  "needs_native_review": false,
+  "dart_name": "deskItem"
+ },
+ {
+  "id": "space_fold_clothing",
+  "topic": "space",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Fold one piece of clothing",
+   "step": "Pick one nearby piece of clothing and fold it."
+  },
+  "ur": {
+   "title": "ایک کپڑا تہہ کریں",
+   "step": "پاس رکھا کوئی ایک کپڑا اٹھا کر تہہ کر لیں۔"
+  },
+  "roman_ur": {
+   "title": "Aik kapra tay karo",
+   "step": "Paas para koi aik kapra utha kar tay kar lo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "space_straighten_bedding",
+  "topic": "space",
+  "duration_min": 2,
+  "energy": "needs_some_energy",
+  "needs_movement": true,
+  "needs_other_person": false,
+  "en": {
+   "title": "Straighten your bedding",
+   "step": "If you like, smooth your bedsheet and set the pillow in place."
+  },
+  "ur": {
+   "title": "بستر سیدھا کریں",
+   "step": "اگر چاہیں تو چادر سیدھی کریں اور تکیہ اپنی جگہ رکھیں۔"
+  },
+  "roman_ur": {
+   "title": "Bistar seedha karo",
+   "step": "Dil ho to chadar seedhi karo aur takiya jagah par rakho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "space_line_up_shoes",
+  "topic": "space",
+  "duration_min": 1,
+  "energy": "needs_some_energy",
+  "needs_movement": true,
+  "needs_other_person": false,
+  "en": {
+   "title": "Line up your shoes",
+   "step": "Place your shoes or slippers neatly together in their spot."
+  },
+  "ur": {
+   "title": "جوتے ترتیب سے رکھیں",
+   "step": "اپنے جوتے یا چپل ایک ساتھ ان کی جگہ پر رکھ دیں۔"
+  },
+  "roman_ur": {
+   "title": "Jootay tarteeb se rakho",
+   "step": "Apne jootay ya chappal saath mila kar unki jagah rakh do."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "space_bag_papers",
+  "topic": "space",
+  "duration_min": 5,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Sort out your bag",
+   "step": "Take out old receipts or scraps from your bag and set them aside."
+  },
+  "ur": {
+   "title": "اپنا بیگ ترتیب دیں",
+   "step": "بیگ سے پرانی رسیدیں یا فالتو کاغذ نکال کر الگ کر دیں۔"
+  },
+  "roman_ur": {
+   "title": "Apna bag set karo",
+   "step": "Bag se purani raseedein ya faltu kaghaz nikaal kar alag karo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "rest_seated_break",
+  "topic": "rest",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Take a seated break",
+   "step": "Sit back and rest your eyes for two minutes."
+  },
+  "ur": {
+   "title": "بیٹھ کر تھوڑا آرام کریں",
+   "step": "ٹیک لگا کر دو منٹ آنکھوں کو آرام دیں۔"
+  },
+  "roman_ur": {
+   "title": "Baith kar thora aaram karo",
+   "step": "Tek laga kar do minute aankhon ko aaram do."
+  },
+  "needs_native_review": false,
+  "dart_name": "rest"
+ },
+ {
+  "id": "rest_sip_water",
+  "topic": "rest",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Have some water",
+   "step": "If it suits you right now, take a few sips of water."
+  },
+  "ur": {
+   "title": "تھوڑا پانی پی لیں",
+   "step": "اگر اس وقت مناسب ہو تو پانی کے چند گھونٹ لے لیں۔"
+  },
+  "roman_ur": {
+   "title": "Thora pani pi lo",
+   "step": "Agar abhi theek lage to pani ke chand ghoont le lo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "rest_phone_aside",
+  "topic": "rest",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Set your phone aside",
+   "step": "Put your phone face down and take two quiet minutes."
+  },
+  "ur": {
+   "title": "فون ایک طرف رکھ دیں",
+   "step": "فون الٹا رکھ دیں اور دو منٹ خاموشی سے گزاریں۔"
+  },
+  "roman_ur": {
+   "title": "Phone side par rakho",
+   "step": "Phone ulta rakh do aur do minute khamoshi se guzaro."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "rest_look_outside",
+  "topic": "rest",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Look outside for a while",
+   "step": "If a window is nearby, look out of it for a little while."
+  },
+  "ur": {
+   "title": "کچھ دیر باہر دیکھیں",
+   "step": "اگر کھڑکی پاس ہو تو کچھ دیر باہر دیکھیں۔"
+  },
+  "roman_ur": {
+   "title": "Thori dair bahar dekho",
+   "step": "Agar khirki paas ho to thori dair bahar dekho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "rest_dim_screen",
+  "topic": "rest",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Soften your screen",
+   "step": "If your screen feels bright, turn the brightness down a little."
+  },
+  "ur": {
+   "title": "اسکرین کی روشنی کم کریں",
+   "step": "اگر اسکرین تیز لگے تو اس کی روشنی تھوڑی کم کر لیں۔"
+  },
+  "roman_ur": {
+   "title": "Screen ki roshni kam karo",
+   "step": "Agar screen tez lage to brightness thori kam kar lo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "move_short_walk",
+  "topic": "movement",
+  "duration_min": 5,
+  "energy": "needs_some_energy",
+  "needs_movement": true,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Take a short walk",
+   "step": "Walk gently for five minutes somewhere comfortable."
+  },
+  "ur": {
+   "title": "تھوڑی دیر چہل قدمی کریں",
+   "step": "کسی آرام دہ جگہ پر پانچ منٹ آہستہ چلیں۔"
+  },
+  "roman_ur": {
+   "title": "Thori dair walk karo",
+   "step": "Kisi araam deh jagah par 5 minute aahista chalo."
+  },
+  "needs_native_review": false,
+  "dart_name": "walk"
+ },
+ {
+  "id": "move_roll_shoulders",
+  "topic": "movement",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": true,
+  "needs_other_person": false,
+  "en": {
+   "title": "Roll your shoulders",
+   "step": "If comfortable, roll your shoulders slowly a few times."
+  },
+  "ur": {
+   "title": "کندھے آہستہ گھمائیں",
+   "step": "اگر آرام دہ لگے تو چند بار کندھے آہستہ گھمائیں۔"
+  },
+  "roman_ur": {
+   "title": "Kandhay aahista ghumao",
+   "step": "Agar comfortable ho to chand baar kandhay aahista ghumao."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "move_reach_up",
+  "topic": "movement",
+  "duration_min": 1,
+  "energy": "needs_some_energy",
+  "needs_movement": true,
+  "needs_other_person": false,
+  "en": {
+   "title": "Stretch your arms up",
+   "step": "Raise your arms gently overhead, only as far as feels comfortable."
+  },
+  "ur": {
+   "title": "بازو اوپر کی طرف پھیلائیں",
+   "step": "بازو آہستہ اوپر اٹھائیں، بس جتنا آرام سے ہو سکے۔"
+  },
+  "roman_ur": {
+   "title": "Bazu upar stretch karo",
+   "step": "Bazu aahista upar uthao, bas jitna aaram se ho sake."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "move_stand_up",
+  "topic": "movement",
+  "duration_min": 1,
+  "energy": "needs_some_energy",
+  "needs_movement": true,
+  "needs_other_person": false,
+  "en": {
+   "title": "Stand up for a moment",
+   "step": "If you like, stand up and stay on your feet briefly."
+  },
+  "ur": {
+   "title": "تھوڑی دیر کھڑے ہوں",
+   "step": "اگر چاہیں تو اٹھ کر کچھ لمحے کھڑے رہیں۔"
+  },
+  "roman_ur": {
+   "title": "Thori dair kharay ho jao",
+   "step": "Dil ho to uth kar kuch lamhay kharay raho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "move_hand_stretch",
+  "topic": "movement",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": true,
+  "needs_other_person": false,
+  "en": {
+   "title": "Stretch your hands",
+   "step": "Gently open and close your hands, then loosen your wrists."
+  },
+  "ur": {
+   "title": "ہاتھوں کو ہلکا اسٹریچ دیں",
+   "step": "ہاتھ آہستہ کھولیں اور بند کریں، پھر کلائیاں ڈھیلی چھوڑیں۔"
+  },
+  "roman_ur": {
+   "title": "Haathon ko halka stretch do",
+   "step": "Haath aahista kholo aur band karo, phir kalaiyan dheeli choro."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "reach_short_checkin",
+  "topic": "reach_out",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": true,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Send a short check-in",
+   "step": "Text someone you trust a simple hello."
+  },
+  "ur": {
+   "title": "ایک مختصر پیغام بھیجیں",
+   "step": "کسی قابلِ اعتماد شخص کو سلام کا پیغام بھیجیں۔"
+  },
+  "roman_ur": {
+   "title": "Ek chhota message bhejo",
+   "step": "Kisi bharosemand shakhs ko salam ka message bhejo."
+  },
+  "needs_native_review": false,
+  "dart_name": "text"
+ },
+ {
+  "id": "reach_thank_you",
+  "topic": "reach_out",
+  "duration_min": 2,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": true,
+  "en": {
+   "title": "Send a small thank-you",
+   "step": "Thank someone you trust for something small, in a short message."
+  },
+  "ur": {
+   "title": "چھوٹا سا شکریہ بھیجیں",
+   "step": "کسی بھروسے مند شخص کو چھوٹی سی بات پر شکریہ لکھ بھیجیں۔"
+  },
+  "roman_ur": {
+   "title": "Chota sa shukriya bhejo",
+   "step": "Kisi bharosay walay ko kisi choti baat ka shukriya bhejo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "reach_share_photo",
+  "topic": "reach_out",
+  "duration_min": 2,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": true,
+  "en": {
+   "title": "Share a photo you like",
+   "step": "Send a photo you like to someone you already trust."
+  },
+  "ur": {
+   "title": "اپنی پسند کی تصویر بھیجیں",
+   "step": "اپنی پسند کی کوئی تصویر کسی بھروسے مند شخص کو بھیجیں۔"
+  },
+  "roman_ur": {
+   "title": "Pasand ki photo share karo",
+   "step": "Apni pasand ki koi photo kisi bharosay walay ko bhejo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "reach_reply_message",
+  "topic": "reach_out",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": true,
+  "en": {
+   "title": "Reply to one waiting message",
+   "step": "If you like, answer one message from someone you trust."
+  },
+  "ur": {
+   "title": "ایک پیغام کا جواب دیں",
+   "step": "اگر چاہیں تو کسی بھروسے مند شخص کے ایک پیغام کا جواب دیں۔"
+  },
+  "roman_ur": {
+   "title": "Aik message ka reply karo",
+   "step": "Dil ho to kisi bharosay walay ke aik message ka reply karo."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "reach_ask_recommendation",
+  "topic": "reach_out",
+  "duration_min": 2,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": true,
+  "en": {
+   "title": "Ask for a recommendation",
+   "step": "Ask someone you trust to suggest a song or show."
+  },
+  "ur": {
+   "title": "کوئی تجویز پوچھیں",
+   "step": "کسی بھروسے مند شخص سے کوئی گانا یا ڈرامہ تجویز کرنے کو کہیں۔"
+  },
+  "roman_ur": {
+   "title": "Koi recommendation poocho",
+   "step": "Kisi bharosay walay se koi gaana ya drama suggest karne ko kaho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "express_one_line",
+  "topic": "express",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart texts/flags applied in B14)",
+  "en": {
+   "title": "Write one line for yourself",
+   "step": "Write one sentence about what you wish someone understood."
+  },
+  "ur": {
+   "title": "اپنے لیے ایک سطر لکھیں",
+   "step": "ایک جملہ لکھیں کہ آپ کیا چاہتے ہیں کوئی سمجھے۔"
+  },
+  "roman_ur": {
+   "title": "Apne liye ek line likho",
+   "step": "Ek jumla likho ke tum kya chahte ho koi samjhe."
+  },
+  "needs_native_review": false,
+  "dart_name": "write"
+ },
+ {
+  "id": "express_title_today",
+  "topic": "express",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Give today a title",
+   "step": "Write a short title for today, as if it were a story."
+  },
+  "ur": {
+   "title": "آج کے دن کو عنوان دیں",
+   "step": "آج کے دن کو کہانی سمجھ کر ایک مختصر عنوان لکھیں۔"
+  },
+  "roman_ur": {
+   "title": "Aaj ke din ko title do",
+   "step": "Aaj ke din ko kahani samajh kar aik chota title likho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "express_song_list",
+  "topic": "express",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "List songs you like",
+   "step": "Write down a few songs you like, in any order."
+  },
+  "ur": {
+   "title": "پسندیدہ گانوں کی فہرست بنائیں",
+   "step": "اپنے چند پسندیدہ گانے کسی بھی ترتیب میں لکھ لیں۔"
+  },
+  "roman_ur": {
+   "title": "Pasandeeda gaanon ki list",
+   "step": "Apne chand pasandeeda gaanay kisi bhi order mein likho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "express_favourite_place",
+  "topic": "express",
+  "duration_min": 5,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Write about a favourite place",
+   "step": "Describe a place you like in a few lines of your own."
+  },
+  "ur": {
+   "title": "پسندیدہ جگہ کے بارے میں لکھیں",
+   "step": "اپنی کسی پسندیدہ جگہ کے بارے میں چند سطریں لکھیں۔"
+  },
+  "roman_ur": {
+   "title": "Pasandeeda jagah par likho",
+   "step": "Apni kisi pasandeeda jagah ke baare mein chand lines likho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "express_curious_question",
+  "topic": "express",
+  "duration_min": 2,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "en": {
+   "title": "Note something you wonder about",
+   "step": "Write one question about the world that makes you curious."
+  },
+  "ur": {
+   "title": "کوئی دلچسپ سوال لکھیں",
+   "step": "دنیا کے بارے میں ایک سوال لکھیں جس پر آپ کو تجسس ہو۔"
+  },
+  "roman_ur": {
+   "title": "Koi dilchasp sawal likho",
+   "step": "Duniya ke baare mein aik sawal likho jo jaanna chahte ho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "task_first_step",
+  "topic": "task",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart-only item added in B14)",
+  "dart_name": "firstStep",
+  "en": {
+   "title": "Choose one step to get started",
+   "step": "Name the first thing you can do and spend one minute on it."
+  },
+  "ur": {
+   "title": "شروع کرنے کے لیے ایک قدم چنیں",
+   "step": "پہلا چھوٹا کام چنیں اور اس پر ایک منٹ لگائیں۔"
+  },
+  "roman_ur": {
+   "title": "Shuru karne ke liye ek qadam chuno",
+   "step": "Pehla chhota kaam chuno aur us par ek minute lagao."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "study_review_notes",
+  "topic": "study",
+  "duration_min": 5,
+  "energy": "needs_some_energy",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart-only item added in B14)",
+  "dart_name": "studyNotes",
+  "en": {
+   "title": "Review one study topic",
+   "step": "Pick one topic and read its notes for five minutes."
+  },
+  "ur": {
+   "title": "پڑھائی کا ایک موضوع دہرائیں",
+   "step": "ایک موضوع چنیں اور پانچ منٹ اس کے نوٹس پڑھیں۔"
+  },
+  "roman_ur": {
+   "title": "Parhai ka ek topic dekho",
+   "step": "Ek topic chuno aur 5 minute uske notes dekho."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "study_recall_one_thing",
+  "topic": "study",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart-only item added in B14)",
+  "dart_name": "studyRecall",
+  "en": {
+   "title": "Recall one thing you studied",
+   "step": "Think of one topic and say one thing you remember about it."
+  },
+  "ur": {
+   "title": "پڑھی ہوئی ایک بات یاد کریں",
+   "step": "ایک موضوع سوچیں اور اس کی ایک بات دہرائیں۔"
+  },
+  "roman_ur": {
+   "title": "Parhai ki ek baat yaad karo",
+   "step": "Ek topic socho aur uski ek baat dohrao."
+  },
+  "needs_native_review": false
+ },
+ {
+  "id": "rest_eyes_minute",
+  "topic": "rest",
+  "duration_min": 1,
+  "energy": "low_ok",
+  "needs_movement": false,
+  "needs_other_person": false,
+  "source": "mobile c6b9f3b (dart-only item added in B14)",
+  "dart_name": "quickRest",
+  "en": {
+   "title": "Rest your eyes for a minute",
+   "step": "Sit comfortably and look away from the screen for one minute."
+  },
+  "ur": {
+   "title": "آنکھوں کو ایک منٹ آرام دیں",
+   "step": "آرام سے بیٹھیں اور ایک منٹ اسکرین سے نظریں ہٹا لیں۔"
+  },
+  "roman_ur": {
+   "title": "Aankhon ko ek minute aaram do",
+   "step": "Araam se baitho aur ek minute screen se nazar hata lo."
+  },
+  "needs_native_review": false
+ }
+]
