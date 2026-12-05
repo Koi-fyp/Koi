@@ -8,6 +8,7 @@ Web only (koi-web). koi-ai, koi-emotion, koi-chat-api, koi-crisis, firestore.rul
 - Save writes the existing encrypted private activity (`savePrivateItem`, kind `task`) and shows "Activity saved. Find it in Progress → Activities." Dismiss hides that topic for 30 min in this conversation. No new network requests.
 - "My activities" and "Plan a small activity" buttons in the chat controls. Completion is confirmed explicitly in chat (`explicit_chat_confirmation`).
 - **Rewards (ADR-REWARDS, unchanged):** saving, editing, dismissing, messages and navigation award nothing. Only an explicit completion follows the existing rule (1 piece per source per Asia/Karachi day).
+- Live fix (17913f4): the chat server sends an opaque `exercise_state` token on every turn (`{"ex":null,...}` when idle). It previously suppressed every card; now a card is blocked only when the token names an exercise (unreadable tokens still block).
 - Removed: the Social Ladder flow and the in-chat low-mood referral offer. Kept: the Flow 4 crisis modal and helplines. Earlier ladder records still show in the report as "Social ladder (earlier records)".
 
 ## Track B — Care polish (merge "B14: care polish")
