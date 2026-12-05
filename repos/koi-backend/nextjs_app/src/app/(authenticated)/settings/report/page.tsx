@@ -11,15 +11,14 @@ import { buildWellnessReport, REPORT_DISCLAIMER, type ConversationActivity } fro
 import CheckInChart from '@/components/progress/CheckInChart';
 import { flowEngine } from '@/lib/flows';
 import { registerBuiltInFlows } from '@/lib/flows/builtins';
-import { LADDER_ID, type LadderAttempt } from '@/lib/flows/defs/ladder';
-import { crisisEventDays, flowSections, ratingTrend, type Trend } from '@/lib/report/flowReport';
+import { crisisEventDays, flowSections, ratingTrend, LEGACY_LADDER_ID, type LadderAttempt, type Trend } from '@/lib/report/flowReport';
 
 /** Flow history (ladder, thought records) from the encrypted flow store, read-only. */
 function useFlowHistory(uid: string | undefined) {
   const snap = useSyncExternalStore(flowEngine.subscribe, flowEngine.getSnapshot, flowEngine.getSnapshot);
   useEffect(() => { registerBuiltInFlows(); if (uid) void flowEngine.attach(uid); }, [uid]);
-  const parked = flowEngine.getParked(LADDER_ID)?.data as { steps?: string[]; log?: LadderAttempt[] } | undefined;
-  const active = snap.active?.run.flowId === LADDER_ID ? snap.active.run.data as { steps?: string[]; log?: LadderAttempt[] } : undefined;
+  const parked = flowEngine.getParked(LEGACY_LADDER_ID)?.data as { steps?: string[]; log?: LadderAttempt[] } | undefined;
+  const active = snap.active?.run.flowId === LEGACY_LADDER_ID ? snap.active.run.data as { steps?: string[]; log?: LadderAttempt[] } : undefined;
   const ladder = parked ?? active;
   return { ready: snap.uid === uid && snap.persistence !== 'none', locked: snap.persistence === 'memory', history: snap.history,
     parkedLadder: ladder?.steps?.length ? { steps: ladder.steps, log: ladder.log ?? [] } : null };
@@ -167,16 +166,15 @@ export default function WellnessReportPage() {
               : <ul className="list-disc pl-5">{report.conversations.map(id => <li key={id} dir="auto">{shownTitles.values[id] || 'Untitled conversation'}</li>)}</ul>}
           </div>}
         </section>
-        <section className="my-5"><h2 className="font-bold text-xl">Social ladder</h2>
-          {!flows.ready ? <p role="status">Loading exercises…</p> : flows.locked ? <p>Exercise records are locked on this device and are not included.</p>
-            : !sections?.ladders.length ? <p>No ladder activity in this period.</p>
-            : sections.ladders.map((l, i) => <div key={i} className="mb-3">
+        {/* B14: the ladder exercise was removed; earlier ladder records are shown only when they exist. */}
+        {flows.ready && !flows.locked && !!sections?.ladders.length && <section className="my-5"><h2 className="font-bold text-xl">Social ladder (earlier records)</h2>
+          {sections.ladders.map((l, i) => <div key={i} className="mb-3">
               <p className="font-bold">{l.inProgress ? 'Ladder in progress' : `Ladder completed ${l.completedAt!.slice(0, 10)}`} · {l.steps.length} steps · {l.attempts.length} attempt{l.attempts.length === 1 ? '' : 's'} in this period</p>
               {l.attempts.length > 0 && <table className="w-full text-sm my-1" aria-label="Ladder attempts"><thead className="text-left"><tr><th>Date</th>{includeWords && <th>Step</th>}<th>Distress before</th><th>After</th></tr></thead><tbody>
                 {l.attempts.map((a, j) => <tr key={j}><td>{a.at.slice(0, 10)}</td>{includeWords && <td dir="auto">{a.step}</td>}<td>{a.before}</td><td>{a.after}</td></tr>)}
               </tbody></table>}
             </div>)}
-        </section>
+        </section>}
         <section className="my-5"><h2 className="font-bold text-xl">Thought records</h2>
           {!flows.ready ? <p role="status">Loading exercises…</p> : flows.locked ? <p>Exercise records are locked on this device and are not included.</p>
             : !sections?.thoughtRecords.length ? <p>No thought records in this period.</p>

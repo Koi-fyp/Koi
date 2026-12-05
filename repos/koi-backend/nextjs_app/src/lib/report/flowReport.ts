@@ -1,7 +1,9 @@
 import { karachiDay } from '@/lib/activities/rewardPreview';
 import type { SavedCheckIn } from '@/lib/checkins/checkInService';
 import type { FlowRecord } from '@/lib/flows/types';
-import { LADDER_ID, type LadderAttempt } from '@/lib/flows/defs/ladder';
+/** B14: the social ladder flow was removed; earlier ladder records stay readable in the user's own report. */
+export const LEGACY_LADDER_ID = 'social-ladder';
+export interface LadderAttempt { step: string; before: number; after: number; at: string }
 import { CBT_ID } from '@/lib/flows/defs/cbt';
 
 const inRange = (day: string, from: string, to: string) => day !== '' && day >= from && day <= to;
@@ -27,7 +29,7 @@ export interface ThoughtRecordReport { completedAt: string; situation: string; t
 
 /** Ladder attempts and thought records in the window, from the flow history (and a parked ladder, if any). */
 export function flowSections(history: readonly FlowRecord[], parkedLadder: { steps: string[]; log: LadderAttempt[] } | null, from: string, to: string) {
-  const ladders: LadderReport[] = history.filter(h => h.flowId === LADDER_ID).map(h => ({
+  const ladders: LadderReport[] = history.filter(h => h.flowId === LEGACY_LADDER_ID).map(h => ({
     completedAt: h.completedAt, steps: (h.summary.steps as string[]) ?? [], inProgress: false,
     attempts: ((h.summary.attempts as LadderAttempt[]) ?? []).filter(a => inRange(dayOf(a.at), from, to)),
   })).filter(l => l.attempts.length || inRange(dayOf(l.completedAt!), from, to));
