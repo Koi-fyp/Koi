@@ -101,6 +101,8 @@ const TIME_LIMIT = pattern("only|just|have|under|at most|no more than|less than|
 // Web extension (not in mobile): a room word together with a mess word marks the "space" topic.
 const ROOM = pattern("room|bedroom|kamra|کمرہ|کمرے");
 const MESS = pattern("messy|a mess|untidy|cluttered|ganda|gandaa|bikhra|bikhri|بکھرا|بکھری|گندا");
+// B14: a request for professional care never becomes an activity card (the in-chat referral card was removed too).
+const CARE_REQUEST = pattern("therapist|psychologist|psychiatrist|counsell?or|counselling|counseling|professional help|ماہر نفسیات|معالج|tharapist|psychologist se");
 
 const WORD_MINUTES: Record<string, number> = { one: 1, ek: 1, 'ایک': 1, two: 2, do: 2, 'دو': 2, three: 3, teen: 3, 'تین': 3, four: 4, char: 4, 'چار': 4, five: 5, paanch: 5, panch: 5, 'پانچ': 5, ten: 10, das: 10, 'دس': 10 };
 /** Minutes the user said they have: null = no limit stated; 0 = no time. */
@@ -163,7 +165,7 @@ export class ActivityContext {
   get declines() { return declineIn(this.latest) || (!this.asked && this.matches(declineIn)); }
 
   select(signals: SuggestionSignals = {}): ActivitySuggestion | null {
-    if (this.declines) return null;
+    if (this.declines || CARE_REQUEST.test(this.latest)) return null;
     const topic = this.topic, context = this.relevant.join(' '), budget = this.budget;
     const wantsHelp = this.asked || HELP.test(context);
     // A reviewed multi-word cues.json topic cue states the need itself (e.g. "need a break", "sitting all day").
